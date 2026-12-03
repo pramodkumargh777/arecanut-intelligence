@@ -1029,6 +1029,24 @@ describe("town pages", () => {
     }
   });
 
+  it("titles say ರೇಟ್, the word most searches use, and a town's description names only grades its page shows", () => {
+    const sagara = MARKET_PLACES.find((place) => place.slug === "sagara")!;
+    expect(marketSeo(sagara).kn.title).toMatch(/^ಸಾಗರ ಅಡಿಕೆ ರೇಟ್ ಇಂದು · /);
+    expect(marketSeo(sagara).kn.description).toContain("ಧಾರಣೆ");
+    expect(seoPage("/variety/rashi")?.kn.title).toMatch(/^ರಾಶಿ ಅಡಿಕೆ ರೇಟ್ ಇಂದು · /);
+    expect(seoPage("/prices")?.kn.title).toMatch(/^ಅಡಿಕೆ ರೇಟ್ ಇಂದು · /);
+    // Without the written page's grades (the app) no grade is named; with them, only those.
+    expect(marketSeo(sagara).kn.description).not.toMatch(/ಬೆಟ್ಟೆ|ರಾಶಿ/);
+    const shown = marketSeo(sagara, [{ kn: "ರಾಶಿ", en: "Rashi" }, { kn: "ಚಾಲಿ", en: "Chali" }]);
+    expect(shown.kn.description).toContain("ರಾಶಿ, ಚಾಲಿ ಮತ್ತು ಇತರ ತಳಿಗಳು");
+    expect(shown.kn.description).not.toContain("ಬೆಟ್ಟೆ");
+    expect(shown.en.description).toContain("Rashi, Chali and more");
+    expect(shown.en.description).not.toContain("Bette");
+    // A dated written title is still recognised, so the app keeps it.
+    const dated = withSnippet(shown, snippetFrom([{ name: "ರಾಶಿ", date: "2026-12-03", price: 40464 }], 2, "2026-12-03"));
+    expect(isDatedTitle(dated.kn.title, marketSeo(sagara).kn)).toBe(true);
+  });
+
   it("serves private client-only pages through the noindex shell, and nothing else", () => {
     const rules = readFileSync("frontend/public/_redirects", "utf8").split("\n").filter((line) => line.trim() && !line.startsWith("#"))
       .map((line) => line.trim().split(/\s+/));

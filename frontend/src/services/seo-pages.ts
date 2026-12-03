@@ -28,11 +28,13 @@ export const SEO_PAGES: SeoPage[] = [
   {
     path: "/prices", label: { kn: "ಅಡಿಕೆ ಮಾರುಕಟ್ಟೆ ದರಗಳು", en: "Arecanut market rates" },
     kn: {
-      title: "ಅಡಿಕೆ ಮಾರುಕಟ್ಟೆ ದರಗಳು · Arecanut market rates | ಅಡಿಕೆ ನಾಡಿ",
-      description: "ಮ್ಯಾಮ್ಕೋಸ್, ಟಿಎಸ್‌ಎಸ್, ಟಮ್ಕೋಸ್ ಮತ್ತು ಎಪಿಎಂಸಿ ಅಡಿಕೆ ದರಗಳನ್ನು ಮಾರುಕಟ್ಟೆ, ತಳಿವಾರು ಹುಡುಕಿ: ಕನಿಷ್ಠ, ಗರಿಷ್ಠ, ಸರಾಸರಿ ದರ.",
+      // Search Console (4 Dec 2026): this page was shown 1,351 times for "adike rate today"-type searches, but its
+      // title said neither "today" nor "rate". The build dates it like the home page.
+      title: "ಅಡಿಕೆ ರೇಟ್ ಇಂದು · Adike rate today by market and variety",
+      description: "ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ: ಮ್ಯಾಮ್ಕೋಸ್, ಟಿಎಸ್‌ಎಸ್, ಟಮ್ಕೋಸ್ ಮತ್ತು ಎಪಿಎಂಸಿ ದರಗಳು, ಮಾರುಕಟ್ಟೆ ಮತ್ತು ತಳಿವಾರು: ಕನಿಷ್ಠ, ಗರಿಷ್ಠ, ಸರಾಸರಿ.",
     },
     en: {
-      title: "Arecanut market rates by market and variety | Areca Pulse",
+      title: "Adike rate today: arecanut prices by market and variety | Areca Pulse",
       description: "Search arecanut rates by market and variety across MAMCOS, TSS, TMS Sirsi, TUMCOS and APMC (AGMARKNET) markets in Karnataka, with minimum, maximum and average price per quintal.",
     },
   },
@@ -195,7 +197,11 @@ export const varietyNames = (variety: GrowerVariety) => ({
  * Other names growers search a variety by (Search Console: "kempu adike rate today"). Red, boiled arecanut is
  * "kempu adike" in Malnad, and Rashi is its main grade.
  */
-const VARIETY_SEARCH_NAMES: Record<string, { kn: string; en: string }> = { rashi: { kn: "ಕೆಂಪು ಅಡಿಕೆ", en: "kempu adike" } };
+const VARIETY_SEARCH_NAMES: Record<string, { kn: string; en: string }> = {
+  rashi: { kn: "ಕೆಂಪು ಅಡಿಕೆ", en: "kempu adike" },
+  // Undried arecanut is ಹಸಿ ಅಡಿಕೆ (FRESH_NOTE); growers search "ಹಸಿ ಅಡಿಕೆ ರೇಟ್", "hasi adike rate today".
+  "fresh-green": { kn: "ಹಸಿ ಅಡಿಕೆ", en: "hasi adike" },
+};
 
 /**
  * A variety's page. `shown` names the cooperatives whose rates the written page carries, so its description never names
@@ -213,9 +219,10 @@ export function varietySeo(variety: GrowerVariety, shown?: readonly string[]): S
   return {
     path: varietyPath(variety.key), label: { kn: `${name.kn} ಧಾರಣೆ`, en: `${name.en} price` },
     // No "| ಅಡಿಕೆ ನಾಡಿ": Kannada letters are wide, and the brand is already in og:site_name.
-    kn: { title: `${name.kn} ಧಾರಣೆ ಇಂದು · ${adike} rate today`,
-      // Growers also write ರೇಟ್ ("ಸಿಪ್ಪೆ ಅಡಿಕೆ ರೇಟ್"), so the description says both.
-      description: `${name.kn}${also ? ` (${also.kn})` : ""} ಇಂದಿನ ರೇಟ್: ${sources.map((source) => SOURCE_MAIN_BRANCH[source]).join(", ")} ಶಾಖೆವಾರು ಧಾರಣೆ, ದಿನಾಂಕ ಮತ್ತು ಮೂಲದೊಂದಿಗೆ.` },
+    // Most searches say ರೇಟ್ ("ಸಿಪ್ಪೆ ಅಡಿಕೆ ರೇಟ್"; 73% of Search Console impressions, 4 Dec 2026), so the title does;
+    // the description says ಧಾರಣೆ, so both words are on the page. The visible heading keeps ಧಾರಣೆ.
+    kn: { title: `${name.kn} ರೇಟ್ ಇಂದು · ${adike} rate today`,
+      description: `${name.kn}${also ? ` (${also.kn})` : ""} ಇಂದಿನ ಧಾರಣೆ: ${sources.map((source) => SOURCE_MAIN_BRANCH[source]).join(", ")} ಶಾಖೆವಾರು ದರ, ದಿನಾಂಕ ಮತ್ತು ಮೂಲದೊಂದಿಗೆ.` },
     en: { title: `${adike} rate today: ${name.en} price at ${listOf(sources.map((source) => source.toUpperCase()), "en")} | Areca Pulse`,
       description: `Latest ${name.en}${also ? ` (${also.en})` : ""} rates per quintal at ${where("en")}, by branch, each with its date and source.` },
   };
@@ -234,18 +241,42 @@ function placeSources(place: MarketPlace, language: "kn" | "en") {
   return place.apmc ? [...sources, language === "kn" ? "ಎಪಿಎಂಸಿ" : "APMC"] : sources;
 }
 
-export function marketSeo(place: MarketPlace): SeoPage {
+/** A grade a town page shows, as its search description names it. */
+export type TownGrade = { kn: string; en: string };
+
+/** Description text stops adding grade names before this length, so a results page shows it whole. */
+const TOWN_DESCRIPTION_MAX = 130;
+
+/**
+ * A town's page. `grades` are the grades its written page shows, newest source first; the description names only those
+ * (an audit found Bette named on a town page that had no Bette rate, 4 Dec 2026). Without them (the app), no grade is named.
+ */
+export function marketSeo(place: MarketPlace, shown?: readonly TownGrade[] | number): SeoPage {
+  // Array.isArray: pages are also built with MARKET_PLACES.map(marketSeo), which passes an index here.
+  const grades = Array.isArray(shown) ? shown : [];
   const join = (language: "kn" | "en") => placeSources(place, language).join(language === "kn" ? ", " : ", ");
   // The older English spelling many still search by ("today adike rate shimoga").
   const en = place.alias ? `${place.en} (${place.alias})` : place.en;
   return {
     path: marketPath(place.slug), label: { kn: `${place.kn} ಅಡಿಕೆ ಧಾರಣೆ`, en: `${place.en} arecanut rate` },
-    kn: { title: `${place.kn} ಅಡಿಕೆ ಧಾರಣೆ ಇಂದು · ${en} adike rate today`,
+    // Most searches say ರೇಟ್ ("ಸಾಗರ ಅಡಿಕೆ ರೇಟ್ today"; Search Console, 4 Dec 2026), so the title does and the
+    // description says ಧಾರಣೆ. The visible heading keeps ಧಾರಣೆ.
+    kn: { title: `${place.kn} ಅಡಿಕೆ ರೇಟ್ ಇಂದು · ${en} adike rate today`,
       // Under about 130 Kannada characters, so a results page shows it whole; the district is on the page itself.
-      description: `${place.kn} ಇಂದಿನ ಅಡಿಕೆ ರೇಟ್: ${join("kn")} ದರಗಳು. ರಾಶಿ, ಚಾಲಿ, ಬೆಟ್ಟೆ ಮತ್ತು ಇತರ ತಳಿಗಳು, ದಿನಾಂಕದೊಂದಿಗೆ.` },
+      description: townDescription(`${place.kn} ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ: ${join("kn")} ದರಗಳು.`, grades.map((grade) => grade.kn)) },
     en: { title: `${en} adike rate today: ${join("en")} arecanut prices | Areca Pulse`,
-      description: `Latest arecanut (adike) rates in ${en}, ${place.district.en}: ${join("en")}. Rashi, Chali, Bette and more, per quintal, each with its date and source.` },
+      description: `Latest arecanut (adike) rates in ${en}, ${place.district.en}: ${join("en")}. ${grades.length ? `${grades.slice(0, 3).map((grade) => grade.en).join(", ")} and more` : "By variety"}, per quintal, each with its date and source.` },
   };
+}
+
+/** "<lead> ರಾಶಿ, ಚಾಲಿ ಮತ್ತು ಇತರ ತಳಿಗಳು, ದಿನಾಂಕದೊಂದಿಗೆ." with as many of the grades (up to three) as fit. */
+function townDescription(lead: string, grades: string[]) {
+  const text = (names: string[]) => names.length
+    ? `${lead} ${names.join(", ")} ಮತ್ತು ಇತರ ತಳಿಗಳು, ದಿನಾಂಕದೊಂದಿಗೆ.`
+    : `${lead} ತಳಿವಾರು ದರ, ದಿನಾಂಕದೊಂದಿಗೆ.`;
+  let names = grades.slice(0, 3);
+  while (names.length && text(names).length > TOWN_DESCRIPTION_MAX) names = names.slice(0, -1);
+  return text(names);
 }
 
 /*

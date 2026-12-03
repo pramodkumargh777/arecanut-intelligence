@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, varietyNames, varietySeo, withSnippet, type SeoPage } from "./src/services/seo-pages";
+import { MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, varietyNames, varietySeo, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
 import { agmarknetVarietyName } from "./src/services/agmarknetVarieties";
 import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, marketPath, sortByCatalogue, varietyForLabel, type MarketPlace } from "./src/services/markets";
 import { VARIETIES, VARIETY_GROUPS, type GrowerVariety } from "./src/services/varieties";
@@ -385,6 +385,13 @@ function townAbout(place: MarketPlace, rows: PlaceRate[], recent: Recent | null)
   return { title: { kn: `${place.kn} ಮಾರುಕಟ್ಟೆ ಬಗ್ಗೆ`, en: `About ${place.en}'s market` }, paragraphs, links };
 }
 
+/** The grades a town's written page shows, once each, in table order: the names its search description may use. */
+function townGrades(rows: PlaceRate[]): TownGrade[] {
+  // TUMCOS does not state a variety ("ಅಡಿಕೆ"), so it names no grade.
+  const named = rows.filter((row) => row.short && row.short !== "ಅಡಿಕೆ");
+  return [...new Map(named.map((row) => [row.short, { kn: row.short, en: row.name.split(" · ")[1] ?? row.name.replace(/\s*\(.*\)$/, "") }])).values()];
+}
+
 /** The towns whose page carries a cooperative branch, by source and branch name. */
 const townOf = (source: Rate["source"], branch: string) => MARKET_PLACES.find((place) => place.branches[source]?.toUpperCase() === branch.toUpperCase());
 
@@ -548,6 +555,10 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       faq["/"] = homeFaq(rates);
       for (const page of SEO_PAGES) {
         if (page.path === "/") write(withSnippet(page, homeSnippet), homeHtml(page, rates));
+        // The rates page is dated with the same everyday-variety rates as the home page ("ಅಡಿಕೆ ರೇಟ್ ಇಂದು 3 ಡಿಸೆಂಬರ್").
+        // Only the head is dated: the written body keeps the plain description, as before.
+        else if (page.path === "/prices") write(withSnippet(page, homeSnippet), `<main class="static-page"><h1>${escapeHtml(page.label.kn)} · ${escapeHtml(page.label.en)}</h1>`
+          + `<p lang="kn">${escapeHtml(page.kn.description)}</p><p lang="en">${escapeHtml(page.en.description)}</p></main>`);
         else if (page.path === VARIETY_HUB_PATH) write(page, hubHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH]])]);
         else if (page.path === GUIDE_PATH) write(page, guideHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH], ["ರಾಶಿ ಮತ್ತು ಚಾಲಿ", GUIDE_PATH]])]);
         else write(page);
@@ -582,7 +593,8 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         faq[path] = townFaq(place, rows);
         // A town's cooperative rates lead its snippet when fresh; its APMC's named varieties stand in when they are not.
         const quoted = rows.filter((row) => row.short).map((row) => ({ name: row.short, date: row.date, price: row.price, apmc: row.source.startsWith("ಎಪಿಎಂಸಿ") }));
-        write(withSnippet(MARKET_PAGES[index + 1], snippetFrom(quoted.filter((row) => !row.apmc)) ?? snippetFrom(quoted)), content,
+        // The description names only grades this page shows (not the generic "ರಾಶಿ, ಚಾಲಿ, ಬೆಟ್ಟೆ").
+        write(withSnippet(marketSeo(place, townGrades(rows)), snippetFrom(quoted.filter((row) => !row.apmc)) ?? snippetFrom(quoted)), content,
           [breadcrumbs(siteUrl, [["ಮಾರುಕಟ್ಟೆ", MARKETS_SEO.path], [place.kn, path]])]);
       }
       if (townDates.length) lastmod.set(MARKETS_SEO.path, newestOf(townDates));
