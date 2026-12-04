@@ -483,7 +483,7 @@ const CallToAction: React.FC = () => {
           />
         </div>
         <div style={{ marginTop: 50, fontSize: 40, fontWeight: 600, opacity: rest * 0.9 }}>
-          <div>Instagram @adike_naadi</div>
+          <div>Instagram @naadiadike</div>
           <div style={{ marginTop: 8 }}>YouTube · X @adikenaadi</div>
         </div>
         <div style={{ marginTop: 70, fontSize: 36, fontWeight: 500, opacity: rest * 0.7 }}>ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ ಮಾತ್ರ, ಹಣಕಾಸು ಸಲಹೆ ಅಲ್ಲ.</div>

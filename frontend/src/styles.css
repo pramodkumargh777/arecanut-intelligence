@@ -2052,3 +2052,39 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
   .guide-table td { position: static; }
   .guide-table td:first-of-type { padding-right: 6px; }
 }
+
+/* "On this day in past years" on town pages: this year as the headline, then one row per past year with a bar from
+   ₹0 on a full-width track and a thin marker where this year's price falls. */
+.otd { padding: 18px 18px 16px; }
+.otd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.otd-head h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; color: var(--brand); }
+.otd-basis { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.otd-date { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--brand-tint); color: var(--brand); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.otd-chips { display: flex; gap: 6px; margin: 14px -18px 0; padding: 0 18px 2px; overflow-x: auto; scrollbar-width: none; }
+.otd-chips::-webkit-scrollbar { display: none; }
+.otd-chips button { flex: none; min-height: 34px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.otd-chips button:hover { border-color: var(--control-line); }
+.otd-chips button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: var(--surface); font-weight: 600; }
+.otd-now { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2px 12px; margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--brand-tint); }
+.otd-now-label { grid-column: 1 / -1; font-size: 12.5px; color: var(--subtle); }
+.otd-now-price { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--brand); font-variant-numeric: tabular-nums; }
+.otd-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--subtle); white-space: nowrap; }
+.otd-legend-mark, .otd-marker { width: 2px; border-radius: 1px; background: var(--ink); }
+.otd-legend-mark { height: 14px; }
+.otd-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.otd-row { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.otd-row:last-child { border-bottom: 0; }
+.otd-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.otd-year { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.otd-price { font-size: 17px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.otd-row.is-empty .otd-price { color: var(--muted); font-weight: 500; }
+.otd-track { position: relative; height: 10px; margin: 8px 0 6px; border-radius: 5px; background: var(--brand-tint); }
+.otd-bar { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--brand-leaf); transform-origin: left center; animation: otd-grow .6s cubic-bezier(.2, .7, .2, 1) both; }
+.otd-marker { position: absolute; top: -4px; bottom: -4px; margin-left: -1px; }
+.otd-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; font-size: 12.5px; line-height: 1.45; }
+.otd-when { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.otd-tag { padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 12.5px; color: var(--ink-2); }
+.otd-diff { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.otd-note { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+@keyframes otd-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .otd-bar { animation: none; } .otd-chips button { transition: none; } }

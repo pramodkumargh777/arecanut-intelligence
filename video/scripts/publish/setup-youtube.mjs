@@ -19,7 +19,8 @@ server.listen(0, "127.0.0.1", () => {
     client_id: env("YT_CLIENT_ID"),
     redirect_uri: redirect,
     response_type: "code",
-    scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",
+    // force-ssl lets the scripts also edit titles and playlists (scripts/publish/youtube-tidy.mjs), not only upload.
+    scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl",
     access_type: "offline",
     prompt: "consent",
     state,

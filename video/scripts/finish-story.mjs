@@ -16,8 +16,8 @@ if (copyTo) mkdirSync(copyTo, { recursive: true });
 
 // The rates themselves are in the text too: in groups, many read the message without opening the image.
 const MESSAGE = {
-  kn: (date, rates) => `🌴 *ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ* (ಇತ್ತೀಚಿನ ವರದಿ ${date})\n\n${rates}\n\n₹/ಕ್ವಿಂಟಾಲ್ · TSS, TUMCOS ಘಟಕ ಊಹಿಸಲಾಗಿದೆ\nಎಲ್ಲಾ ಶಾಖೆಗಳ ದರ, ಏರಿಳಿತ ಮತ್ತು ಹೋಲಿಕೆ: https://adikenaadi.com\nಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ ಮಾತ್ರ, ಹಣಕಾಸು ಸಲಹೆ ಅಲ್ಲ.\nಇತರ ಬೆಳೆಗಾರರಿಗೂ ಹಂಚಿಕೊಳ್ಳಿ 🙏`,
-  en: (date, rates) => `🌴 *Today's arecanut rates* (latest report ${date})\n\n${rates}\n\n₹/quintal · TSS and TUMCOS units assumed\nEvery branch, trends and comparisons: https://adikenaadi.com\nMarket information only, not financial advice.\nPlease share with other growers 🙏`,
+  kn: (date, rates) => `🌴 *ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ* (ಇತ್ತೀಚಿನ ವರದಿ ${date})\n\n${rates}\n\n₹/ಕ್ವಿಂಟಾಲ್ · TSS, TUMCOS ಘಟಕ ಊಹಿಸಲಾಗಿದೆ\nಎಲ್ಲಾ ಶಾಖೆಗಳ ದರ, ಏರಿಳಿತ ಮತ್ತು ಹೋಲಿಕೆ: https://adikenaadi.com\nಪ್ರತಿದಿನ ದರ ವಾಟ್ಸಾಪ್ ಚಾನೆಲ್‌ನಲ್ಲಿ: https://whatsapp.com/channel/0029Vb9PA3A3gvWfbmNc7M0q\nಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ ಮಾತ್ರ, ಹಣಕಾಸು ಸಲಹೆ ಅಲ್ಲ.\nಇತರ ಬೆಳೆಗಾರರಿಗೂ ಹಂಚಿಕೊಳ್ಳಿ 🙏`,
+  en: (date, rates) => `🌴 *Today's arecanut rates* (latest report ${date})\n\n${rates}\n\n₹/quintal · TSS and TUMCOS units assumed\nEvery branch, trends and comparisons: https://adikenaadi.com\nDaily rates on our WhatsApp channel: https://whatsapp.com/channel/0029Vb9PA3A3gvWfbmNc7M0q\nMarket information only, not financial advice.\nPlease share with other growers 🙏`,
 };
 
 let made = 0;
