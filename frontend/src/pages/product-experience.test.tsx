@@ -1000,20 +1000,27 @@ describe("town pages", () => {
     const card = html.slice(html.indexOf('id="otd-title"'), html.indexOf("</section>", html.indexOf('id="otd-title"')));
     expect(card).toContain("On this day in past years");
     expect(card).toContain("Sirsi APMC · Rashi · modal price, AGMARKNET");
-    expect(card.match(/class="otd-row/g)).toHaveLength(5);
-    // This year's latest APMC Rashi report is the headline every past year is measured against.
-    expect(card).toContain(`<strong class="otd-now-price">₹${quote.modal_price.toLocaleString("en-IN")}</strong>`);
-    expect(card).toContain("₹58,570");
+    // Five past years and this year's latest report, oldest first along the axis.
+    const axis = [...card.matchAll(/class="otd-year[^"]*"[^>]*>(\d{4})</g)].map((match) => Number(match[1]));
+    expect(axis).toEqual([...years].reverse().map((year) => year.year).concat(Number(quote.reporting_date.slice(0, 4))));
+    // Idle, the readout shows the latest past year (exact day) against this year's latest report.
+    expect(card).toContain('<strong class="otd-inspector-price">₹58,570</strong>');
+    expect(card).toMatch(/This year [▲▼] ₹[\d,]+ vs \d{4}/);
+    expect(card).toContain('class="otd-percent"');
     expect(card).not.toContain("₹41,900"); // Chali is not mixed into Rashi
+    // Every year's figure, one tap away: the week average, the lone report, and the missing year.
     expect(card).toContain("₹51,000");
     expect(card).toContain("Week average · 2 reports");
     expect(card).toContain("Reported ");
     expect(card).toContain("No report that week");
-    expect(card).toMatch(/above this year|below this year|Same as this year/);
-    // A grade renamed in earlier years is said once, in the footnote, not on every row.
+    // The missing year breaks the line: the oldest year stands alone as a dot, the rest are joined.
+    expect(card.match(/class="otd-line"/g)).toHaveLength(1);
+    expect(card.match(/class="otd-dot"/g)).toHaveLength(4);
+    expect(card).toContain('class="otd-beacon"');
+    expect(card).toContain('class="otd-badge"');
+    expect(card).toContain('role="slider"');
+    // A grade renamed in earlier years is said once, in the footnote.
     expect(card.match(/FAQ/g)).toHaveLength(1);
-    expect(card.match(/class="otd-bar"/g)).toHaveLength(4);
-    expect(card.match(/class="otd-marker"/g)).toHaveLength(5);
     expect(card).toContain('aria-pressed="true">Rashi</button>');
     expect(card).toContain("A past rate is not a sign of the next one.");
     state.language = "kn";
@@ -1171,15 +1178,42 @@ describe("on this day in past years", () => {
     expect(pricesByDate(two, "Rashi", "Local").has("2024-12-04")).toBe(false);
   });
 
-  it("draws bars from zero against the highest figure, this year's included, and none for a missing year", async () => {
-    const { barLengths, differenceFrom } = await import("../services/onThisDay");
-    expect(barLengths([50000, null, 40000], 25000)).toEqual({ bars: [1, 0, 0.8], marker: 0.5 });
-    // This year above every past year: its marker sits at the end and the bars scale to it.
-    expect(barLengths([30000], 60000)).toEqual({ bars: [0.5], marker: 1 });
-    expect(barLengths([42000, 42000])).toEqual({ bars: [1, 1], marker: null });
-    expect(barLengths([null, null])).toEqual({ bars: [0, 0], marker: null });
-    expect(differenceFrom(58570, 43389)).toBe(15181);
-    expect(differenceFrom(null, 43389)).toBeNull();
+  it("draws a smooth curve that passes through every point without overshooting it", async () => {
+    const { monotonePath } = await import("../services/onThisDay");
+    const points = [{ x: 0, y: 100 }, { x: 50, y: 40 }, { x: 100, y: 60 }, { x: 150, y: 60 }];
+    const d = monotonePath(points);
+    expect(d.startsWith("M0,100")).toBe(true);
+    for (const point of points.slice(1)) expect(d).toContain(`${point.x},${point.y}`);
+    // Control points stay within each pair's values (no artificial peaks between years).
+    const curves = d.replace(/^M[^C]*/, "").split("C").filter(Boolean).map((segment) => segment.split(",").map(Number));
+    curves.forEach((segment, index) => {
+      const [low, high] = [Math.min(points[index].y, points[index + 1].y), Math.max(points[index].y, points[index + 1].y)];
+      expect(segment[1]).toBeGreaterThanOrEqual(low - 1e-9); expect(segment[1]).toBeLessThanOrEqual(high + 1e-9);
+      expect(segment[3]).toBeGreaterThanOrEqual(low - 1e-9); expect(segment[3]).toBeLessThanOrEqual(high + 1e-9);
+    });
+    expect(monotonePath([])).toBe("");
+    expect(monotonePath([{ x: 3, y: 4 }])).toBe("M3,4");
+  });
+
+  it("breaks the line at a missing year, pads the price range, and measures this year against a past one", async () => {
+    const { segments, chartDomain, changeSince } = await import("../services/onThisDay");
+    expect(segments([1, 2, null, 4, null, null, 7])).toEqual([{ start: 0, values: [1, 2] }, { start: 3, values: [4] }, { start: 6, values: [7] }]);
+    expect(chartDomain([null, null])).toBeNull();
+    expect(chartDomain([40000, 50000])).toEqual({ low: 38800, high: 51200 });
+    expect(chartDomain([42000])).toEqual({ low: 39900, high: 44100 });
+    // Sagar Rashi: 4 Dec 2025 ₹58,570, latest 2026 report ₹43,389.
+    expect(changeSince(58570, 43389)).toEqual({ amount: -15181, percent: -25.9 });
+    expect(changeSince(null, 43389)).toBeNull();
+  });
+
+  it("puts the this-year badge where it covers no point", async () => {
+    const { badgePlacement } = await import("../components/OnThisDay");
+    const plot = { left: 22, right: 338 };
+    // A point just above the beam on the left pushes the badge below it.
+    expect(badgePlacement(100, 360, 110, plot, [{ left: 20, right: 40, top: 70, bottom: 92 }])).toEqual({ left: 4, top: 106 });
+    // Points both above and below on the left: the right side is used.
+    const spot = badgePlacement(100, 360, 110, plot, [{ left: 20, right: 40, top: 70, bottom: 92 }, { left: 20, right: 40, top: 108, bottom: 126 }]);
+    expect(spot.left).toBe(338 - 22 - 110);
   });
 });
 

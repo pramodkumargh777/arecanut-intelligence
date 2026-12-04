@@ -86,15 +86,64 @@ export function yearFigure(year: { year: number; target: string; from: string; t
   return { ...base, kind: "week", price: average, reports: week.length, grade: grades.size === 1 ? week[0][1].grade : undefined };
 }
 
+/* ---------- Chart geometry: plain functions, so the curve and scale are tested without a browser ---------- */
+
+export type ChartPoint = { x: number; y: number };
+
 /**
- * Bar lengths (0–1) from ₹0, as a share of the highest figure (this year's included, so its marker fits the same scale).
- * From zero, so a bar's length is honest: an early version started bars at the lowest year, which drew ₹43,263 as a dot
- * beside ₹58,570. The full-width track keeps year-to-year differences visible.
+ * A smooth curve through the points that never overshoots them (monotone cubic, Fritsch–Carlson, as d3's monotoneX):
+ * between two years it bends but stays within their two values, so the line suggests no price that was not reported
+ * at either end. Points must be in increasing x.
  */
-export function barLengths(prices: (number | null)[], reference: number | null = null) {
-  const high = Math.max(0, reference ?? 0, ...prices.filter((value): value is number => value !== null));
-  return { bars: prices.map((value) => value === null || high <= 0 ? 0 : value / high), marker: reference === null || high <= 0 ? null : reference / high };
+export function monotonePath(points: ChartPoint[]) {
+  const n = points.length;
+  if (!n) return "";
+  const f = (value: number) => Math.round(value * 100) / 100;
+  if (n === 1) return `M${f(points[0].x)},${f(points[0].y)}`;
+  const slopes: number[] = [];
+  for (let i = 0; i < n - 1; i += 1) slopes.push((points[i + 1].y - points[i].y) / (points[i + 1].x - points[i].x));
+  const tangents = points.map((_, i) => i === 0 ? slopes[0] : i === n - 1 ? slopes[n - 2]
+    : slopes[i - 1] * slopes[i] <= 0 ? 0 : (slopes[i - 1] + slopes[i]) / 2);
+  for (let i = 0; i < n - 1; i += 1) {
+    if (slopes[i] === 0) { tangents[i] = 0; tangents[i + 1] = 0; continue; }
+    const a = tangents[i] / slopes[i], b = tangents[i + 1] / slopes[i], s = a * a + b * b;
+    if (s > 9) { const t = 3 / Math.sqrt(s); tangents[i] = t * a * slopes[i]; tangents[i + 1] = t * b * slopes[i]; }
+  }
+  let d = `M${f(points[0].x)},${f(points[0].y)}`;
+  for (let i = 0; i < n - 1; i += 1) {
+    const p = points[i], q = points[i + 1], third = (q.x - p.x) / 3;
+    d += `C${f(p.x + third)},${f(p.y + tangents[i] * third)},${f(q.x - third)},${f(q.y - tangents[i + 1] * third)},${f(q.x)},${f(q.y)}`;
+  }
+  return d;
 }
 
-/** A past year's figure against this year's: positive when the past year was higher. Null when either is missing. */
-export const differenceFrom = (past: number | null, now: number | null) => past === null || now === null ? null : past - now;
+/** Runs of consecutive slots that have a value: a missing year breaks the line instead of being bridged. */
+export function segments<T>(values: (T | null)[]) {
+  const runs: { start: number; values: T[] }[] = [];
+  values.forEach((value, index) => {
+    if (value === null) return;
+    const last = runs.at(-1);
+    if (last && last.start + last.values.length === index) last.values.push(value);
+    else runs.push({ start: index, values: [value] });
+  });
+  return runs;
+}
+
+/** The price range a chart spans, padded so the highest and lowest points do not touch its edges. */
+export function chartDomain(values: (number | null)[]) {
+  const known = values.filter((value): value is number => value !== null);
+  if (!known.length) return null;
+  const low = Math.min(...known), high = Math.max(...known);
+  const pad = high === low ? Math.max(high * 0.05, 1) : (high - low) * 0.12;
+  return { low: low - pad, high: high + pad };
+}
+
+/**
+ * This year against a past year: how much higher or lower this year's price is, and by what share of the past one.
+ * Null when either is missing.
+ */
+export function changeSince(past: number | null, now: number | null) {
+  if (past === null || now === null || past <= 0) return null;
+  const amount = Math.round(now - past);
+  return { amount, percent: Math.round((now - past) / past * 1000) / 10 };
+}
