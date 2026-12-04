@@ -66,6 +66,8 @@ jobs:
           AGMARKNET_HISTORY_RESOURCE_ID: ${{ vars.AGMARKNET_HISTORY_RESOURCE_ID }}
           AGMARKNET_API_BASE_URL: ${{ vars.AGMARKNET_API_BASE_URL }}
           AGMARKNET_PRICE_UNIT: ${{ vars.AGMARKNET_PRICE_UNIT }}
+          # The AGMARKNET relay (AGMARKNET_API_BASE_URL) rejects requests without this token (HTTP 401).
+          INGESTION_TOKEN: ${{ secrets.INGESTION_TOKEN }}
 
       - uses: actions/setup-node@v4
         if: steps.fetch.outputs.changed == 'true'
