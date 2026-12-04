@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><title>On this day — width check</title>
+<style>body{margin:0;padding:10px;font:12px -apple-system,sans-serif;background:#ddd}.grid{display:flex;gap:10px;align-items:flex-start}
+.cell{display:flex;flex-direction:column;gap:4px}.frame{overflow:hidden;background:#fff;border:1px solid #999}
+iframe{border:0;transform-origin:0 0;transform:scale(.62);display:block}</style></head><body><div class="grid">
+<script>
+const cells=[["card-kn-light.html",360,"360 kn light"],["card-en-light.html",375,"375 en light"],["card-kn-dark.html",390,"390 kn dark"],["card-en-dark.html",414,"414 en dark"]];
+for(const [src,w,label] of cells){const h=1000;document.write(`<div class="cell"><b>${label}</b><div class="frame" style="width:${w*.62}px;height:${h*.62}px"><iframe src="${src}" width="${w}" height="${h}"></iframe></div></div>`)}
+</script></div></body></html>

@@ -49,7 +49,7 @@ const Header: React.FC<{ n: number; total: number }> = ({ n, total }) => (
 const Footer: React.FC<{ last: boolean }> = ({ last }) => (
   <div style={{ position: "absolute", left: 72, right: 72, bottom: 44, display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `3px solid ${INK}`, paddingTop: 18 }}>
     <span style={{ fontSize: 26, fontWeight: 700, color: INK }}>ಅಡಿಕೆ ನಾಡಿ | Areca Pulse · adikenaadi.com</span>
-    <span style={{ fontSize: 28, fontWeight: 800, color: C.forest }}>{last ? "@adike_naadi" : "ಸ್ವೈಪ್ ಮಾಡಿ ⟶"}</span>
+    <span style={{ fontSize: 28, fontWeight: 800, color: C.forest }}>{last ? "@naadiadike" : "ಸ್ವೈಪ್ ಮಾಡಿ ⟶"}</span>
   </div>
 );
 

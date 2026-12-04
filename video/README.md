@@ -109,14 +109,14 @@ Edit → save → Studio refreshes by itself.
 ## Rules the video keeps
 
 - Sources are never merged; every figure shows its source, exact source label, branch and reporting date.
-- TSS and TUMCOS units are labelled as assumed (₹/quintal).
+- TSS and TUMCOS units are labelled as assumed (₹/quintal) on screen; the caption does not repeat it.
 - Spoken prices are rounded to ₹100 with "ಸುಮಾರು"; the screen shows exact figures. Sentences with unmapped (Latin) names are dropped rather than mispronounced.
-- No sell/hold advice; the trend screen says past rates are not a forecast; the caption carries the disclaimer and, when voice is used, "ಧ್ವನಿ: AI".
+- No sell/hold advice; the trend screen says past rates are not a forecast; the caption carries the disclaimer.
 - Fonts are bundled (`public/fonts/`, Noto Sans Kannada, OFL) so renders look the same on any machine.
 
 ## Licences
 
-Remotion: free for individuals and companies of up to 3 people. edge-tts: open-source (GPL-3.0) client; the voices are Microsoft's online neural voices used through the Edge read-aloud service without an official licence, so the service may change or stop. Caption carries "ಧ್ವನಿ: AI" / "Voice: AI-generated".
+Remotion: free for individuals and companies of up to 3 people. edge-tts: open-source (GPL-3.0) client; the voices are Microsoft's online neural voices used through the Edge read-aloud service without an official licence, so the service may change or stop.
 
 ## Daily Story (Instagram Stories + WhatsApp Status)
 

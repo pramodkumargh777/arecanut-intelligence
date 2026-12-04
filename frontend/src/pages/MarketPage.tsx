@@ -6,6 +6,7 @@ import { calendarDateToTime, calendarTodayIST, DAY_MS, formatCalendarDate, forma
 import { DEFAULT_COMMODITY } from "../../../shared/commodities";
 import { AboutData } from "../components/AboutData";
 import { TownArrivals } from "../components/MarketArrivals";
+import { OnThisDay } from "../components/OnThisDay";
 import { PageFaq } from "../components/PageFaq";
 import { PageAbout } from "../components/PageAbout";
 import { ShareButton } from "../components/ShareButton";
@@ -224,6 +225,15 @@ export function MarketPage() {
         <footer className="rate-card-foot"><Link to="/prices?feed=official">{copy.allRates} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
       </section>}
     </div>
+
+    {/* The same date in past years, for the APMC varieties shown above (a grower asked for it, Dec 2026). */}
+    {place.apmc && apmcLines.length > 0 && (() => {
+      // One entry per variety: its latest report here (the first row of each variety, newest first) is "this year".
+      const latestRows = [...new Map(apmcCatalogueOrder(latestApmcRows(apmc.data?.data ?? [], place.apmc)).map((row) => [row.variety_name, row])).values()];
+      return <OnThisDay place={place} today={today} language={language}
+        varieties={latestRows.map((row) => ({ name: row.variety_name, grade: row.grade }))}
+        latest={Object.fromEntries(latestRows.map((row) => [row.variety_name, { date: row.reporting_date, price: row.modal_price }]))} />;
+    })()}
 
     {/* Nearby towns: the heading carries "All towns" at its right, so the chips stay one row (scrolling sideways on phones). */}
     <nav className="home-price-section market-nearby" aria-labelledby="market-nearby">

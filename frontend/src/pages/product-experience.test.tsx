@@ -62,6 +62,7 @@ const state = vi.hoisted(() => ({
   sellOrHold: undefined as object | undefined,
   markets: { data: undefined } as object,
   townApmc: { data: undefined } as object,
+  onThisDay: undefined as object[] | undefined,
 }));
 
 vi.mock("@tanstack/react-query", () => ({
@@ -70,7 +71,9 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn(), removeQueries: vi.fn() }),
   // Market search suggestions load only after a search box is focused, which a static render never does.
   useQueries: ({ queries }: { queries: { queryKey: string[] }[] }) => queries[0]?.queryKey[0] === "market-suggestions" ? queries.map(() => ({ data: undefined }))
-    : queries[0]?.queryKey[0] === "branch-latest" ? state.branch : state.cooperative,
+    : queries[0]?.queryKey[0] === "branch-latest" ? state.branch
+    : queries[0]?.queryKey[0] === "on-this-day" ? state.onThisDay ?? queries.map(() => ({ data: undefined, isPending: true }))
+    : state.cooperative,
   useQuery: ({ queryKey }: { queryKey: string[] }) => {
     if (queryKey[0] === "home-official-prices" || queryKey[0] === "market-apmc") return state.official;
     if (queryKey[0] === "varieties") return { data: ["Rashi"], isLoading: false };
@@ -978,6 +981,56 @@ describe("town pages", () => {
     expect(renderTown("sirsi")).toContain("No published rate in the last 45 days.");
   });
 
+  it("shows the same date in past years for the town's APMC, one row per year, with the week's average when the day is missing", async () => {
+    const { pastYears } = await import("../services/onThisDay");
+    const { calendarTodayIST } = await import("../../../shared/dates");
+    const years = pastYears(calendarTodayIST());
+    state.branch = [ready({ data: [] }), ready({ data: [] })];
+    state.official = ready({ data: ["Rashi", "Chali"].map((variety, index) => ({ ...quote, id: `apmc-${index}`, market_name: "Sirsi APMC", variety_name: variety, grade: "Local" })) });
+    state.markets = ready([{ id: "m-sirsi", name: "Sirsi APMC", district: "Uttara Kannada", state: "Karnataka" }]);
+    const row = (date: string, price: number, variety = "Rashi", grade = "Local") => ({ reporting_date: date, variety_name: variety, grade, modal_price: price });
+    state.onThisDay = [
+      ready({ data: [row(years[0].target, 58570), row(years[0].target, 41900, "Chali")] }), // exact day
+      ready({ data: [row(years[1].from, 50000), row(years[1].to, 52000)] }), // two reports in the week: their average
+      ready({ data: [row(years[2].from, 47000, "Rashi", "FAQ")] }), // one report: shown with its own date and grade
+      ready({ data: [] }), // nothing that week
+      ready({ data: [row(years[4].target, 46839)] }),
+    ];
+    const html = renderTown("sirsi");
+    const card = html.slice(html.indexOf('id="otd-title"'), html.indexOf("</section>", html.indexOf('id="otd-title"')));
+    expect(card).toContain("On this day in past years");
+    expect(card).toContain("Sirsi APMC · Rashi · modal price, AGMARKNET");
+    expect(card.match(/class="otd-row/g)).toHaveLength(5);
+    // This year's latest APMC Rashi report is the headline every past year is measured against.
+    expect(card).toContain(`<strong class="otd-now-price">₹${quote.modal_price.toLocaleString("en-IN")}</strong>`);
+    expect(card).toContain("₹58,570");
+    expect(card).not.toContain("₹41,900"); // Chali is not mixed into Rashi
+    expect(card).toContain("₹51,000");
+    expect(card).toContain("Week average · 2 reports");
+    expect(card).toContain("Reported ");
+    expect(card).toContain("No report that week");
+    expect(card).toMatch(/above this year|below this year|Same as this year/);
+    // A grade renamed in earlier years is said once, in the footnote, not on every row.
+    expect(card.match(/FAQ/g)).toHaveLength(1);
+    expect(card.match(/class="otd-bar"/g)).toHaveLength(4);
+    expect(card.match(/class="otd-marker"/g)).toHaveLength(5);
+    expect(card).toContain('aria-pressed="true">Rashi</button>');
+    expect(card).toContain("A past rate is not a sign of the next one.");
+    state.language = "kn";
+    expect(renderTown("sirsi")).toContain("ಇದೇ ದಿನ, ಹಿಂದಿನ ವರ್ಷಗಳು");
+    state.language = "en";
+    state.onThisDay = undefined;
+    state.markets = { data: undefined };
+  });
+
+  it("leaves the past-years card out when the town's APMC is not in the market list", () => {
+    state.branch = [ready({ data: [] }), ready({ data: [] })];
+    state.official = ready({ data: [{ ...quote, id: "apmc-0", market_name: "Sirsi APMC", variety_name: "Rashi", grade: "Local" }] });
+    state.markets = ready([]);
+    expect(renderTown("sirsi")).not.toContain("otd-title");
+    state.markets = { data: undefined };
+  });
+
   it("treats an unknown town as a missing page", () => {
     expect(renderTown("atlantis")).toContain("Page not found");
   });
@@ -1078,6 +1131,57 @@ describe("town pages", () => {
   });
 });
 
+
+describe("on this day in past years", () => {
+  it("finds the same date each year, the week around it, and 28 February for 29 February", async () => {
+    const { pastYears, sameDayIn, weekAround } = await import("../services/onThisDay");
+    expect(sameDayIn(2025, "2028-02-29")).toBe("2025-02-28");
+    expect(sameDayIn(2024, "2028-02-29")).toBe("2024-02-29");
+    expect(weekAround("2025-12-01")).toEqual({ from: "2025-11-28", to: "2025-12-04" });
+    expect(pastYears("2026-12-04").map((year) => year.target)).toEqual(["2025-12-04", "2024-12-04", "2023-12-04", "2022-12-04", "2021-12-04"]);
+  });
+
+  it("uses the exact day, else the one report or the average of the week's reports, never another variety", async () => {
+    const { yearFigure, weekAround } = await import("../services/onThisDay");
+    // Sagar APMC, AGMARKNET daily history (read from the API on 4 Dec 2026).
+    const rows = [
+      { reporting_date: "2025-12-04", variety_name: "Rashi", grade: "Local", modal_price: 58570 },
+      { reporting_date: "2025-12-04", variety_name: "Chali", grade: "Local", modal_price: 41900 },
+      { reporting_date: "2025-12-02", variety_name: "Rashi", grade: "Local", modal_price: 57270 },
+      { reporting_date: "2025-12-01", variety_name: "Rashi", grade: "Local", modal_price: 58515 },
+    ];
+    const at = (target: string) => ({ year: Number(target.slice(0, 4)), target, ...weekAround(target) });
+    expect(yearFigure(at("2025-12-04"), rows, "Rashi", "Local")).toMatchObject({ kind: "day", price: 58570, date: "2025-12-04" });
+    // 3 Dec 2025 had no report: 1, 2 and 4 Dec fall in its week.
+    expect(yearFigure(at("2025-12-03"), rows, "Rashi", "Local")).toMatchObject({ kind: "week", price: Math.round((58570 + 57270 + 58515) / 3), reports: 3 });
+    expect(yearFigure(at("2025-12-07"), rows, "Rashi", "Local")).toMatchObject({ kind: "near", price: 58570, date: "2025-12-04" });
+    expect(yearFigure(at("2025-12-20"), rows, "Rashi", "Local")).toMatchObject({ kind: "none", price: null });
+    expect(yearFigure(at("2025-12-04"), rows, "Bette", "Local").kind).toBe("none");
+  });
+
+  it("matches a variety across the source's grade renames, and skips a day whose grades it cannot choose between", async () => {
+    const { pricesByDate } = await import("../services/onThisDay");
+    // Sagar's Rashi is graded "FAQ" in 2021 and "Local" in 2025: still the same variety at the same market.
+    expect(pricesByDate([{ reporting_date: "2021-12-07", variety_name: "Rashi", grade: "FAQ", modal_price: 46839 }], "Rashi", "Local").get("2021-12-07")?.price).toBe(46839);
+    const two = [
+      { reporting_date: "2024-12-04", variety_name: "Rashi", grade: "Grade Range-1", modal_price: 40000 },
+      { reporting_date: "2024-12-04", variety_name: "Rashi", grade: "Grade Range-2", modal_price: 45000 },
+    ];
+    expect(pricesByDate(two, "Rashi", "Grade Range-2").get("2024-12-04")?.price).toBe(45000);
+    expect(pricesByDate(two, "Rashi", "Local").has("2024-12-04")).toBe(false);
+  });
+
+  it("draws bars from zero against the highest figure, this year's included, and none for a missing year", async () => {
+    const { barLengths, differenceFrom } = await import("../services/onThisDay");
+    expect(barLengths([50000, null, 40000], 25000)).toEqual({ bars: [1, 0, 0.8], marker: 0.5 });
+    // This year above every past year: its marker sits at the end and the bars scale to it.
+    expect(barLengths([30000], 60000)).toEqual({ bars: [0.5], marker: 1 });
+    expect(barLengths([42000, 42000])).toEqual({ bars: [1, 1], marker: null });
+    expect(barLengths([null, null])).toEqual({ bars: [0, 0], marker: null });
+    expect(differenceFrom(58570, 43389)).toBe(15181);
+    expect(differenceFrom(null, 43389)).toBeNull();
+  });
+});
 
 describe("AGMARKNET variety names", () => {
   it("shows Kannada names where one is established, and the source's own spelling otherwise", async () => {

@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Easing, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { C, FONT } from "./brand";
 import { Background, PalmMark } from "./BrandIntro";
 import type { ApmcRow, CoopBlock, Quote, RatesData } from "./data/rates";
@@ -17,7 +17,7 @@ import { scenesFor, type Cut, type SceneKey } from "./data/narration";
 /** Minimum length of each scene; a scene stretches to fit its voice-over clip when there is one. */
 const T: Record<SceneKey, number> = { glance: 90, mamcos: 195, tss: 165, others: 165, trend: 150, cta: 90 };
 
-export type VoiceClip = { src: string; frames: number };
+export type VoiceClip = { src: string; frames: number; cues?: { text: string; at: number }[] };
 export type DailyRatesProps = {
   data: RatesData;
   source: "live" | "snapshot";
@@ -126,7 +126,7 @@ const Chip: React.FC<{ pct: number | null; prevDate: string | null; size?: numbe
       >
         {flat ? "● 0%" : `${pct > 0 ? "▲" : "▼"} ${Math.abs(pct).toFixed(1)}%`}
       </span>
-      {prevDate && <span style={{ fontSize: 22, opacity: 0.6, whiteSpace: "nowrap" }}>{t().vsReport(knDate(prevDate, false))}</span>}
+      {prevDate && <span style={{ fontSize: 23, opacity: 0.66, whiteSpace: "nowrap" }}>{t().vsReport(knDate(prevDate, false))}</span>}
     </div>
   );
 };
@@ -142,47 +142,90 @@ const Header: React.FC<{ badge: string; badgeNote: string; title: string; sub: s
         <span style={{ fontSize: 30, fontWeight: 600, opacity: 0.8 }}>{badgeNote}</span>
       </div>
       <div style={{ fontSize: 92, fontWeight: 800, lineHeight: 1.25, marginTop: 10 }}>{title}</div>
-      <div style={{ fontSize: 29, fontWeight: 500, opacity: 0.75, marginTop: 2 }}>{sub}</div>
+      <div style={{ fontSize: 31, fontWeight: 500, opacity: 0.78, marginTop: 2 }}>{sub}</div>
     </div>
   );
 };
 
 const unitNote = (q: Quote[]) => (q.some((x) => x.unit === "assumed") ? t().unitAssumed : t().unit);
 
-const RateRow: React.FC<{ q: Quote; delay: number; height?: number }> = ({ q, delay, height = 112 }) => {
+/* ---------- what is being said: the row or card the voice is reading lights up ---------- */
+
+/** The sentence being spoken in this scene (from the voice's own sentence marks), its index, and frames since it began. */
+const SpokenCtx = React.createContext<{ text: string; index: number; since: number }>({ text: "", index: -1, since: 0 });
+const useSpoken = () => React.useContext(SpokenCtx);
+const SpokenProvider: React.FC<{ cues?: VoiceClip["cues"]; children: React.ReactNode }> = ({ cues, children }) => {
+  const f = useCurrentFrame() - VOICE_DELAY;
+  const index = cues ? cues.reduce((k, c, i) => (f >= c.at ? i : k), -1) : -1;
+  const value = index >= 0 ? { text: cues![index].text, index, since: f - cues![index].at } : { text: "", index: -1, since: 0 };
+  return <SpokenCtx.Provider value={value}>{children}</SpokenCtx.Provider>;
+};
+/** Whether a sentence names a place: Kannada adds case endings to the name (ಯಲ್ಲಾಪುರದಲ್ಲಿ), English may shorten it (Sagar). */
+const names = (text: string, name: string) => {
+  if (!text || !name) return false;
+  return lang() === "en" ? text.toLowerCase().includes(name.toLowerCase().slice(0, 5)) : text.includes(name);
+};
+/** A soft lime outline, glow and lift on the thing being read; it eases in over 6 frames. */
+const lit = (on: boolean, since: number): { style: React.CSSProperties; scale: number } => {
+  const k = on ? Math.min(1, since / 6) : 0;
+  return { style: k ? { borderColor: `rgba(182,210,121,${0.35 + 0.55 * k})`, boxShadow: `0 0 ${34 * k}px rgba(182,210,121,${0.35 * k}), inset 0 0 0 ${2 * k}px rgba(182,210,121,${0.5 * k})`, background: `rgba(182,210,121,${0.06 + 0.07 * k})` } : {}, scale: 1 + 0.018 * k };
+};
+
+const RateRow: React.FC<{ q: Quote; delay: number; height?: number; big?: boolean; active?: boolean; tag?: "high" | "low" }> = ({ q, delay, height, big = false, active = false, tag }) => {
+  const { since } = useSpoken();
+  const glow = lit(active, since);
+  height = height ?? (big ? 150 : 122);
   const p = usePop(delay, 16);
   return (
     <div
       style={{
         height,
+        position: "relative",
         display: "grid",
         // The last column fits "13 ನವೆಂಬರ್ ವರದಿಗೆ ಹೋಲಿಸಿ" on one line; narrower, it spills over the price range.
-        gridTemplateColumns: "minmax(0, 1fr) auto 270px",
+        gridTemplateColumns: "minmax(0, 1fr) auto 290px",
         alignItems: "center",
-        gap: 20,
+        gap: 30,
         padding: "0 26px",
-        marginBottom: 12,
+        marginBottom: tag ? 18 : 12,
+        marginTop: tag ? 6 : 0,
         background: GLASS,
         border: `2px solid ${LINE}`,
         borderRadius: 26,
         opacity: p,
-        transform: `translateX(${(1 - p) * 120}px)`,
+        transform: `translateX(${(1 - p) * 120}px) scale(${glow.scale})`,
+        ...glow.style,
       }}
     >
       <div>
-        <div style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.2 }}>{place(q.branch)}</div>
-        <div style={{ fontSize: 25, opacity: 0.68 }}>{knDate(q.date, false)}</div>
+        <div style={{ fontSize: big ? 56 : 48, fontWeight: 700, lineHeight: 1.2, whiteSpace: "nowrap" }}>{place(q.branch)}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: big ? 30 : 27, whiteSpace: "nowrap" }}>
+          <span style={{ opacity: 0.75 }}>{knDate(q.date, false)}</span>
+        </div>
+        {/* Highest / lowest: a small badge notched into the card's top edge, clear of the name and figures. */}
+        {tag && <span style={{ position: "absolute", top: -21, left: 22, fontSize: 20, fontWeight: 800, padding: "2px 12px", borderRadius: 999, background: tag === "high" ? C.frond : DOWN, color: C.forest, boxShadow: "0 2px 8px rgba(0,0,0,.35)" }}>{tag === "high" ? t().highest : t().lowest}</span>}
       </div>
       <div style={{ textAlign: "right" }}>
-        <Count value={q.avg} delay={delay + 4} style={{ fontSize: 56, fontWeight: 800, display: "block", lineHeight: 1.15 }} />
+        <Count value={q.avg} delay={delay + 4} style={{ fontSize: big ? 68 : 58, fontWeight: 800, display: "block", lineHeight: 1.15 }} />
         {q.min != null && q.max != null && (
-          <span style={{ ...tab, fontSize: 24, opacity: 0.62 }}>
+          <span style={{ ...tab, fontSize: big ? 30 : 27, opacity: 0.68 }}>
             {rupees(q.min)} – {rupees(q.max)}
           </span>
         )}
       </div>
       <Chip pct={change(q.avg, q.prevAvg)} prevDate={q.prevDate} />
     </div>
+  );
+};
+
+/** Fine film grain over the backdrop. */
+const Grain: React.FC = () => {
+  const f = useCurrentFrame();
+  return (
+    <svg width="1080" height="1920" style={{ position: "absolute", inset: 0, opacity: 0.05, mixBlendMode: "overlay", pointerEvents: "none" }}>
+      <filter id="daily-grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={Math.floor(f / 2) % 50} /></filter>
+      <rect width="1080" height="1920" filter="url(#daily-grain)" />
+    </svg>
   );
 };
 
@@ -269,21 +312,26 @@ const Glance: React.FC<SceneProps> = ({ d, newest, dur }) => {
 
 /* ---------- scene 2: MAMCOS Rashi ---------- */
 
-const MAX_ROWS = 8;
+const MAX_ROWS = 7;
 
 const Mamcos: React.FC<SceneProps> = ({ d, newest, dur }) => {
   const b = block(d, "mamcos", "RASHI EDI");
   if (!b) return null;
   const rows = ordered(b.latest);
   const more = rows.length - MAX_ROWS;
+  const shown = rows.slice(0, MAX_ROWS);
+  const hi = Math.max(...shown.map((q) => q.avg)), lo = Math.min(...shown.map((q) => q.avg));
+  // The first sentence reads the range across branches: the highest and lowest rows light up while it is said.
+  const { index } = useSpoken();
   return (
     <Scene dur={dur}>
       <TopBar date={newest} />
       <Column>
         <Header badge="MAMCOS" badgeNote={t().mamcosNote} title={t().rashiRates} sub={`RASHI EDI · ${t().branchAvgMinMax} · ${unitNote(rows)}`} />
-        {rows.slice(0, MAX_ROWS).map((q, i) => (
-          <RateRow key={q.branch} q={q} delay={10 + i * 5} />
-        ))}
+        {shown.map((q, i) => {
+          const tag = shown.length > 2 ? (q.avg === hi ? "high" : q.avg === lo ? "low" : undefined) : undefined;
+          return <RateRow key={q.branch} q={q} delay={10 + i * 5} tag={tag} active={index === 0 && tag !== undefined} />;
+        })}
       </Column>
       <FootNote>
         {more > 0 ? t().moreBranches(more) : t().eachRowDate}
@@ -308,6 +356,13 @@ const Tss: React.FC<SceneProps> = ({ d, newest, dur }) => {
   const rashi = block(d, "tss", "RASHI");
   const chali = block(d, "tss", "CHALI");
   const all = [...(rashi?.latest ?? []), ...(chali?.latest ?? [])];
+  const { text } = useSpoken();
+  const says = (v: "RASHI" | "CHALI") => (lang() === "en" ? new RegExp(v === "CHALI" ? "cha+li" : "rashi", "i").test(text) : text.includes(v === "CHALI" ? t().chali : t().rashi));
+  const rows = [...ordered(rashi?.latest ?? []).map((q) => ({ q, v: "RASHI" as const })), ...ordered(chali?.latest ?? []).map((q) => ({ q, v: "CHALI" as const }))];
+  const named = rows.filter((r) => names(text, place(r.q.branch)));
+  const varieties = (["RASHI", "CHALI"] as const).filter(says);
+  // A row is lit when its town is named (and its variety, if one is), or when only a variety is named.
+  const isLit = (r: (typeof rows)[number]) => named.length ? named.includes(r) && (!varieties.length || varieties.includes(r.v)) : varieties.length === 1 && varieties[0] === r.v;
   return (
     <Scene dur={dur}>
       <TopBar date={newest} />
@@ -316,16 +371,16 @@ const Tss: React.FC<SceneProps> = ({ d, newest, dur }) => {
         {rashi && (
           <>
             <SubHead kn={t().rashi} label="RASHI" delay={8} />
-            {ordered(rashi.latest).map((q, i) => (
-              <RateRow key={`r${q.branch}`} q={q} delay={12 + i * 5} />
+            {rows.filter((r) => r.v === "RASHI").map((r, i) => (
+              <RateRow key={`r${r.q.branch}`} q={r.q} delay={12 + i * 5} big={rows.length <= 5} active={isLit(r)} />
             ))}
           </>
         )}
         {chali && (
           <>
             <SubHead kn={t().chali} label="CHALI" delay={30} />
-            {ordered(chali.latest).map((q, i) => (
-              <RateRow key={`c${q.branch}`} q={q} delay={34 + i * 5} />
+            {rows.filter((r) => r.v === "CHALI").map((r, i) => (
+              <RateRow key={`c${r.q.branch}`} q={r.q} delay={34 + i * 5} big={rows.length <= 5} active={isLit(r)} />
             ))}
           </>
         )}
@@ -337,17 +392,19 @@ const Tss: React.FC<SceneProps> = ({ d, newest, dur }) => {
 
 /* ---------- scene 4: APMC + TUMCOS + MAMCOS Chali ---------- */
 
-const ApmcCard: React.FC<{ rows: ApmcRow[] }> = ({ rows }) => {
+const ApmcCard: React.FC<{ rows: ApmcRow[]; active?: boolean }> = ({ rows, active = false }) => {
   const p = usePop(6, 16);
+  const { since } = useSpoken();
+  const k = active ? Math.min(1, since / 6) : 0;
   const first = rows[0];
   const sorted = [...rows].sort((a, b) => b.modal - a.modal);
   return (
-    <div style={{ background: C.ivory, color: C.forest, borderRadius: 34, padding: "24px 32px 10px", opacity: p, transform: `translateY(${(1 - p) * 90}px)` }}>
+    <div style={{ background: C.ivory, color: C.forest, borderRadius: 34, padding: "24px 32px 10px", opacity: p, transform: `translateY(${(1 - p) * 90}px) scale(${1 + 0.015 * k})`, boxShadow: k ? `0 0 0 ${5 * k}px rgba(182,210,121,${0.9 * k}), 0 0 ${40 * k}px rgba(182,210,121,${0.45 * k})` : undefined }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <span style={{ fontSize: 50, fontWeight: 800 }}>{place(first.market)} {t().apmc}</span>
         <span style={{ fontSize: 28, fontWeight: 700, opacity: 0.7 }}>{knDate(first.date, false)}</span>
       </div>
-      <div style={{ fontSize: 25, fontWeight: 600, opacity: 0.65, marginBottom: 10 }}>
+      <div style={{ fontSize: 28, fontWeight: 600, opacity: 0.7, marginBottom: 10 }}>
         AGMARKNET · {t().modal} · {first.grade ? `${t().grade} ${first.grade} · ` : ""}{t().unit}
       </div>
       {sorted.map((r, i) => {
@@ -365,13 +422,13 @@ const ApmcCard: React.FC<{ rows: ApmcRow[] }> = ({ rows }) => {
               transform: `translateX(${(1 - rp) * 60}px)`,
             }}
           >
-            <span style={{ fontSize: 38, fontWeight: 700, flex: 1 }}>{apmcVariety(r.variety)}</span>
+            <span style={{ fontSize: 42, fontWeight: 700, flex: 1 }}>{apmcVariety(r.variety)}</span>
             {r.min != null && r.max != null && (
-              <span style={{ ...tab, fontSize: 22, opacity: 0.6, marginRight: 24 }}>
+              <span style={{ ...tab, fontSize: 26, opacity: 0.66, marginRight: 24 }}>
                 {rupees(r.min)} – {rupees(r.max)}
               </span>
             )}
-            <Count value={r.modal} delay={16 + i * 4} style={{ fontSize: 44, fontWeight: 800, width: 210, textAlign: "right" }} />
+            <Count value={r.modal} delay={16 + i * 4} style={{ fontSize: 50, fontWeight: 800, width: 230, textAlign: "right" }} />
           </div>
         );
       })}
@@ -379,8 +436,9 @@ const ApmcCard: React.FC<{ rows: ApmcRow[] }> = ({ rows }) => {
   );
 };
 
-const MiniCard: React.FC<{ badge: string; title: string; note: string; q: Quote; delay: number }> = ({ badge, title, note, q, delay }) => {
+const MiniCard: React.FC<{ badge: string; title: string; note: string; q: Quote; delay: number; active?: boolean }> = ({ badge, title, note, q, delay, active = false }) => {
   const p = usePop(delay, 15);
+  const glow = lit(active, useSpoken().since);
   return (
     <div
       style={{
@@ -390,25 +448,26 @@ const MiniCard: React.FC<{ badge: string; title: string; note: string; q: Quote;
         borderRadius: 30,
         padding: "20px 24px",
         opacity: p,
-        transform: `translateY(${(1 - p) * 80}px)`,
+        transform: `translateY(${(1 - p) * 80}px) scale(${glow.scale})`,
+        ...glow.style,
       }}
     >
       <span style={{ background: C.ivory, color: C.forest, fontSize: 24, fontWeight: 800, padding: "4px 14px", borderRadius: 10 }}>{badge}</span>
       <div style={{ fontSize: 42, fontWeight: 800, marginTop: 14, lineHeight: 1.2 }}>{title}</div>
-      <div style={{ fontSize: 23, opacity: 0.68, lineHeight: 1.35 }}>{note}</div>
+      <div style={{ fontSize: 26, opacity: 0.72, lineHeight: 1.35 }}>{note}</div>
       <Count value={q.avg} delay={delay + 4} style={{ fontSize: 56, fontWeight: 900, display: "block", marginTop: 8 }} />
       {q.min != null && q.max != null && (
-        <div style={{ ...tab, fontSize: 23, opacity: 0.62 }}>
+        <div style={{ ...tab, fontSize: 27, opacity: 0.68 }}>
           {rupees(q.min)} – {rupees(q.max)}
         </div>
       )}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>
-        <span style={{ fontSize: 25, fontWeight: 600, opacity: 0.75, whiteSpace: "nowrap" }}>{knDate(q.date, false)}</span>
+        <span style={{ fontSize: 28, fontWeight: 600, opacity: 0.78, whiteSpace: "nowrap" }}>{knDate(q.date, false)}</span>
         <Chip pct={change(q.avg, q.prevAvg)} prevDate={null} size={26} />
       </div>
       {/* On its own line: beside the date it squeezed the date onto two lines. */}
       {change(q.avg, q.prevAvg) != null && q.prevDate && (
-        <div style={{ fontSize: 22, opacity: 0.6, textAlign: "right", marginTop: 6, whiteSpace: "nowrap" }}>{t().vsReport(knDate(q.prevDate, false))}</div>
+        <div style={{ fontSize: 24, opacity: 0.66, textAlign: "right", marginTop: 6, whiteSpace: "nowrap" }}>{t().vsReport(knDate(q.prevDate, false))}</div>
       )}
     </div>
   );
@@ -417,17 +476,18 @@ const MiniCard: React.FC<{ badge: string; title: string; note: string; q: Quote;
 const Others: React.FC<SceneProps> = ({ d, newest, dur }) => {
   const tumcos = block(d, "tumcos", "areca")?.latest[0];
   const chali = ordered(block(d, "mamcos", "CHALI")?.latest ?? [])[0];
+  const { text } = useSpoken();
   return (
     <Scene dur={dur}>
       <TopBar date={newest} />
       <Column>
         <Header badge="APMC" badgeNote={t().othersNote} title={t().othersTitle} sub={t().othersSub} />
-        {d.apmc.length > 0 && <ApmcCard rows={d.apmc} />}
+        {d.apmc.length > 0 && <ApmcCard rows={d.apmc} active={names(text, place(d.apmc[0].market))} />}
         <div style={{ display: "flex", gap: 20, marginTop: 20 }}>
           {tumcos && (
-            <MiniCard badge="TUMCOS" title={place(tumcos.branch)} note={t().tumcosNote} q={tumcos} delay={30} />
+            <MiniCard badge="TUMCOS" title={place(tumcos.branch)} note={t().tumcosNote} q={tumcos} delay={30} active={names(text, place(tumcos.branch))} />
           )}
-          {chali && <MiniCard badge="MAMCOS" title={`${place(chali.branch)} · ${t().chali}`} note={`CHALI · ${t().branchAvg}`} q={chali} delay={36} />}
+          {chali && <MiniCard badge="MAMCOS" title={`${place(chali.branch)} · ${t().chali}`} note={`CHALI · ${t().branchAvg}`} q={chali} delay={36} active={names(text, place(chali.branch))} />}
         </div>
       </Column>
     </Scene>
@@ -586,7 +646,7 @@ const Cta: React.FC = () => {
         />
       </div>
       <div style={{ marginTop: 46, fontSize: 42, fontWeight: 700, opacity: c }}>{t().share}</div>
-      <div style={{ marginTop: 12, fontSize: 36, fontWeight: 600, opacity: c * 0.85 }}>{t().follow} @adike_naadi</div>
+      <div style={{ marginTop: 12, fontSize: 36, fontWeight: 600, opacity: c * 0.85 }}>{t().follow} @naadiadike</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, width: 820, marginTop: 56 }}>
         {t().features.map((label, i) => {
           const p = usePop(26 + i * 4, 12);
@@ -643,17 +703,36 @@ export const DailyRates: React.FC<DailyRatesProps> = ({ data, voice, music, lang
       case "cta": return <Cta />;
     }
   };
+  const starts = durs.reduce<number[]>((acc, d, i) => [...acc, i === 0 ? 0 : acc[i - 1] + durs[i - 1]], []);
+  const spans = scenes.map((k, i) => (voice?.[k] ? [starts[i] + VOICE_DELAY, starts[i] + VOICE_DELAY + voice[k]!.frames] : [-1, -1]));
+  const musicLevel = (fr: number) => {
+    const gap = Math.min(...spans.filter(([a]) => a >= 0).map(([a, b]) => (fr < a ? a - fr : fr > b ? fr - b : 0)), 99);
+    const level = voice ? 0.11 + 0.09 * Math.min(1, gap / 12) : 0.16;
+    return level * interpolate(fr, [0, 10, total - 40, total], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  };
   let from = 0;
   return (
     <AbsoluteFill>
       <Background />
-      {/* Composed to this video's scenes by scripts/make-music.py --daily; low enough to sit under the voice. */}
-      {music && <Audio src={staticFile(music)} volume={0.16} />}
+      {/* Depth behind the boards: a faint, blurred macro of nuts and fine grain, never competing with the numbers. */}
+      <AbsoluteFill style={{ opacity: 0.07, mixBlendMode: "luminosity" }}>
+        <Img src={staticFile("texture-nuts.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "blur(5px)" }} />
+      </AbsoluteFill>
+      <Grain />
+      {/* Composed to this video's scenes by scripts/make-music.py --daily. It dips under the voice and comes up a
+          little in the breaths between scenes and over the end card. */}
+      {music && <Audio src={staticFile(music)} volume={(fr) => musicLevel(fr)} />}
+      {/* A soft whoosh on each scene change, faded in and out, well under the voice. */}
+      {starts.slice(1).map((st, k) => (
+        <Sequence key={`w-${k}`} from={Math.max(0, st - 3)} durationInFrames={40}>
+          <Audio src={staticFile("sfx/whoosh.wav")} volume={(fr) => 0.09 * interpolate(fr, [0, 6, 20, 40], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
+        </Sequence>
+      ))}
       {scenes.map((k, i) => {
         const clip = voice?.[k];
         const seq = (
           <Sequence key={k} from={from} durationInFrames={durs[i]}>
-            {render(k, durs[i])}
+            <SpokenProvider cues={clip?.cues}>{render(k, durs[i])}</SpokenProvider>
             {clip && (
               <Sequence from={VOICE_DELAY}>
                 <Audio src={staticFile(clip.src)} />

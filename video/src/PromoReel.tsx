@@ -672,7 +672,7 @@ const Cta: React.FC<{ s: typeof S.kn }> = ({ s }) => {
         <div style={{ position: "absolute", top: 0, bottom: 0, left: `${sweep}%`, width: 100, background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent)", transform: "skewX(-20deg)" }} />
       </div>
       <div style={{ marginTop: 40, fontSize: 34, fontWeight: 600, opacity: 0.85 * b, lineHeight: 1.5 }}>
-        Instagram @adike_naadi · YouTube · X @adikenaadi
+        Instagram @naadiadike · YouTube · X @adikenaadi
       </div>
       <div style={{ marginTop: 24, fontSize: 30, fontWeight: 500, opacity: 0.65 * b }}>{s.disclaimer}</div>
     </AbsoluteFill>

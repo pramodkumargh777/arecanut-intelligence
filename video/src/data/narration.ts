@@ -186,11 +186,11 @@ function narrationEn(f: ReturnType<typeof facts>) {
   if (f.tssRashi) o.tss.push(`In ${town(f.tssRashi.branch)}, Rashi was ${s.rupees(f.tssRashi.avg)}${mv(f.tssRashi)}.`);
   if (f.tssChali) {
     const same = f.tssRashi && f.tssRashi.branch === f.tssChali.branch;
-    o.tss.push(`${same ? "Chali" : `In ${town(f.tssChali.branch)}, Chali`} was ${s.rupees(f.tssChali.avg)}${mv(f.tssChali)}.`);
+    o.tss.push(`${same ? "Chaali" : `In ${town(f.tssChali.branch)}, Chaali`} was ${s.rupees(f.tssChali.avg)}${mv(f.tssChali)}.`);
   }
   if (f.apmc) o.others.push(`Elsewhere, at ${town(f.apmc.market)} A P M C, the modal rate for ${f.apmc.variety} was ${s.rupees(f.apmc.modal)}.`);
   if (f.tumcos) o.others.push(`Tumcos in ${town(f.tumcos.branch)} was ${s.rupees(f.tumcos.avg)}.`);
-  if (f.mamcosChali) o.others.push(`And at Mamcos ${town(f.mamcosChali.branch)}, Chali was ${s.rupees(f.mamcosChali.avg)}.`);
+  if (f.mamcosChali) o.others.push(`And at Mamcos ${town(f.mamcosChali.branch)}, Chaali was ${s.rupees(f.mamcosChali.avg)}.`);
   if (f.trend) o.trend.push(`Finally, here is how ${town(f.trend.branch)} Rashi moved over the last ${s.num(f.trend.n)} reports.`, "Remember, past rates are not a forecast.");
   o.cta.push("See rates for every branch at adikenaadi dot com, and share this with growers in your village.", "This is market information only, not financial advice.");
   for (const k of SCENES) o[k] = o[k].filter((x) => !/[0-9]/.test(x));
@@ -212,10 +212,10 @@ function narrationShort(f: ReturnType<typeof facts>, l: Lang) {
   }
   const { tssRashi: r, tssChali: c } = f;
   if (r && c && r.branch === c.branch) {
-    o.tss.push(kn ? `ಟಿ ಎಸ್ ಎಸ್ ${knIn(town(r.branch))} ರಾಶಿ ${s.rupees(r.avg)}, ಚಾಲಿ ${s.rupees(c.avg)}.` : `T S S ${town(r.branch)}: Rashi ${s.rupees(r.avg)}, Chali ${s.rupees(c.avg)}.`);
+    o.tss.push(kn ? `ಟಿ ಎಸ್ ಎಸ್ ${knIn(town(r.branch))} ರಾಶಿ ${s.rupees(r.avg)}, ಚಾಲಿ ${s.rupees(c.avg)}.` : `T S S ${town(r.branch)}: Rashi ${s.rupees(r.avg)}, Chaali ${s.rupees(c.avg)}.`);
   } else {
     if (r) o.tss.push(kn ? `ಟಿ ಎಸ್ ಎಸ್ ${knIn(town(r.branch))} ರಾಶಿ ${s.rupees(r.avg)}.` : `T S S ${town(r.branch)} Rashi, ${s.rupees(r.avg)}.`);
-    if (c) o.tss.push(kn ? `${knIn(town(c.branch))} ಚಾಲಿ ${s.rupees(c.avg)}.` : `${town(c.branch)} Chali, ${s.rupees(c.avg)}.`);
+    if (c) o.tss.push(kn ? `${knIn(town(c.branch))} ಚಾಲಿ ${s.rupees(c.avg)}.` : `${town(c.branch)} Chaali, ${s.rupees(c.avg)}.`);
   }
   o.cta.push(kn ? "ಎಲ್ಲಾ ಶಾಖೆಗಳ ಧಾರಣೆಗೆ ಅಡಿಕೆ ನಾಡಿ ಡಾಟ್ ಕಾಮ್ ನೋಡಿ." : "Every branch's rate at adikenaadi dot com.");
   const bad = kn ? /[A-Za-z0-9]/ : /[0-9]/;
@@ -250,7 +250,7 @@ export function rateLines(d: RatesData, l: Lang = "kn"): string[] {
   return lines;
 }
 
-export function buildCaption(d: RatesData, withVoice: boolean, l: Lang = "kn"): string {
+export function buildCaption(d: RatesData, l: Lang = "kn"): string {
   const f = facts(d);
   const kn = l === "kn";
   const date = (iso: string, y = false) => fmtDate(iso, y, l);
@@ -259,10 +259,10 @@ export function buildCaption(d: RatesData, withVoice: boolean, l: Lang = "kn"): 
   lines.push(
     "",
     kn ? "ಎಲ್ಲಾ ಶಾಖೆಗಳ ಧಾರಣೆ, ಚಾರ್ಟ್, ಹೋಲಿಕೆ: https://adikenaadi.com" : "Every branch, charts and comparisons: https://adikenaadi.com",
+    kn ? "📲 ಪ್ರತಿದಿನ ಬೆಳಿಗ್ಗೆ ದರ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ: https://whatsapp.com/channel/0029Vb9PA3A3gvWfbmNc7M0q" : "📲 Daily rates on WhatsApp: https://whatsapp.com/channel/0029Vb9PA3A3gvWfbmNc7M0q",
     kn
-      ? "ಮೂಲ: MAMCOS, TSS, TUMCOS ಪ್ರಕಟಿತ ದರಗಳು ಮತ್ತು AGMARKNET (data.gov.in). ದರಗಳು ₹/ಕ್ವಿಂಟಾಲ್; TSS ಮತ್ತು TUMCOS ಘಟಕ ಊಹಿಸಲಾಗಿದೆ."
-      : "Sources: MAMCOS, TSS and TUMCOS published rates, and AGMARKNET (data.gov.in). Rates in ₹/quintal; TSS and TUMCOS units are assumed.",
-    ...(withVoice ? [kn ? "ಧ್ವನಿ: AI" : "Voice: AI-generated"] : []),
+      ? "ಮೂಲ: MAMCOS, TSS, TUMCOS ಪ್ರಕಟಿತ ದರಗಳು ಮತ್ತು AGMARKNET (data.gov.in). ದರಗಳು ₹/ಕ್ವಿಂಟಾಲ್."
+      : "Sources: MAMCOS, TSS and TUMCOS published rates, and AGMARKNET (data.gov.in). Rates in ₹/quintal.",
     kn ? "ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ ಮಾತ್ರ, ಹಣಕಾಸು ಸಲಹೆ ಅಲ್ಲ." : "Market information only, not financial advice.",
     "",
     kn ? "#ಅಡಿಕೆ #adike #arecanut #ಅಡಿಕೆಧಾರಣೆ #arecanutprice #adikerate #Shivamogga #Sirsi #Malnad" : "#arecanut #arecanutprice #adike #ಅಡಿಕೆ #supari #Karnataka #Shivamogga #Sirsi #Malnad",

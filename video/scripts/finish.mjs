@@ -3,7 +3,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildCaption } from "../src/data/narration.ts";
+import { buildCaption, buildYouTubeTitle } from "../src/data/narration.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 // CUT=30: files the 30-second Story cut as adike-naadi-<date>-<lang>-30.mp4.
@@ -23,8 +23,10 @@ for (const lang of Object.keys(narration.langs)) {
   const withVoice = Boolean(props.voice && Object.keys(props.voice).length);
   const base = `adike-naadi-${narration.newest}-${lang}${suf}`;
   copyFileSync(video, join(dir, `${base}.mp4`));
-  writeFileSync(join(dir, `${base}-caption.txt`), buildCaption(props.data, withVoice, lang) + "\n");
+  writeFileSync(join(dir, `${base}-caption.txt`), buildCaption(props.data, lang) + "\n");
   writeFileSync(join(dir, `${base}-narration.txt`), Object.values(narration.langs[lang]).flat().join("\n") + "\n");
+  // Ready to paste into a manual YouTube upload: title, blank line, description.
+  writeFileSync(join(dir, `${base}-youtube.txt`), `${buildYouTubeTitle(props.data, lang)}\n\n${buildCaption(props.data, lang)}\n`);
   if (copyTo) for (const f of [`${base}.mp4`, `${base}-caption.txt`]) copyFileSync(join(dir, f), join(copyTo, f));
   console.log(`✓ ${lang}: ${join(dir, `${base}.mp4`)}${withVoice ? " (with voice)" : " (no voice)"}`);
   made++;
