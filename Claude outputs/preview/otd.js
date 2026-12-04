@@ -13,7 +13,7 @@ document.documentElement.lang = language;
 const place = markets_1.MARKET_PLACES.find((item) => item.slug === "sagara");
 // This year's latest Sagar APMC reports (3 Dec 2026), as the town page passes them.
 const latest = { Rashi: { date: "2026-12-03", price: 43389 }, Chali: { date: "2026-12-03", price: 38009 }, Sippegotu: { date: "2026-12-03", price: 17900 } };
-(0, client_1.createRoot)(document.getElementById("root")).render((0, jsx_runtime_1.jsx)(react_query_1.QueryClientProvider, { client: new react_query_1.QueryClient(), children: (0, jsx_runtime_1.jsx)("main", { className: "page-stack home market-page", style: { padding: 12 }, children: (0, jsx_runtime_1.jsx)(OnThisDay_1.OnThisDay, { place: place, today: "2026-12-04", language: language, latest: latest, varieties: [{ name: "Rashi", grade: "Local" }, { name: "Chali", grade: "Local" }, { name: "Sippegotu", grade: "Local" }] }) }) }));
+(0, client_1.createRoot)(document.getElementById("root")).render((0, jsx_runtime_1.jsx)(react_query_1.QueryClientProvider, { client: new react_query_1.QueryClient(), children: (0, jsx_runtime_1.jsx)("main", { className: "page-stack home market-page", style: { padding: 12 }, children: (0, jsx_runtime_1.jsx)(OnThisDay_1.OnThisDay, { place: place, today: "2026-12-04", language: language, latest: latest, varieties: ["Rashi", "Chali", "Sippegotu", "Bilegotu", "Kempugotu", "Cqca"].map((name) => ({ name, grade: "Local" })) }) }) }));
 
 },
 "/sessions/rcw-01pkeufm4cpwtexbnst5ad5n/mnt/ani-personal/node_modules/react/jsx-runtime.js":function(module,exports,__r){'use strict';
@@ -6957,7 +6957,6 @@ exports.unstable_shouldYield=M;exports.unstable_wrapCallback=function(a){var b=y
 },
 "/sessions/rcw-01pkeufm4cpwtexbnst5ad5n/mnt/ani-personal/frontend/src/components/OnThisDay.tsx":function(module,exports,__r){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.badgePlacement = badgePlacement;
 exports.OnThisDay = OnThisDay;
 const jsx_runtime_1 = __r("/sessions/rcw-01pkeufm4cpwtexbnst5ad5n/mnt/ani-personal/node_modules/react/jsx-runtime.js");
 const react_query_1 = __r("/sessions/rcw-01pkeufm4cpwtexbnst5ad5n/mnt/ani-personal/node_modules/@tanstack/react-query/build/modern/index.cjs");
@@ -6983,6 +6982,7 @@ const COPY = (0, language_1.defineCopy)({
         near: (day) => `Reported ${day}`,
         none: "No report that week",
         compare: (year, amount, higher) => `This year ${higher ? "▲" : "▼"} ${amount} vs ${year}`,
+        sameShort: "Same as this year",
         same: (year) => `This year is the same as ${year}`,
         peak: (year, price) => `${year} high ${price}`, trough: (year, price) => `${year} low ${price}`,
         chartAria: (variety) => `${variety} price on this date each year. Use the left and right arrow keys to move between years.`,
@@ -7002,6 +7002,7 @@ const COPY = (0, language_1.defineCopy)({
         near: (day) => `${day} ವರದಿ`,
         none: "ಆ ವಾರ ವರದಿ ಇಲ್ಲ",
         compare: (year, amount, higher) => `${year}ರ ದರಕ್ಕೆ ಹೋಲಿಸಿದರೆ ಈ ವರ್ಷ ${higher ? "▲" : "▼"} ${amount}`,
+        sameShort: "ಈ ವರ್ಷದಷ್ಟೇ",
         same: (year) => `ಈ ವರ್ಷದ ದರ ${year}ರಷ್ಟೇ`,
         peak: (year, price) => `${year} ಗರಿಷ್ಠ ${price}`, trough: (year, price) => `${year} ಕನಿಷ್ಠ ${price}`,
         chartAria: (variety) => `ಪ್ರತಿ ವರ್ಷ ಇದೇ ದಿನದ ${variety} ದರ. ವರ್ಷ ಬದಲಿಸಲು ಎಡ-ಬಲ ಬಾಣದ ಕೀಲಿಗಳನ್ನು ಬಳಸಿ.`,
@@ -7022,7 +7023,7 @@ const signed = (percent) => `${percent > 0 ? "+" : percent < 0 ? "−" : ""}${Ma
 function when(slot, language) {
     const copy = COPY[language];
     if (slot.now)
-        return copy.latest(`${dayMonth(slot.now.date, language)} ${slot.now.date.slice(0, 4)}`);
+        return copy.latest(dayMonth(slot.now.date, language));
     const figure = slot.figure;
     if (figure.kind === "day")
         return dayMonth(figure.target, language);
@@ -7035,23 +7036,11 @@ function when(slot, language) {
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 /** The chart's pixel height for its width: 200 px on phones (readout and chart fit one screen), up to 300 px on desktops. */
 const chartHeight = (width) => Math.round(Math.min(300, Math.max(200, width * 0.3)));
-const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-/** Rough width of a label in px: Kannada glyphs run wider than Latin ones at the same size. */
-const textWidth = (text, size = 12.5) => [...text].reduce((sum, char) => sum + (/[\u0C80-\u0CFF]/.test(char) ? 0.62 : /[0-9₹,]/.test(char) ? 0.6 : 0.55) * size, 0);
-/**
- * Where the "this year" badge goes on its dashed beam: the first of left-above, left-below, right-above, right-below
- * that covers no point and no callout, else the one that covers the fewest, so it never hides a year's value.
- */
-function badgePlacement(beamY, width, badgeWidth, plot, obstacles) {
-    const height = 24, gap = 6;
-    const candidates = [
-        { left: 4, top: beamY - height - gap }, { left: 4, top: beamY + gap },
-        { left: plot.right - 22 - badgeWidth, top: beamY - height - gap }, { left: plot.right - 22 - badgeWidth, top: beamY + gap },
-    ].map((spot) => ({ ...spot, left: Math.max(4, Math.min(width - badgeWidth - 4, spot.left)) }));
-    const score = (spot) => obstacles.filter((box) => overlaps(box, { left: spot.left - 4, top: spot.top - 4, right: spot.left + badgeWidth + 4, bottom: spot.top + height + 4 })).length;
-    return candidates.reduce((best, spot) => score(spot) < score(best) ? spot : best, candidates[0]);
-}
 const PAD = { top: 34, bottom: 52, side: 22 };
+/** Wide cards get a right-hand gutter where this year's price tag sits beside its point, as on a stock chart. */
+const TAG_GUTTER = 118;
+/** A card at least this wide lays the readout and year list beside the chart instead of above and below it. */
+const WIDE_CARD = 820;
 /**
  * The y pixel of each slot's price, animated between varieties: when the prices change and the same years have values,
  * the curve glides to its new shape (ease-out, 650 ms) instead of jumping. Width changes and reduced motion snap.
@@ -7087,31 +7076,52 @@ function useMorph(target, width) {
     }, [key, width]);
     return drawn;
 }
-/** The chart's own width in CSS pixels, so text and strokes are drawn at true size on every screen. */
-function useWidth() {
-    const ref = (0, react_1.useRef)(null);
-    const [width, setWidth] = (0, react_1.useState)(340);
+/**
+ * An element's size in CSS pixels, kept current as it resizes. A callback ref, so it follows the element when the
+ * layout swaps it for another (stacked to side-by-side), which a ref observed once would miss.
+ */
+function useSize(initialWidth = 340) {
+    const [node, setNode] = (0, react_1.useState)(null);
+    const [size, setSize] = (0, react_1.useState)({ width: initialWidth, height: 0 });
     useBrowserLayoutEffect(() => {
-        const node = ref.current;
-        if (!node || typeof ResizeObserver === "undefined")
+        if (!node)
             return;
-        const observer = new ResizeObserver(([entry]) => setWidth(Math.max(260, Math.round(entry.contentRect.width))));
+        const read = () => setSize({ width: Math.max(260, Math.round(node.clientWidth)), height: Math.round(node.clientHeight) });
+        read();
+        if (typeof ResizeObserver === "undefined")
+            return;
+        const observer = new ResizeObserver(read);
         observer.observe(node);
         return () => observer.disconnect();
-    }, []);
-    return [ref, width];
+    }, [node]);
+    return [setNode, size];
 }
 /** Variety tabs with a pill that slides to the selected one (a plain filled tab until the pill has been measured). */
 function VarietyTabs({ items, selected, onSelect, label }) {
     const refs = (0, react_1.useRef)(new Map());
     const [pill, setPill] = (0, react_1.useState)(null);
+    const strip = (0, react_1.useRef)(null);
+    const [edges, setEdges] = (0, react_1.useState)({ left: false, right: false });
+    // A soft fade on whichever side still has tabs to scroll to, so a cut-off tab reads as "more this way".
+    const measure = () => {
+        const node = strip.current;
+        if (node)
+            setEdges({ left: node.scrollLeft > 2, right: node.scrollLeft + node.clientWidth < node.scrollWidth - 2 });
+    };
     useBrowserLayoutEffect(() => {
         const node = refs.current.get(selected);
         if (node)
             setPill({ left: node.offsetLeft, width: node.offsetWidth });
         node?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        measure();
     }, [selected, items.length]);
-    return (0, jsx_runtime_1.jsxs)("div", { className: `otd-tabs${pill ? " has-pill" : ""}`, role: "group", "aria-label": label, children: [pill && (0, jsx_runtime_1.jsx)("span", { className: "otd-tabs-pill", "aria-hidden": "true", style: { transform: `translateX(${pill.left}px)`, width: pill.width } }), items.map((item) => (0, jsx_runtime_1.jsx)("button", { type: "button", ref: (node) => { if (node)
+    (0, react_1.useEffect)(() => {
+        if (typeof window === "undefined")
+            return;
+        window.addEventListener("resize", measure);
+        return () => window.removeEventListener("resize", measure);
+    }, []);
+    return (0, jsx_runtime_1.jsxs)("div", { ref: strip, onScroll: measure, className: `otd-tabs${pill ? " has-pill" : ""}${edges.left ? " fade-left" : ""}${edges.right ? " fade-right" : ""}`, role: "group", "aria-label": label, children: [pill && (0, jsx_runtime_1.jsx)("span", { className: "otd-tabs-pill", "aria-hidden": "true", style: { transform: `translateX(${pill.left}px)`, width: pill.width } }), items.map((item) => (0, jsx_runtime_1.jsx)("button", { type: "button", ref: (node) => { if (node)
                     refs.current.set(item.name, node);
                 else
                     refs.current.delete(item.name); }, "aria-pressed": item.name === selected, onClick: () => onSelect(item.name), children: item.label }, item.name))] });
@@ -7119,8 +7129,9 @@ function VarietyTabs({ items, selected, onSelect, label }) {
 /**
  * The town's APMC price on today's date in each of the last five years and this year's latest report, as a smooth line
  * through the years with a soft fill, a dashed beam at this year's price, high and low callouts, and a readout that
- * follows the cursor or finger from year to year (the latest past year against this year when idle). APMC only, one
- * market and one variety: cooperative history is not stored back that far, and sources are never combined.
+ * compares the selected year with this year (the latest past year when idle). The selection follows the cursor, a finger,
+ * the arrow keys or the year list. On a wide card the readout and year list sit beside the chart; on a phone they stack.
+ * APMC only, one market and one variety: cooperative history is not stored back that far, and sources are never combined.
  */
 function OnThisDay({ place, varieties, latest, today, language }) {
     const copy = COPY[language];
@@ -7137,12 +7148,14 @@ function OnThisDay({ place, varieties, latest, today, language }) {
             // Past years' reports do not change; while another variety loads, the last one stays drawn so the curve can morph.
             staleTime: 12 * 3600000, placeholderData: react_query_1.keepPreviousData,
         })) });
-    const [stageRef, width] = useWidth();
+    const [cardRef, { width: cardWidth }] = useSize(360);
+    const [stageRef, { width }] = useSize();
+    const [sideRef, { height: sideHeight }] = useSize();
     const [hover, setHover] = (0, react_1.useState)(null);
+    const wide = cardWidth >= WIDE_CARD;
     const ready = !markets.isPending && results.every((result) => result?.data !== undefined);
     const updating = results.some((result) => result?.isPlaceholderData || result?.isFetching);
     const failed = markets.isError || results.some((result) => result?.isError && result.data === undefined);
-    const drawnVariety = ready ? variety : undefined;
     const slots = (0, react_1.useMemo)(() => {
         if (!variety)
             return [];
@@ -7156,28 +7169,30 @@ function OnThisDay({ place, varieties, latest, today, language }) {
         // results' data objects are stable per query; years follow today.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [variety?.name, variety?.grade, today, latest, ...results.map((result) => result?.data)]);
-    const height = chartHeight(width);
-    const plot = { left: PAD.side, right: width - PAD.side, top: PAD.top, bottom: height - PAD.bottom };
+    // Beside the readout and list (wide card), the chart is as tall as that column, within 260–440 px.
+    const height = wide && sideHeight ? Math.round(Math.min(440, Math.max(260, sideHeight))) : chartHeight(width);
+    const nowIndex = slots.findIndex((slot) => slot.now);
+    const tag = wide && nowIndex >= 0;
+    const plot = { left: PAD.side, right: width - (tag ? TAG_GUTTER : PAD.side), top: PAD.top, bottom: height - PAD.bottom };
     const domain = (0, onThisDay_1.chartDomain)(slots.map((slot) => slot.price));
     const x = (index) => slots.length < 2 ? (plot.left + plot.right) / 2 : plot.left + (plot.right - plot.left) * index / (slots.length - 1);
     const y = (price) => !domain ? plot.bottom : plot.bottom - (plot.bottom - plot.top) * (price - domain.low) / (domain.high - domain.low);
     const drawn = useMorph(slots.map((slot) => slot.price === null ? null : y(slot.price)), width);
     if (!place.apmc || !variety || (!marketId && !markets.isPending))
         return null;
-    const nowIndex = slots.findIndex((slot) => slot.now);
-    const nowPrice = nowIndex >= 0 ? slots[nowIndex].price : null;
-    const lastPast = slots.map((slot, index) => ({ slot, index })).filter(({ slot }) => !slot.now && slot.price !== null).at(-1)?.index ?? null;
+    const nowSlot = nowIndex >= 0 ? slots[nowIndex] : null;
+    const nowPrice = nowSlot?.price ?? null;
     const known = slots.map((slot, index) => ({ slot, index })).filter(({ slot }) => slot.price !== null);
+    const lastPast = known.filter(({ slot }) => !slot.now).at(-1)?.index ?? null;
     const selected = hover !== null && slots[hover]?.price !== null ? hover : lastPast ?? (nowIndex >= 0 ? nowIndex : null);
     const pick = (target) => {
-        if (target === null || !known.length)
+        if (!known.length)
             return;
         setHover(known.reduce((best, item) => Math.abs(item.index - target) < Math.abs(best.index - target) ? item : best).index);
     };
     const scrub = (event) => {
         const box = event.currentTarget.getBoundingClientRect();
-        const position = (event.clientX - box.left - plot.left) / Math.max(1, plot.right - plot.left) * (slots.length - 1);
-        pick(Math.round(position));
+        pick(Math.round((event.clientX - box.left - plot.left) / Math.max(1, plot.right - plot.left) * (slots.length - 1)));
     };
     const step = (event) => {
         const order = known.map((item) => item.index), at = order.indexOf(selected ?? -1);
@@ -7196,32 +7211,28 @@ function OnThisDay({ place, varieties, latest, today, language }) {
     const change = selectedSlot && !selectedSlot.now ? (0, onThisDay_1.changeSince)(selectedSlot.price, nowPrice) : null;
     const oldGrades = [...new Set(slots.map((slot) => slot.figure?.grade).filter((grade) => !!grade && grade !== variety.grade))];
     const name = (label) => (0, agmarknetVarieties_1.agmarknetVarietyName)(label, language);
-    const anchor = (px) => px < width * 0.2 ? "start" : px > width * 0.8 ? "end" : "middle";
+    const anchor = (px) => px < width * 0.16 ? "start" : px > width * 0.84 ? "end" : "middle";
     // Callouts for the highest and lowest year, except the selected one: the readout already shows it.
     const callouts = [high && high.index !== selected && drawn[high.index] !== null ? { key: "high", index: high.index, text: copy.peak(high.slot.year, rupees(high.slot.price)), y: drawn[high.index] - 14 } : null,
         low && low.index !== high?.index && low.index !== selected && drawn[low.index] !== null ? { key: "low", index: low.index, text: copy.trough(low.slot.year, rupees(low.slot.price)), y: drawn[low.index] + 22 } : null]
         .filter((item) => !!item);
-    const calloutBox = (item) => {
-        const w = textWidth(item.text), px = x(item.index), a = anchor(px);
-        const left = a === "start" ? px : a === "end" ? px - w : px - w / 2;
-        return { left, right: left + w, top: item.y - 13, bottom: item.y + 3 };
-    };
-    const badgeText = nowPrice !== null ? `${copy.thisYear} ${rupees(nowPrice)}` : "";
-    const badge = nowPrice !== null && drawn[nowIndex] !== null ? badgePlacement(drawn[nowIndex], width, textWidth(badgeText) + 20, plot, [
-        ...drawn.flatMap((value, index) => value === null ? [] : [{ left: x(index) - 9, right: x(index) + 9, top: value - 9, bottom: value + 9 }]),
-        ...callouts.map(calloutBox),
-    ]) : null;
     const empty = ready && known.length === 0;
-    return (0, jsx_runtime_1.jsxs)("section", { className: "rate-card otd", "aria-labelledby": "otd-title", children: [(0, jsx_runtime_1.jsxs)("header", { className: "otd-head", children: [(0, jsx_runtime_1.jsxs)("div", { children: [(0, jsx_runtime_1.jsx)("h2", { id: "otd-title", children: copy.title }), (0, jsx_runtime_1.jsx)("span", { className: "otd-basis", children: copy.basis(language === "kn" ? place.kn : place.en, name(variety.name)) })] }), (0, jsx_runtime_1.jsx)("span", { className: "otd-date", children: dayMonth(today, language) })] }), varieties.length > 1 && (0, jsx_runtime_1.jsx)(VarietyTabs, { label: copy.variety, selected: variety.name, onSelect: (next) => { setSelectedVariety(next); setHover(null); }, items: varieties.map((item) => ({ name: item.name, label: name(item.name) })) }), failed ? (0, jsx_runtime_1.jsx)(State_1.ErrorState, { error: new Error(copy.failed), retryLabel: copy.retry, onRetry: () => { void markets.refetch(); results.forEach((result) => void result?.refetch()); } })
+    const yearLabel = (slot) => slot.now ? `${copy.thisYear} · ${slot.year}` : String(slot.year);
+    const readout = (0, jsx_runtime_1.jsx)("div", { className: `otd-readout${ready ? "" : " is-loading"}`, "aria-live": "polite", children: ready && selectedSlot && selectedSlot.price !== null ? (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsxs)("div", { className: "otd-stat", children: [(0, jsx_runtime_1.jsx)("span", { className: "otd-stat-label", children: selectedSlot.now ? copy.thisYear : selectedSlot.year }), (0, jsx_runtime_1.jsx)("strong", { className: "otd-stat-price", children: rupees(selectedSlot.price) }), (0, jsx_runtime_1.jsx)("span", { className: "otd-stat-meta", children: when(selectedSlot, language) })] }, `s-${variety.name}-${selected}`), nowSlot && !selectedSlot.now && (0, jsx_runtime_1.jsxs)("div", { className: "otd-stat is-now", children: [(0, jsx_runtime_1.jsx)("span", { className: "otd-stat-label", children: copy.thisYear }), (0, jsx_runtime_1.jsx)("strong", { className: "otd-stat-price", children: rupees(nowPrice) }), (0, jsx_runtime_1.jsx)("span", { className: "otd-stat-meta", children: copy.near(dayMonth(nowSlot.now.date, language)) })] }, `n-${variety.name}`), change && (0, jsx_runtime_1.jsxs)("div", { className: `otd-delta${change.amount > 0 ? " is-up" : change.amount < 0 ? " is-down" : ""}`, children: [(0, jsx_runtime_1.jsxs)("span", { className: "sr-only", children: [change.amount === 0 ? copy.same(selectedSlot.year) : copy.compare(selectedSlot.year, rupees(Math.abs(change.amount)), change.amount > 0), " "] }), change.amount === 0 ? (0, jsx_runtime_1.jsx)("span", { "aria-hidden": "true", children: copy.sameShort })
+                            : (0, jsx_runtime_1.jsxs)("span", { "aria-hidden": "true", children: [copy.thisYear, " ", (0, jsx_runtime_1.jsxs)("span", { className: "otd-move", children: [change.amount > 0 ? "▲" : "▼", " ", rupees(Math.abs(change.amount))] })] }), change.amount !== 0 && (0, jsx_runtime_1.jsx)("span", { className: "otd-percent", "aria-hidden": "true", children: signed(change.percent) })] })] }) : (0, jsx_runtime_1.jsxs)("div", { className: "otd-stat", children: [(0, jsx_runtime_1.jsx)("span", { className: "otd-stat-label", children: copy.loading }), (0, jsx_runtime_1.jsx)("strong", { className: "otd-stat-price otd-shimmer", children: "\u00A0" }), (0, jsx_runtime_1.jsx)("span", { className: "otd-stat-meta", children: "\u00A0" })] }) });
+    // Every year's figure, newest first; choosing a row selects that year on the chart.
+    const yearList = ready && (0, jsx_runtime_1.jsx)("ol", { className: "otd-list", children: [...slots].map((slot, index) => ({ slot, index })).reverse().map(({ slot, index }) => (0, jsx_runtime_1.jsx)("li", { children: (0, jsx_runtime_1.jsxs)("button", { type: "button", className: `otd-row${index === selected ? " is-selected" : ""}${slot.now ? " is-now" : ""}`, disabled: slot.price === null, "aria-pressed": index === selected, onClick: () => setHover(index), onMouseEnter: () => wide && slot.price !== null && setHover(index), children: [(0, jsx_runtime_1.jsxs)("span", { className: "otd-row-year", children: [yearLabel(slot), (0, jsx_runtime_1.jsx)("span", { className: "otd-row-meta", children: when(slot, language) })] }), (0, jsx_runtime_1.jsx)("span", { className: "otd-row-price", children: slot.price !== null ? rupees(slot.price) : "—" })] }) }, slot.year)) });
+    const chart = (0, jsx_runtime_1.jsxs)("div", { className: `otd-stage${updating ? " is-updating" : ""}`, ref: stageRef, style: { height }, children: [ready && known.length > 0 && (0, jsx_runtime_1.jsxs)("svg", { className: "otd-svg", width: width, height: height, viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true", children: [(0, jsx_runtime_1.jsxs)("defs", { children: [(0, jsx_runtime_1.jsxs)("linearGradient", { id: "otd-fill", x1: "0", y1: "0", x2: "0", y2: "1", children: [(0, jsx_runtime_1.jsx)("stop", { offset: "0%", stopColor: "currentColor", stopOpacity: "0.26" }), (0, jsx_runtime_1.jsx)("stop", { offset: "55%", stopColor: "currentColor", stopOpacity: "0.09" }), (0, jsx_runtime_1.jsx)("stop", { offset: "100%", stopColor: "currentColor", stopOpacity: "0" })] }), (0, jsx_runtime_1.jsxs)("linearGradient", { id: "otd-column", x1: "0", y1: "0", x2: "0", y2: "1", children: [(0, jsx_runtime_1.jsx)("stop", { offset: "0%", stopColor: "currentColor", stopOpacity: "0" }), (0, jsx_runtime_1.jsx)("stop", { offset: "35%", stopColor: "currentColor", stopOpacity: "0.12" }), (0, jsx_runtime_1.jsx)("stop", { offset: "80%", stopColor: "currentColor", stopOpacity: "0.12" }), (0, jsx_runtime_1.jsx)("stop", { offset: "100%", stopColor: "currentColor", stopOpacity: "0" })] }), (0, jsx_runtime_1.jsx)("filter", { id: "otd-glow", x: "-10%", y: "-40%", width: "120%", height: "180%", children: (0, jsx_runtime_1.jsx)("feGaussianBlur", { stdDeviation: "3" }) })] }), (0, jsx_runtime_1.jsx)("g", { className: "otd-grid", children: [0, 1, 2, 3].flatMap((row) => slots.map((_, index) => (0, jsx_runtime_1.jsx)("circle", { cx: x(index), cy: plot.top + (plot.bottom - plot.top) * row / 3, r: "1.1" }, `${row}-${index}`))) }), nowPrice !== null && drawn[nowIndex] !== null && (0, jsx_runtime_1.jsx)("line", { className: "otd-beam", x1: plot.left - 10, x2: tag ? plot.right + 12 : plot.right + 10, y1: drawn[nowIndex], y2: drawn[nowIndex] }), runs.map((run) => {
+                        const line = (0, onThisDay_1.monotonePath)(run.values);
+                        const area = run.values.length > 1 ? `${line}L${run.values.at(-1).x},${plot.bottom + 18}L${run.values[0].x},${plot.bottom + 18}Z` : "";
+                        return (0, jsx_runtime_1.jsxs)("g", { children: [area && (0, jsx_runtime_1.jsx)("path", { className: "otd-area", d: area, fill: "url(#otd-fill)" }), run.values.length > 1 && (0, jsx_runtime_1.jsx)("path", { className: "otd-line-glow", d: line, filter: "url(#otd-glow)" }), run.values.length > 1 && (0, jsx_runtime_1.jsx)("path", { className: "otd-line", d: line, pathLength: 1 })] }, run.start);
+                    }), drawn.map((value, index) => value === null || slots[index].now ? null : (0, jsx_runtime_1.jsx)("circle", { className: "otd-dot", cx: x(index), cy: value, r: "3.5" }, index)), nowIndex >= 0 && drawn[nowIndex] !== null && (0, jsx_runtime_1.jsxs)("g", { className: "otd-beacon", transform: `translate(${x(nowIndex)} ${drawn[nowIndex]})`, children: [(0, jsx_runtime_1.jsx)("circle", { className: "otd-beacon-ring", r: "6" }), (0, jsx_runtime_1.jsx)("circle", { className: "otd-beacon-ring otd-beacon-ring-late", r: "6" }), (0, jsx_runtime_1.jsx)("circle", { className: "otd-beacon-core", r: "5" })] }), selected !== null && drawn[selected] !== null && (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsxs)("g", { className: "otd-cursor", style: { transform: `translate(${x(selected)}px, 0px)` }, children: [(0, jsx_runtime_1.jsx)("rect", { className: "otd-cursor-column", x: -12, y: plot.top - 12, width: 24, height: plot.bottom - plot.top + 26, rx: 12, fill: "url(#otd-column)" }), (0, jsx_runtime_1.jsx)("line", { className: "otd-cursor-line", x1: 0, x2: 0, y1: plot.top - 8, y2: plot.bottom + 12 })] }), (0, jsx_runtime_1.jsxs)("g", { className: `otd-knob${slots[selected].now ? " is-now" : ""}`, style: { transform: `translate(${x(selected)}px, ${drawn[selected]}px)` }, children: [(0, jsx_runtime_1.jsx)("circle", { className: "otd-knob-halo", r: 11 }), (0, jsx_runtime_1.jsx)("circle", { className: "otd-knob-core", r: 5.5 })] })] }), callouts.map((item) => (0, jsx_runtime_1.jsx)("text", { className: "otd-callout", x: x(item.index), y: item.y, textAnchor: anchor(x(item.index)), children: item.text }, item.key)), slots.map((slot, index) => (0, jsx_runtime_1.jsx)("text", { className: `otd-year${index === selected ? " is-selected" : ""}${slot.price === null ? " is-missing" : ""}`, x: x(index), y: height - 14, textAnchor: "middle", children: slot.year }, slot.year))] }), !ready && (0, jsx_runtime_1.jsx)("div", { className: "otd-skeleton", "aria-label": copy.loading }), ready && tag && drawn[nowIndex] !== null && (0, jsx_runtime_1.jsxs)("span", { className: "otd-tag", style: { transform: `translate(${plot.right + 16}px, ${drawn[nowIndex]}px)` }, "aria-hidden": "true", children: [(0, jsx_runtime_1.jsx)("span", { className: "otd-tag-label", children: copy.thisYear }), rupees(nowPrice)] }), ready && known.length > 0 && (0, jsx_runtime_1.jsx)("div", { className: "otd-scrub", tabIndex: 0, role: "slider", "aria-label": copy.chartAria(name(variety.name)), "aria-valuemin": slots[0].year, "aria-valuemax": slots.at(-1).year, "aria-valuenow": selectedSlot?.year, "aria-valuetext": selectedSlot && selectedSlot.price !== null ? `${selectedSlot.now ? copy.thisYear : selectedSlot.year}: ${rupees(selectedSlot.price)}` : undefined, style: { right: tag ? TAG_GUTTER - 30 : 0 }, onPointerDown: scrub, onPointerMove: (event) => { if (event.pointerType === "mouse" || event.buttons)
+                    scrub(event); }, onPointerLeave: (event) => { if (event.pointerType === "mouse")
+                    setHover(null); }, onKeyDown: step })] });
+    return (0, jsx_runtime_1.jsxs)("section", { className: `rate-card otd${wide ? " is-wide" : ""}`, "aria-labelledby": "otd-title", ref: cardRef, children: [(0, jsx_runtime_1.jsxs)("header", { className: "otd-head", children: [(0, jsx_runtime_1.jsxs)("div", { children: [(0, jsx_runtime_1.jsx)("h2", { id: "otd-title", children: copy.title }), (0, jsx_runtime_1.jsx)("span", { className: "otd-basis", children: copy.basis(language === "kn" ? place.kn : place.en, name(variety.name)) })] }), (0, jsx_runtime_1.jsx)("span", { className: "otd-date", children: dayMonth(today, language) })] }), varieties.length > 1 && (0, jsx_runtime_1.jsx)(VarietyTabs, { label: copy.variety, selected: variety.name, onSelect: (next) => { setSelectedVariety(next); setHover(null); }, items: varieties.map((item) => ({ name: item.name, label: name(item.name) })) }), failed ? (0, jsx_runtime_1.jsx)(State_1.ErrorState, { error: new Error(copy.failed), retryLabel: copy.retry, onRetry: () => { void markets.refetch(); results.forEach((result) => void result?.refetch()); } })
                 : empty ? (0, jsx_runtime_1.jsx)("p", { className: "rate-empty", children: copy.empty })
-                    : (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("div", { className: `otd-inspector${ready ? "" : " is-loading"}`, "aria-live": "polite", children: selectedSlot && selectedSlot.price !== null && ready ? (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsxs)("span", { className: "otd-inspector-label", children: [selectedSlot.now ? copy.thisYear : selectedSlot.year, " \u00B7 ", when(selectedSlot, language)] }), (0, jsx_runtime_1.jsx)("strong", { className: "otd-inspector-price", children: rupees(selectedSlot.price) }), (0, jsx_runtime_1.jsx)("span", { className: "otd-inspector-change", children: change ? (change.amount === 0 ? copy.same(selectedSlot.year)
-                                                : (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [copy.compare(selectedSlot.year, rupees(Math.abs(change.amount)), change.amount > 0), " ", (0, jsx_runtime_1.jsx)("span", { className: "otd-percent", children: signed(change.percent) })] })) : " " })] }) : (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("span", { className: "otd-inspector-label", children: copy.loading }), (0, jsx_runtime_1.jsx)("strong", { className: "otd-inspector-price otd-shimmer", children: "\u00A0" }), (0, jsx_runtime_1.jsx)("span", { className: "otd-inspector-change", children: "\u00A0" })] }) }), (0, jsx_runtime_1.jsxs)("div", { className: `otd-stage${updating ? " is-updating" : ""}`, ref: stageRef, style: { height }, children: [ready && known.length > 0 && (0, jsx_runtime_1.jsxs)("svg", { className: "otd-svg", width: width, height: height, viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true", children: [(0, jsx_runtime_1.jsxs)("defs", { children: [(0, jsx_runtime_1.jsxs)("linearGradient", { id: "otd-fill", x1: "0", y1: "0", x2: "0", y2: "1", children: [(0, jsx_runtime_1.jsx)("stop", { offset: "0%", stopColor: "currentColor", stopOpacity: "0.26" }), (0, jsx_runtime_1.jsx)("stop", { offset: "55%", stopColor: "currentColor", stopOpacity: "0.09" }), (0, jsx_runtime_1.jsx)("stop", { offset: "100%", stopColor: "currentColor", stopOpacity: "0" })] }), (0, jsx_runtime_1.jsx)("filter", { id: "otd-glow", x: "-10%", y: "-40%", width: "120%", height: "180%", children: (0, jsx_runtime_1.jsx)("feGaussianBlur", { stdDeviation: "3" }) }), (0, jsx_runtime_1.jsxs)("linearGradient", { id: "otd-column", x1: "0", y1: "0", x2: "0", y2: "1", children: [(0, jsx_runtime_1.jsx)("stop", { offset: "0%", stopColor: "currentColor", stopOpacity: "0" }), (0, jsx_runtime_1.jsx)("stop", { offset: "35%", stopColor: "currentColor", stopOpacity: "0.12" }), (0, jsx_runtime_1.jsx)("stop", { offset: "80%", stopColor: "currentColor", stopOpacity: "0.12" }), (0, jsx_runtime_1.jsx)("stop", { offset: "100%", stopColor: "currentColor", stopOpacity: "0" })] })] }), (0, jsx_runtime_1.jsx)("g", { className: "otd-grid", children: [0, 1, 2, 3].flatMap((row) => slots.map((_, index) => (0, jsx_runtime_1.jsx)("circle", { cx: x(index), cy: plot.top + (plot.bottom - plot.top) * row / 3, r: "1.1" }, `${row}-${index}`))) }), nowPrice !== null && (0, jsx_runtime_1.jsx)("line", { className: "otd-beam", x1: plot.left - 10, x2: plot.right + 10, y1: drawn[nowIndex], y2: drawn[nowIndex] }), runs.map((run) => {
-                                                const line = (0, onThisDay_1.monotonePath)(run.values);
-                                                const area = run.values.length > 1 ? `${line}L${run.values.at(-1).x},${plot.bottom + 18}L${run.values[0].x},${plot.bottom + 18}Z` : "";
-                                                return (0, jsx_runtime_1.jsxs)("g", { children: [area && (0, jsx_runtime_1.jsx)("path", { className: "otd-area", d: area, fill: "url(#otd-fill)" }), run.values.length > 1 && (0, jsx_runtime_1.jsx)("path", { className: "otd-line-glow", d: line, filter: "url(#otd-glow)" }), run.values.length > 1 && (0, jsx_runtime_1.jsx)("path", { className: "otd-line", d: line, pathLength: 1 })] }, run.start);
-                                            }), drawn.map((value, index) => value === null || slots[index].now ? null : (0, jsx_runtime_1.jsx)("circle", { className: "otd-dot", cx: x(index), cy: value, r: "3.5" }, index)), nowIndex >= 0 && drawn[nowIndex] !== null && (0, jsx_runtime_1.jsxs)("g", { className: "otd-beacon", transform: `translate(${x(nowIndex)} ${drawn[nowIndex]})`, children: [(0, jsx_runtime_1.jsx)("circle", { className: "otd-beacon-ring", r: "6" }), (0, jsx_runtime_1.jsx)("circle", { className: "otd-beacon-ring otd-beacon-ring-late", r: "6" }), (0, jsx_runtime_1.jsx)("circle", { className: "otd-beacon-core", r: "5" })] }), selected !== null && drawn[selected] !== null && (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsxs)("g", { className: "otd-cursor", style: { transform: `translate(${x(selected)}px, 0px)` }, children: [(0, jsx_runtime_1.jsx)("rect", { className: "otd-cursor-column", x: -12, y: plot.top - 12, width: 24, height: plot.bottom - plot.top + 26, rx: 12, fill: "url(#otd-column)" }), (0, jsx_runtime_1.jsx)("line", { className: "otd-cursor-line", x1: 0, x2: 0, y1: plot.top - 8, y2: plot.bottom + 12 })] }), (0, jsx_runtime_1.jsxs)("g", { className: `otd-knob${slots[selected].now ? " is-now" : ""}`, style: { transform: `translate(${x(selected)}px, ${drawn[selected]}px)` }, children: [(0, jsx_runtime_1.jsx)("circle", { className: "otd-knob-halo", r: 11 }), (0, jsx_runtime_1.jsx)("circle", { className: "otd-knob-core", r: 5.5 })] })] }), callouts.map((item) => (0, jsx_runtime_1.jsx)("text", { className: "otd-callout", x: x(item.index), y: item.y, textAnchor: anchor(x(item.index)), children: item.text }, item.key)), slots.map((slot, index) => (0, jsx_runtime_1.jsx)("text", { className: `otd-year${index === selected ? " is-selected" : ""}${slot.price === null ? " is-missing" : ""}`, x: x(index), y: height - 14, textAnchor: "middle", children: slot.year }, slot.year))] }), !ready && (0, jsx_runtime_1.jsx)("div", { className: "otd-skeleton", "aria-label": copy.loading }), ready && badge && (0, jsx_runtime_1.jsx)("span", { className: "otd-badge", style: { transform: `translate(${badge.left}px, ${badge.top}px)` }, "aria-hidden": "true", children: badgeText }), ready && known.length > 0 && (0, jsx_runtime_1.jsx)("div", { className: "otd-scrub", tabIndex: 0, role: "slider", "aria-label": copy.chartAria(name(drawnVariety?.name ?? variety.name)), "aria-valuemin": slots[0].year, "aria-valuemax": slots.at(-1).year, "aria-valuenow": selectedSlot?.year, "aria-valuetext": selectedSlot && selectedSlot.price !== null ? `${selectedSlot.now ? copy.thisYear : selectedSlot.year}: ${rupees(selectedSlot.price)}` : undefined, onPointerDown: scrub, onPointerMove: (event) => { if (event.pointerType === "mouse" || event.buttons)
-                                            scrub(event); }, onPointerLeave: (event) => { if (event.pointerType === "mouse")
-                                            setHover(null); }, onKeyDown: step })] }), ready && (0, jsx_runtime_1.jsxs)("details", { className: "otd-years", children: [(0, jsx_runtime_1.jsx)("summary", { children: copy.years }), (0, jsx_runtime_1.jsx)("table", { children: (0, jsx_runtime_1.jsx)("tbody", { children: [...slots].reverse().map((slot) => (0, jsx_runtime_1.jsxs)("tr", { children: [(0, jsx_runtime_1.jsx)("th", { scope: "row", children: slot.now ? `${copy.thisYear} (${slot.year})` : slot.year }), (0, jsx_runtime_1.jsx)("td", { children: slot.price !== null ? rupees(slot.price) : "—" }), (0, jsx_runtime_1.jsx)("td", { children: when(slot, language) })] }, slot.year)) }) })] })] }), (0, jsx_runtime_1.jsxs)("p", { className: "otd-note", children: [copy.note, oldGrades.length > 0 && (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [" ", copy.grades(oldGrades.join(", "))] })] })] });
+                    : wide ? (0, jsx_runtime_1.jsxs)("div", { className: "otd-body", children: [(0, jsx_runtime_1.jsxs)("div", { className: "otd-side", ref: sideRef, children: [readout, yearList] }), (0, jsx_runtime_1.jsx)("div", { className: "otd-main", children: chart })] })
+                        : (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [readout, chart, ready && (0, jsx_runtime_1.jsxs)("details", { className: "otd-years", children: [(0, jsx_runtime_1.jsx)("summary", { children: copy.years }), yearList] })] }), (0, jsx_runtime_1.jsxs)("p", { className: "otd-note", children: [copy.note, oldGrades.length > 0 && (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [" ", copy.grades(oldGrades.join(", "))] })] })] });
 }
 
 },

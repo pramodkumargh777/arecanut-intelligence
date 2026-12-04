@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import brandIcon from "../assets/areca-pulse-icon.svg";
-import darkLogo from "../assets/areca-pulse-logo-dark.svg";
+import darkLogo from "../assets/areca-pulse-mark-dark.svg";
 import { defineCopy, useLanguage } from "../services/language";
 import { useTheme } from "../services/theme";
 import { Mail } from "lucide-react";
