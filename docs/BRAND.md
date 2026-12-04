@@ -1,6 +1,11 @@
-# Areca Pulse brand in the product
+# ಅಡಿಕೆ ನಾಡಿ · Adike Naadi brand in the product
 
-**Areca Pulse** · Market Intelligence — *Know the market. See the opportunity.*
+**ಅಡಿಕೆ ನಾಡಿ · Adike Naadi** is the face of the brand (logo, avatars, share card, social names). **Areca Pulse** stays
+as the English-interface name and for trader/business contexts. Decided 4 Dec 2026; see "Naming" below.
+
+**The mark (Dec 2026):** a slender arecanut palm (ivory trunk, green crownshaft, a ripe nut bunch, arching fronds)
+standing on a horizon that carries one heartbeat. ನಾಡಿ means pulse; the land and the market's pulse in one line.
+All files are generated from one master, so every size matches; text in every logo file is outlined (no font needed).
 
 The approved vector assets are in [docs/brand/](brand/). This page is the brand guide for the product: where each
 asset is used, the palette, and the usage rules.
@@ -16,14 +21,18 @@ and price units remain alongside the data rather than in the sidebar.
 
 | Asset | Used for | File in the app |
 |---|---|---|
-| `icon.svg` | Light sidebar lockup and mobile home link | `frontend/src/assets/areca-pulse-icon.svg` |
-| `app-icon.svg` | Dark mobile home link | `frontend/src/assets/areca-pulse-app-icon.svg` |
-| `favicon.svg` | Browser tab | `frontend/public/favicon.svg` |
+| `icon.svg` | Mark for light backgrounds (44:34 slot, heavier strokes for small sizes): light header lockup and footer | `frontend/src/assets/areca-pulse-icon.svg` |
+| `icon-dark.svg` | Mark for dark backgrounds (44:34 slot): dark-theme header lockup and footer | `frontend/src/assets/areca-pulse-mark-dark.svg` |
+| `app-icon.svg` | Rounded forest square: collapsed menu in dark theme | `frontend/src/assets/areca-pulse-app-icon.svg` |
+| `favicon.svg` | Browser tab: simplified mark (no nuts or heartbeat, heavier strokes) so it reads at 16px | `frontend/public/favicon.svg` |
+| `avatar-square.svg` (PNG export 512) | iOS home-screen icon and the Organization logo in structured data. Full-bleed square: iOS rounds the corners itself | `frontend/public/apple-touch-icon.png` |
+| `og-image.svg` (PNG export 1200×630) | Link previews on WhatsApp, Facebook and X: Kannada-first | `frontend/public/og-image.png` |
 | Ask Areca Pulse mark (PNG, 160 px, transparent corners) | The assistant only: beside its page title and as the answer avatar on wider screens. The site's palm in a speech bubble, so it reads as part of Areca Pulse while saying "ask". Not a replacement for the site logo | `frontend/src/assets/ask-areca-pulse.png` |
-| `app-icon` (PNG export) | iOS home-screen icon | `frontend/public/apple-touch-icon.png` |
-| `logo-horizontal-light.svg` | Not shown in the app; for wide placements on light backgrounds | `docs/brand/` |
-| `logo-horizontal-dark.svg` | Reversed sidebar lockup in dark mode | `frontend/src/assets/areca-pulse-logo-dark.svg` |
-| `logo-stacked-light.svg` | Not used in the app | `docs/brand/` |
+| `logo-horizontal-light.svg` / `logo-horizontal-dark.svg` | Wide placements: letterheads, slides, video end cards. `areca-pulse-logo-dark.svg` in the app is a copy, no longer imported | `docs/brand/` |
+| `logo-stacked-light.svg` / `logo-stacked-dark.svg` | Square-ish placements: posters, stickers | `docs/brand/` |
+
+Social profile images (avatar 1080 PNG, X/Facebook/YouTube covers) are exported in `Claude outputs/brand-kit/`.
+Every social avatar uses the same text-free mark on forest green.
 
 In light mode the sidebar does not shrink the full horizontal logo. At sidebar width its descriptor and tagline would be about
 4px tall, and an SVG loaded through `<img>` cannot use the app's Inter font. The sidebar instead pairs `icon.svg`
@@ -109,7 +118,12 @@ or sets `strokeWidth`.
 
 ## Naming
 
-Use **Areca Pulse** in anything a customer reads: the UI, page titles, downloads, assistant answers and documentation.
+- **ಅಡಿಕೆ ನಾಡಿ · Adike Naadi**: logo, social display names, share card, structured-data `Organization.name` (with
+  `alternateName` Adike Naadi and Areca Pulse), Kannada page titles.
+- **Areca Pulse**: the English interface, English page titles, "Ask Areca Pulse", B2B material.
+- Romanised spelling is always **Adike Naadi** (two words, double a). Never "Adike Nadu", "AdikeNaadi" or "Naadi Adike".
+- The old tagline "Know the market. See the opportunity." is removed from the logo files: it leans towards trading
+  advice. The sidebar still shows it until a replacement is approved with growers.
 Keep internal identifiers unchanged unless a separate migration is approved. These include the repository and
 package names, `ANI_*` environment variables, the `X-ANI-Relay-Token` header, database, migration and source keys
 (`ani-reference-index:…`), log messages, and browser storage keys (`ani-language`, `ani-admin-token`). Renaming the
@@ -136,4 +150,3 @@ storage keys would reset every reader's saved language.
   device has). Bundling Noto Sans Kannada would make it consistent, but it adds a font package and download weight.
 - The concept board in the original kit (nut-and-leaf mark, different greens) is not a production asset and does not
   match the approved SVGs. Follow the SVGs and this palette.
-- The SVG logos still have live `<text>`. Before print use, outline the text as the guide describes.

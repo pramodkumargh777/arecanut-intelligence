@@ -1003,12 +1003,16 @@ describe("town pages", () => {
     // Five past years and this year's latest report, oldest first along the axis.
     const axis = [...card.matchAll(/class="otd-year[^"]*"[^>]*>(\d{4})</g)].map((match) => Number(match[1]));
     expect(axis).toEqual([...years].reverse().map((year) => year.year).concat(Number(quote.reporting_date.slice(0, 4))));
-    // Idle, the readout shows the latest past year (exact day) against this year's latest report.
-    expect(card).toContain('<strong class="otd-inspector-price">₹58,570</strong>');
+    // Idle, the readout shows the latest past year (exact day) beside this year's latest report, and the change.
+    expect(card).toContain('<strong class="otd-stat-price">₹58,570</strong>');
+    expect(card).toContain(`<strong class="otd-stat-price">₹${quote.modal_price.toLocaleString("en-IN")}</strong>`);
     expect(card).toMatch(/This year [▲▼] ₹[\d,]+ vs \d{4}/);
     expect(card).toContain('class="otd-percent"');
+    // This year is below 2025 here, so the change reads as a fall (red); a rise would be green.
+    expect(card).toContain('class="otd-delta is-down"');
     expect(card).not.toContain("₹41,900"); // Chali is not mixed into Rashi
-    // Every year's figure, one tap away: the week average, the lone report, and the missing year.
+    // Every year's figure in the list (rows, not a table): the week average, the lone report, and the missing year.
+    expect(card).not.toContain("<table");
     expect(card).toContain("₹51,000");
     expect(card).toContain("Week average · 2 reports");
     expect(card).toContain("Reported ");
@@ -1017,7 +1021,6 @@ describe("town pages", () => {
     expect(card.match(/class="otd-line"/g)).toHaveLength(1);
     expect(card.match(/class="otd-dot"/g)).toHaveLength(4);
     expect(card).toContain('class="otd-beacon"');
-    expect(card).toContain('class="otd-badge"');
     expect(card).toContain('role="slider"');
     // A grade renamed in earlier years is said once, in the footnote.
     expect(card.match(/FAQ/g)).toHaveLength(1);
@@ -1206,15 +1209,6 @@ describe("on this day in past years", () => {
     expect(changeSince(null, 43389)).toBeNull();
   });
 
-  it("puts the this-year badge where it covers no point", async () => {
-    const { badgePlacement } = await import("../components/OnThisDay");
-    const plot = { left: 22, right: 338 };
-    // A point just above the beam on the left pushes the badge below it.
-    expect(badgePlacement(100, 360, 110, plot, [{ left: 20, right: 40, top: 70, bottom: 92 }])).toEqual({ left: 4, top: 106 });
-    // Points both above and below on the left: the right side is used.
-    const spot = badgePlacement(100, 360, 110, plot, [{ left: 20, right: 40, top: 70, bottom: 92 }, { left: 20, right: 40, top: 108, bottom: 126 }]);
-    expect(spot.left).toBe(338 - 22 - 110);
-  });
 });
 
 describe("AGMARKNET variety names", () => {
