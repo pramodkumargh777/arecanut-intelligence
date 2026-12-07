@@ -46,7 +46,7 @@ import { runInNewContext } from "node:vm";
 import { ImportsPanel } from "../components/ImportsPanel";
 import { eventsBetween, MARKET_EVENTS } from "../services/market-events";
 import { balancedColumns, MarketIndexPage, MarketPage } from "./MarketPage";
-import { MARKET_PLACES, marketBySlug, marketRedirects, marketSlugAliases } from "../services/markets";
+import { MARKET_PLACES, marketBySlug, marketRedirects, marketSlugAliases, townSearch } from "../services/markets";
 import { isDatedTitle, marketSeo, seoPage, snippetFrom, withSnippet } from "../services/seo-pages";
 
 const state = vi.hoisted(() => ({
@@ -1067,12 +1067,16 @@ describe("town pages", () => {
     expect(renderTown("atlantis")).toContain("Page not found");
   });
 
-  it("splits districts into two columns of near equal height, keeping their order", () => {
+  it("splits the guide's groups into two even columns, and flows the town list's districts in catalogue order", () => {
     const [left, right] = balancedColumns([{ n: "Shivamogga", t: 7 }, { n: "Uttara Kannada", t: 5 }, { n: "Dakshina Kannada", t: 5 }, { n: "Chikkamagaluru", t: 4 }, { n: "Davanagere", t: 1 }], (item) => 1.25 + item.t);
     expect(left.map((item) => item.n)).toEqual(["Shivamogga", "Uttara Kannada"]);
     expect(right.map((item) => item.n)).toEqual(["Dakshina Kannada", "Chikkamagaluru", "Davanagere"]);
     const html = render(<MarketIndexPage />, "/market");
-    expect(html.match(/class="market-column"/g)).toHaveLength(2);
+    // One flowing list (the stylesheet sets its columns), not fixed column boxes.
+    expect(html).toContain('class="market-districts market-districts-flow"');
+    expect(html).not.toContain('class="market-column"');
+    const order = [...html.matchAll(/id="district-([a-z-]+)"/g)].map((match) => match[1]);
+    expect(order).toEqual([...new Set(MARKET_PLACES.map((place) => place.district.en.toLowerCase().replace(/\s+/g, "-")))]);
     expect(html).toContain('<span class="market-district-count">7 towns</span>');
     expect(html).toContain('<span class="market-district-count">1 town</span>');
   });
@@ -1099,7 +1103,8 @@ describe("town pages", () => {
   });
 
   it("treats every spelling of a town as the one town, with one page", () => {
-    for (const [spelling, slug] of [["shimoga", "shivamogga"], ["Shivamoga", "shivamogga"], ["tumkur", "tumakuru"], ["tumakur", "tumakuru"], ["sagar", "sagara"], ["sulya", "sullia"]]) {
+    for (const [spelling, slug] of [["shimoga", "shivamogga"], ["Shivamoga", "shivamogga"], ["tumkur", "tumakuru"], ["tumakur", "tumakuru"], ["sagar", "sagara"], ["sulya", "sullia"],
+      ["davangere", "davanagere"], ["turvekere", "turuvekere"], ["byadgi", "byadagi"], ["mercara", "madikeri"], ["kr-pet", "kr-pete"], ["periyapatna", "piriyapatna"]]) {
       expect(marketBySlug(spelling)?.slug, spelling).toBe(slug);
     }
     expect(marketRedirects()).toEqual(expect.arrayContaining([
@@ -1109,6 +1114,20 @@ describe("town pages", () => {
     const aliases = MARKET_PLACES.flatMap(marketSlugAliases);
     expect(new Set(aliases).size).toBe(aliases.length);
     expect(aliases.filter((alias) => MARKET_PLACES.some((place) => place.slug === alias))).toEqual([]);
+  });
+
+  it("finds towns on the town list by any spelling, Kannada name, district or cooperative, and opens the town itself", () => {
+    const slugs = (query: string) => townSearch(query).towns.map((place) => place.slug);
+    expect(townSearch("tumkur").best?.slug).toBe("tumakuru");
+    expect(townSearch(" Davangere ").best?.slug).toBe("davanagere");
+    expect(slugs("ತುಮ")).toContain("tumakuru");
+    expect(slugs("tss")).toEqual(["sirsi", "siddapur", "yellapur"]);
+    // A district name lists its towns, but Enter opens the town of that name rather than the district's first.
+    expect(slugs("chikkamagaluru")).toEqual(expect.arrayContaining(["koppa", "birur", "chikkamagaluru"]));
+    expect(townSearch("chikkamagaluru").best?.slug).toBe("chikkamagaluru");
+    expect(townSearch("atlantis")).toEqual({ towns: [], best: undefined });
+    expect(townSearch("  ").towns).toHaveLength(MARKET_PLACES.length);
+    expect(render(<MarketIndexPage />, "/market")).toContain('role="search"');
   });
 
   it("names only the sources a page shows, keeps town and variety titles short, and sources every grade note", async () => {

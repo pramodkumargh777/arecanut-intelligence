@@ -244,6 +244,20 @@ function placeHtml(place: MarketPlace, rows: PlaceRate[], history: PlaceHistory 
 
 /* ---------- "today's rates" questions, sitemap dates and breadcrumbs ---------- */
 
+/**
+ * The town list as plain HTML: a heading per district and a link per town under its Kannada and English names (and
+ * an older spelling such as Tumkur), so a crawler reads the list as the app groups it, not as one flat run of links.
+ */
+function marketsHtml() {
+  const districts = [...new Map(MARKET_PLACES.map((place) => [place.district.en, place.district])).values()];
+  return `<main class="static-page"><h1>${escapeHtml(MARKETS_SEO.label.kn)} · ${escapeHtml(MARKETS_SEO.label.en)}</h1>`
+    + `<p lang="kn">${escapeHtml(MARKETS_SEO.kn.description)}</p><p lang="en">${escapeHtml(MARKETS_SEO.en.description)}</p>`
+    + districts.map((district) => `<h2>${escapeHtml(district.kn)} ಜಿಲ್ಲೆ · ${escapeHtml(district.en)} district</h2><ul>`
+      + MARKET_PLACES.filter((place) => place.district.en === district.en).map((place) => `<li><a href="${marketPath(place.slug)}">`
+        + `${escapeHtml(place.kn)} · ${escapeHtml(place.en)}${place.alias ? ` (${escapeHtml(place.alias)})` : ""}</a></li>`).join("") + `</ul>`).join("")
+    + `</main>`;
+}
+
 /** Answers quote whole rupees; TMS publishes paise (₹41,797.17), which reads oddly in a sentence. */
 const whole = (value: number | null) => rupees(value === null ? null : Math.round(value));
 const newestOf = (dates: string[]) => dates.reduce((a, b) => (b > a ? b : a), "");
@@ -598,7 +612,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
           [breadcrumbs(siteUrl, [["ಮಾರುಕಟ್ಟೆ", MARKETS_SEO.path], [place.kn, path]])]);
       }
       if (townDates.length) lastmod.set(MARKETS_SEO.path, newestOf(townDates));
-      write(MARKETS_SEO, "", [breadcrumbs(siteUrl, [["ಮಾರುಕಟ್ಟೆ", MARKETS_SEO.path]])]);
+      write(MARKETS_SEO, marketsHtml(), [breadcrumbs(siteUrl, [["ಮಾರುಕಟ್ಟೆ", MARKETS_SEO.path]])]);
       VARIETIES.forEach((variety, index) => {
         const page = allVarietyPages[index], rows = rates.get(variety.key) ?? [];
         if (rows.length) lastmod.set(page.path, newestOf(rows.map((row) => row.reporting_date)));

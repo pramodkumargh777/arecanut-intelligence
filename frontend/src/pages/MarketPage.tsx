@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, ExternalLink, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ExternalLink, MapPin, Search } from "lucide-react";
 import { useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { calendarDateToTime, calendarTodayIST, DAY_MS, formatCalendarDate, formatPeriodKannada } from "../../../shared/dates";
 import { DEFAULT_COMMODITY } from "../../../shared/commodities";
 import { AboutData } from "../components/AboutData";
@@ -14,7 +14,7 @@ import { ErrorState, SkeletonRows } from "../components/State";
 import { api } from "../services/api";
 import type { CooperativeQuote, CooperativeSource } from "../services/cooperative";
 import { ageText, defineCopy, type Language, useLanguage } from "../services/language";
-import { CARD_VARIETIES, COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, MARKETS_PATH, marketBySlug, marketPath, sortByCatalogue, varietyForLabel, type MarketPlace } from "../services/markets";
+import { CARD_VARIETIES, COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, MARKETS_PATH, marketBySlug, marketPath, sortByCatalogue, townSearch, varietyForLabel, type MarketPlace } from "../services/markets";
 import { varietyPath } from "../services/seo-pages";
 import { setMyTown, useMyTown } from "../services/myTown";
 import { apmcCatalogueOrder } from "../services/agmarknetVarieties";
@@ -52,6 +52,9 @@ const COPY = defineCopy({
     mine: "ನಿಮ್ಮ ಊರು",
     townCount: (count: number) => `${count} ಊರು${count === 1 ? "" : "ಗಳು"}`,
     district: (name: string) => `${name} ಜಿಲ್ಲೆ`,
+    findLabel: "ಊರು ಹುಡುಕಿ",
+    findPlaceholder: "ಊರು ಅಥವಾ ಜಿಲ್ಲೆ, ಉದಾ: ತುಮಕೂರು",
+    noTown: (text: string) => `"${text}" ಹೆಸರಿನ ಊರು ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ.`,
     showAll: (count: number) => `ಎಲ್ಲ ${count} ತಳಿಗಳನ್ನು ತೋರಿಸಿ`, showFewer: "ಕಡಿಮೆ ತೋರಿಸಿ",
     saveTown: "ಇದು ನನ್ನ ಊರು", savedTown: "ನನ್ನ ಊರು", savedTownHint: "ಮುಖಪುಟದಲ್ಲಿ ಈ ಊರಿನ ದರ ಮೊದಲು ಕಾಣುತ್ತದೆ. ಮತ್ತೆ ಒತ್ತಿದರೆ ತೆಗೆಯುತ್ತದೆ.",
   },
@@ -81,6 +84,9 @@ const COPY = defineCopy({
     mine: "Your town",
     townCount: (count: number) => `${count} town${count === 1 ? "" : "s"}`,
     district: (name: string) => `${name} district`,
+    findLabel: "Find a town",
+    findPlaceholder: "Town or district, e.g. Tumkur",
+    noTown: (text: string) => `No town in the list matches "${text}".`,
     showAll: (count: number) => `Show all ${count} varieties`, showFewer: "Show fewer",
     saveTown: "Set as my town", savedTown: "My town", savedTownHint: "The home page shows this town's rate first. Tap again to remove.",
   },
@@ -259,8 +265,8 @@ export function MarketPage() {
  * heading, and is marked in its district.
  */
 /**
- * Districts split into two columns of as near equal height as possible (a district is its heading plus one row per
- * town), each keeping the catalogue's order. The last card in each column stretches, so both columns end level.
+ * Groups split into two columns of as near equal height as possible (a group is its heading plus one row per item),
+ * each keeping the catalogue's order. Used by the variety hub; the town list flows its districts with CSS columns.
  */
 export function balancedColumns<T>(items: T[], size: (item: T) => number): [T[], T[]] {
   let best: [T[], T[]] = [items, []];
@@ -282,7 +288,11 @@ export function MarketIndexPage() {
   const { language } = useLanguage();
   const copy = COPY[language];
   const myTown = useMyTown();
-  const districts = [...new Map(MARKET_PLACES.map((place) => [place.district.en, place.district])).values()];
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const { towns, best } = townSearch(query);
+  const typed = query.trim();
+  const districts = [...new Map(towns.map((place) => [place.district.en, place.district])).values()];
   return <div className="page-stack home market-page" lang={language}>
     <section className="home-heading market-directory-head">
       <div><h1>{copy.indexTitle}</h1><p>{copy.indexIntro}</p></div>
@@ -290,10 +300,15 @@ export function MarketIndexPage() {
         <MapPin size={16} aria-hidden="true" /><span>{copy.mine}</span><strong>{placeLabel(myTown, language)}</strong><ArrowRight size={16} aria-hidden="true" />
       </Link>}
     </section>
-    <div className="market-districts">
-      {balancedColumns(districts, (district) => 1.25 + MARKET_PLACES.filter((place) => place.district.en === district.en).length).map((column, index) => <div className="market-column" key={index}>
-      {column.map((district) => {
-        const places = MARKET_PLACES.filter((place) => place.district.en === district.en);
+    {/* Narrows the list as the reader types, under any spelling ("tumkur"); Enter opens the best match. */}
+    <form className="market-find" role="search" onSubmit={(event) => { event.preventDefault(); if (best) navigate(marketPath(best.slug)); }}>
+      <label className="market-find-field"><Search size={18} aria-hidden="true" /><span className="sr-only">{copy.findLabel}</span>
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.findPlaceholder} autoComplete="off" enterKeyHint="go" /></label>
+      <p className="market-find-status" aria-live="polite">{typed ? (towns.length ? copy.townCount(towns.length) : copy.noTown(typed)) : ""}</p>
+    </form>
+    {districts.length > 0 && <div className="market-districts market-districts-flow">
+      {districts.map((district) => {
+        const places = towns.filter((place) => place.district.en === district.en);
         const id = `district-${district.en.toLowerCase().replace(/\s+/g, "-")}`;
         return <section className="market-district" key={district.en} aria-labelledby={id}>
           <header className="market-district-head">
@@ -311,7 +326,6 @@ export function MarketIndexPage() {
           })}</ul>
         </section>;
       })}
-      </div>)}
-    </div>
+    </div>}
   </div>;
 }
