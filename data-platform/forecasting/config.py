@@ -12,7 +12,6 @@ SIGNIFICANCE_ALPHA = 0.05
 # arrival-weighted state average, so it receives its own forecasting-only basis label and is never
 # presented as an APMC modal price.
 MONTHLY_BASIS = "MONTHLY_STATE_WEIGHTED_AVERAGE"
-PRICE_BASES = {"APMC_MODAL", "COOPERATIVE_AVERAGE", "COOPERATIVE_TENDER_AVERAGE", MONTHLY_BASIS}
 
 BASELINE_MODELS = ("last_value", "seasonal_naive")
 CANDIDATE_MODELS = ("auto_arima", "auto_ets", "theta", "lightgbm", "chronos2", "timesfm25", "ensemble", "lightgbm_x", "chronos2_x")

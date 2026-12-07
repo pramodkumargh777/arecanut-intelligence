@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./env";
 import { bearerMatches } from "./auth";
+import { sha256Hex } from "./cooperative-fetch";
 
 // Experimental forecasting engine (data-platform/forecasting). The monthly-baselines-v1 snapshots in
 // forecast.ts remain the published reference; nothing here modifies them.
@@ -75,11 +76,6 @@ export const experimentPayloadSchema = z.object({
   predictions: z.array(predictionSchema).min(1).max(2000),
 }).strict();
 export type ExperimentPayload = z.infer<typeof experimentPayloadSchema>;
-
-async function sha256Hex(value: string) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 /** Server-side publication rules; returns problems (empty when acceptable). Database triggers add origin/target checks. */
 export function payloadProblems(payload: ExperimentPayload): string[] {

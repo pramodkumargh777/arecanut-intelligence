@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Truck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { MONTH_NAMES_KN } from "../../../shared/dates";
+import { calendarTodayIST, MONTH_NAMES_EN, MONTH_NAMES_EN_SHORT, MONTH_NAMES_KN } from "../../../shared/dates";
 import { api } from "../services/api";
 import { formatDate, type Language } from "../services/formatting";
 import { ageText, defineCopy, useLanguage } from "../services/language";
@@ -18,22 +18,19 @@ import { ErrorState, SkeletonRows } from "./State";
  * and the season pattern. Arrivals show how much reached a market, all varieties together; they are never a price.
  */
 
-const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MONTHS_EN_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const monthName = (month: number, language: Language, long = false) => language === "kn" ? MONTH_NAMES_KN[month - 1] : (long ? MONTHS_EN_LONG : MONTHS_EN)[month - 1];
+const monthName = (month: number, language: Language, long = false) => language === "kn" ? MONTH_NAMES_KN[month - 1] : (long ? MONTH_NAMES_EN : MONTH_NAMES_EN_SHORT)[month - 1];
 const qtl = (value: number) => Math.round(value).toLocaleString("en-IN");
 const DAY = 86_400_000;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
-const todayIST = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 /** "today", "yesterday" or the date, for a report date. */
-const when = (date: string, language: Language) => { const age = daysBetween(date, todayIST()); return age <= 1 ? ageText(age, language) : formatDate(date, language); };
+const when = (date: string, language: Language) => { const age = daysBetween(date, calendarTodayIST()); return age <= 1 ? ageText(age, language) : formatDate(date, language); };
 /** "today", "yesterday" or day and month without the year ("17 Nov", "17 ನವೆಂಬರ್"), for tight rows. */
 const shortWhen = (date: string, language: Language) => {
-  const age = daysBetween(date, todayIST());
+  const age = daysBetween(date, calendarTodayIST());
   if (age <= 1) return ageText(age, language);
   const day = Number(date.slice(8, 10)), month = Number(date.slice(5, 7));
-  return `${day} ${language === "kn" ? MONTH_NAMES_KN[month - 1] : MONTHS_EN[month - 1]}`;
+  return `${day} ${language === "kn" ? MONTH_NAMES_KN[month - 1] : MONTH_NAMES_EN_SHORT[month - 1]}`;
 };
 /** Busier or quieter than the usual reporting day, by a quarter either way. */
 const pace = (value: number, usual: number | null) => usual === null || usual <= 0 ? null : value >= usual * 1.25 ? "busy" : value <= usual * 0.75 ? "quiet" : "usual";
@@ -74,7 +71,7 @@ const COPY = defineCopy({
     yearsUsed: (first: number, last: number, count: number) => `Typical year: median of ${count} complete years, ${first}–${last}. The range leaves out the highest and lowest year.`,
     notEnough: "Not enough complete years of reports for this market yet.",
     loading: "Loading arrivals", failed: "Could not load the arrivals.", retry: "Try again",
-    months: (from: number, to: number) => from === to ? MONTHS_EN[from - 1] : `${MONTHS_EN[from - 1]}–${MONTHS_EN[to - 1]}`,
+    months: (from: number, to: number) => from === to ? MONTH_NAMES_EN_SHORT[from - 1] : `${MONTH_NAMES_EN_SHORT[from - 1]}–${MONTH_NAMES_EN_SHORT[to - 1]}`,
   },
   kn: {
     apmc: (town: string) => `${town} ಎಪಿಎಂಸಿ`,

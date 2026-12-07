@@ -97,6 +97,7 @@ describe("language and classification", () => {
 
   it("routes English and Kannada questions to the same tools and entities", () => {
     expect(classifyQuestion("What is the Rashi price in Shivamogga today?")).toMatchObject({ tools: ["get_current_prices"], entities: { variety: "Rashi", district: "Shivamogga" } });
+    for (const spelling of ["Tumkur", "Tumakur", "Tumakuru"]) expect(classifyQuestion(`Rashi price in ${spelling}`).entities.district, spelling).toBe("Tumakuru");
     expect(classifyQuestion("ರಾಶಿ ಅಡಿಕೆ ಬೆಲೆ ಎಷ್ಟು?")).toMatchObject({ tools: ["get_current_prices"], entities: { variety: "Rashi" } });
     expect(classifyQuestion("ಅಡಿಕೆ ಕೊಳೆ ರೋಗ ನಿಯಂತ್ರಣ ಹೇಗೆ?").tools).toEqual(["search_agricultural_documents"]);
     expect(classifyQuestion("Compare MAMCOS Chali rates").entities).toMatchObject({ source: "mamcos", variety: "Chali" });

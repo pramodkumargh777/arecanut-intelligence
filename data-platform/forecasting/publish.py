@@ -151,7 +151,3 @@ def post_payload(payload: dict[str, Any], api_url: str | None = None, token: str
         raise RuntimeError(f"ANI API returned HTTP {error.code}: {body}") from None
     except (urllib.error.URLError, TimeoutError) as error:
         raise RuntimeError(f"ANI API request failed: {getattr(error, 'reason', error)}") from None
-
-
-def prediction_frame(payload: dict[str, Any]) -> pd.DataFrame:
-    return pd.DataFrame(payload["predictions"])

@@ -26,7 +26,7 @@ export const PLACES: Place[] = [
   local("Siddapur", /\bsiddapura?\b/i, "ಸಿದ್ದಾಪುರ", "ಸಿದ್ಧಾಪುರ", "ಸಿದ್ದಪುರ", "ಸಿದ್ಧಪುರ"),
   local("Yellapur", /\byell[ae]pura?\b/i, "ಯಲ್ಲಾಪುರ", "ಯಲ್ಲಪುರ", "ಯೆಲ್ಲಾಪುರ", "ಯೆಲ್ಲಪುರ"),
   // Other arecanut districts and towns.
-  local("Tumakuru", /\b(tumakuru|tumkur)\b/i, "ತುಮಕೂರು", "ತುಮಕೂರ"),
+  local("Tumakuru", /\btuma?kuru?\b/i, "ತುಮಕೂರು", "ತುಮಕೂರ"),
   local("Davangere", /\bdavang?ere\b/i, "ದಾವಣಗೆರೆ"),
   local("Puttur", /\bputtur\b/i, "ಪುತ್ತೂರು", "ಪುತ್ತೂರ"),
   local("Mangaluru", /\b(mangaluru|mangalore)\b/i, "ಮಂಗಳೂರು", "ಮಂಗಳೂರ"),

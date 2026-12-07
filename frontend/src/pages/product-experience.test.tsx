@@ -46,7 +46,7 @@ import { runInNewContext } from "node:vm";
 import { ImportsPanel } from "../components/ImportsPanel";
 import { eventsBetween, MARKET_EVENTS } from "../services/market-events";
 import { balancedColumns, MarketIndexPage, MarketPage } from "./MarketPage";
-import { MARKET_PLACES } from "../services/markets";
+import { MARKET_PLACES, marketBySlug, marketRedirects, marketSlugAliases } from "../services/markets";
 import { isDatedTitle, marketSeo, seoPage, snippetFrom, withSnippet } from "../services/seo-pages";
 
 const state = vi.hoisted(() => ({
@@ -388,6 +388,14 @@ describe("market experience", () => {
     expect(names("apmc")).toEqual(["Siddapur APMC"]);
     expect(names("uttara")).toEqual(["Siddapur APMC"]);
     expect(names("  ")).toEqual([]);
+    const tumakuru = [marketSuggestion("official", "Tumakuru APMC", { marketId: "m2", district: "Tumakuru" }), marketSuggestion("official", "Shimoga APMC", { marketId: "m3" })];
+    const spelt = (query: string) => matchSuggestions(tumakuru, query).map((item) => item.name);
+    expect(spelt("tumkur")).toEqual(["Tumakuru APMC"]);
+    expect(spelt("tumakur")).toEqual(["Tumakuru APMC"]);
+    expect(spelt("ತುಮಕೂರು")).toEqual(["Tumakuru APMC"]);
+    // AGMARKNET still says Shimoga; the town is Shivamogga in any spelling.
+    expect(spelt("shivamogga")).toEqual(["Shimoga APMC"]);
+    expect(spelt("ಶಿವಮೊಗ್ಗ")).toEqual(["Shimoga APMC"]);
     expect(matchSuggestions(Array.from({ length: 20 }, (_, i) => marketSuggestion("official", `Sa ${i}`, { marketId: String(i) })), "sa")).toHaveLength(8);
   });
 
@@ -907,6 +915,8 @@ describe("my town", () => {
     state.cooperative = rashiSources([mamcos("SHIVAMOGGA", 0, 46000)]);
     expect(homeAt("/?town=sagara")).toContain("The Sagara branch has not published this variety recently.");
     expect(homeAt("/?town=puttur")).toContain("No cooperative publishes branch rates in Puttur.");
+    // A shared link may use the old spelling.
+    expect(homeAt("/?town=tumkur")).toContain("No cooperative publishes branch rates in Tumakuru.");
   });
 
   it("gives phones a bottom bar with rates, my town, compare and the full menu, but not on the assistant", () => {
@@ -1081,10 +1091,24 @@ describe("town pages", () => {
     expect(seoPage("/market/puttur")?.en.title).toBe("Puttur adike rate today: APMC arecanut prices | Areca Pulse");
     // Older spellings people search by ("today adike rate shimoga") are in the title.
     expect(seoPage("/market/shivamogga")?.kn.title).toContain("Shivamogga (Shimoga) adike rate today");
+    expect(seoPage("/market/tumakuru")?.kn.title).toContain("Tumakuru (Tumkur) adike rate today");
     expect(seoPage("/variety/chali")?.kn.title).toContain("Chali adike rate today");
     expect(seoPage("/variety/rashi")?.kn.description).toContain("ಕೆಂಪು ಅಡಿಕೆ");
     expect(seoPage("/market")?.path).toBe("/market");
     expect(new Set(MARKET_PLACES.map((place) => place.slug)).size).toBe(MARKET_PLACES.length);
+  });
+
+  it("treats every spelling of a town as the one town, with one page", () => {
+    for (const [spelling, slug] of [["shimoga", "shivamogga"], ["Shivamoga", "shivamogga"], ["tumkur", "tumakuru"], ["tumakur", "tumakuru"], ["sagar", "sagara"], ["sulya", "sullia"]]) {
+      expect(marketBySlug(spelling)?.slug, spelling).toBe(slug);
+    }
+    expect(marketRedirects()).toEqual(expect.arrayContaining([
+      "/market/shimoga /market/shivamogga 301", "/market/tumkur /market/tumakuru 301", "/market/tumakur /market/tumakuru 301",
+    ]));
+    // No spelling is listed twice or is another town's own address.
+    const aliases = MARKET_PLACES.flatMap(marketSlugAliases);
+    expect(new Set(aliases).size).toBe(aliases.length);
+    expect(aliases.filter((alias) => MARKET_PLACES.some((place) => place.slug === alias))).toEqual([]);
   });
 
   it("names only the sources a page shows, keeps town and variety titles short, and sources every grade note", async () => {

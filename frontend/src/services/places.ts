@@ -4,28 +4,40 @@ import type { Language } from "./formatting";
 export const PLACE_NAMES_KN: Record<string, string> = {
   BHADRAVATHI: "ಭದ್ರಾವತಿ", BIRUR: "ಬೀರೂರು", CHANNAGIRI: "ಚನ್ನಗಿರಿ", HOSANAGARA: "ಹೊಸನಗರ", JAYAPURA: "ಜಯಪುರ", KOPPA: "ಕೊಪ್ಪ", SAGARA: "ಸಾಗರ",
   SHIKARIPURA: "ಶಿಕಾರಿಪುರ", SHIVAMOGGA: "ಶಿವಮೊಗ್ಗ", SIDDAPUR: "ಸಿದ್ದಾಪುರ", SIRSI: "ಶಿರಸಿ", SORABA: "ಸೊರಬ", SRINGERI: "ಶೃಂಗೇರಿ",
-  TARIKERE: "ತರೀಕೆರೆ", THIRTHAHALLI: "ತೀರ್ಥಹಳ್ಳಿ", YELLAPUR: "ಯಲ್ಲಾಪುರ",
+  TARIKERE: "ತರೀಕೆರೆ", THIRTHAHALLI: "ತೀರ್ಥಹಳ್ಳಿ", TUMAKURU: "ತುಮಕೂರು", YELLAPUR: "ಯಲ್ಲಾಪುರ",
 };
 
-/** Other spellings people type for the same place. Used only to find a name, never to merge sources' labels. */
+/**
+ * Other spellings of the same place: older English names (Shimoga is Shivamogga, Tumkur is Tumakuru), AGMARKNET's
+ * spellings (Sorabha, Sulya) and common typing. Each finds the place and opens its one town page; sources' own labels
+ * are never merged through it.
+ */
 const PLACE_ALIASES: Record<string, string[]> = {
   SHIVAMOGGA: ["shimoga", "shivamoga"], THIRTHAHALLI: ["tirthahalli", "theerthahalli", "thirthahali"], SAGARA: ["sagar"],
-  SORABA: ["sorab"], SIDDAPUR: ["siddapura"], YELLAPUR: ["yellapura"], BHADRAVATHI: ["bhadravati"], SHIKARIPURA: ["shikaripur"],
-  HOSANAGARA: ["hosanagar"], SRINGERI: ["shringeri"], TARIKERE: ["tarikere"], CHANNAGIRI: ["chennagiri"],
+  SORABA: ["sorab", "sorabha"], SIDDAPUR: ["siddapura"], YELLAPUR: ["yellapura"], BHADRAVATHI: ["bhadravati"], SHIKARIPURA: ["shikaripur"],
+  HOSANAGARA: ["hosanagar"], SRINGERI: ["shringeri"], TARIKERE: ["tarikere"], CHANNAGIRI: ["chennagiri"], TUMAKURU: ["tumkur", "tumakur"],
+  MANGALURU: ["mangalore"], BANTWAL: ["bantwala"], BELTHANGADY: ["belthangadi", "belthangdi"], SULLIA: ["sulya"],
 };
 
-/** The place a market or branch is named after: its first word, e.g. "Sirsi" for "Sirsi APMC". */
-const placeKey = (name: string) => name.trim().split(/\s+/)[0]?.toUpperCase() ?? "";
+/** Each other spelling's standard name: SHIMOGA → SHIVAMOGGA, TUMKUR → TUMAKURU. */
+const STANDARD_NAMES = new Map(Object.entries(PLACE_ALIASES).flatMap(([standard, spellings]) => spellings.map((spelling) => [spelling.toUpperCase(), standard] as const)));
+const standardName = (name: string) => STANDARD_NAMES.get(name.toUpperCase()) ?? name.toUpperCase();
+
+/** The place a market or branch is named after, under its standard spelling: SHIVAMOGGA for "Shimoga APMC". */
+const placeKey = (name: string) => standardName(name.trim().split(/\s+/).find((word) => word.toUpperCase() !== "APMC") ?? "");
+
+/** A place's other spellings, in lower case: ["tumkur", "tumakur"] for Tumakuru (or for Tumkur). */
+export const placeSpellings = (name: string) => PLACE_ALIASES[standardName(name)] ?? [];
 
 /** "SHIVAMOGGA" as "Shivamogga": some sources publish names in capitals, others not, and they sit side by side. */
 const titleCase = (name: string) => name === name.toUpperCase() ? name.toLowerCase().replace(/(^|[\s(-])\p{L}/gu, (start) => start.toUpperCase()) : name;
 
 export function placeName(name: string, language: Language) {
-  return language === "kn" ? PLACE_NAMES_KN[name.toUpperCase()] ?? name : titleCase(name);
+  return language === "kn" ? PLACE_NAMES_KN[standardName(name)] ?? name : titleCase(name);
 }
 
-/** Every text a reader might type to find this place: the source's own name, its Kannada name and common spellings. */
+/** Every text a reader might type to find this place: the source's own name, its standard and Kannada names and other spellings. */
 export function placeSearchTerms(name: string) {
   const key = placeKey(name);
-  return [name, ...(PLACE_NAMES_KN[key] ? [PLACE_NAMES_KN[key]] : []), ...(PLACE_ALIASES[key] ?? [])];
+  return [name, key, ...(PLACE_NAMES_KN[key] ? [PLACE_NAMES_KN[key]] : []), ...(PLACE_ALIASES[key] ?? [])];
 }

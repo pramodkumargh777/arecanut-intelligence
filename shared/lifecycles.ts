@@ -266,9 +266,7 @@ export const LIFECYCLES = {
   }),
 } as const;
 
-export type LifecycleName = keyof typeof LIFECYCLES;
 export type StateOf<L> = L extends Lifecycle<infer S> ? S : never;
-export type ObservationStatus = StateOf<typeof LIFECYCLES.observation>;
 export type CooperativeQuoteStatus = StateOf<typeof LIFECYCLES.cooperativeQuote>;
 export type PermissionStatus = StateOf<typeof LIFECYCLES.cooperativePermission>;
 

@@ -48,8 +48,6 @@ export function orderedRamp(count: number): string[] {
 }
 
 export const AXIS_LABEL = { color: INK[500], fontSize: 11, fontFamily: CHART_FONT };
-export const AXIS_LINE = { lineStyle: { color: INK[300], width: 1 } };
-export const GRID_LINE = { lineStyle: { color: INK[100], width: 1, type: "solid" as const } };
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 

@@ -47,7 +47,7 @@ const DISTRICTS: [canonical: string, patterns: RegExp[]][] = [
   ["Dakshina Kannada", [/\bdakshina kannada\b/i, /\bmangalo?re?\b/i, /\bputtur\b/i, /ದಕ್ಷಿಣ ಕನ್ನಡ/, /ಪುತ್ತೂರು/]],
   ["Chikkamagaluru", [/\bchikka?magalur(u)?\b/i, /ಚಿಕ್ಕಮಗಳೂರು/]],
   ["Davangere", [/\bdavang?ere\b/i, /\bchannagiri\b/i, /ದಾವಣಗೆರೆ/, /ಚನ್ನಗಿರಿ/]],
-  ["Tumakuru", [/\btumakuru\b/i, /\btumkur\b/i, /ತುಮಕೂರು/]],
+  ["Tumakuru", [/\btuma?kuru?\b/i, /ತುಮಕೂರು/]],
   ["Udupi", [/\budupi\b/i, /ಉಡುಪಿ/]],
   ["Hassan", [/\bhassan\b/i, /ಹಾಸನ/]],
   ["Kodagu", [/\bkodagu\b/i, /\bcoorg\b/i, /ಕೊಡಗು/]],

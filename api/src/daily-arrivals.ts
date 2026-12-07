@@ -13,6 +13,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./env";
 import { bearerMatches } from "./auth";
+import { sha256Hex } from "./cooperative-fetch";
 import { addDays, bucketSql, isCalendarDate, istDate, toTonnes, daysBetween } from "./supply";
 
 export const DAILY_SOURCES = {
@@ -38,8 +39,6 @@ export type DailyRow = {
 };
 export type Parsed = { status: "reported" | "not_reported"; rows: DailyRow[]; rejected: { row: string; reason: string }[]; problems: string[] };
 
-const sha256Hex = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
-  .map((byte) => byte.toString(16).padStart(2, "0")).join("");
 const decodeEntities = (text: string) => text.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
   .replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)));
 const cellText = (html: string) => decodeEntities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();

@@ -1,10 +1,10 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, varietyNames, varietySeo, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
 import { agmarknetVarietyName } from "./src/services/agmarknetVarieties";
-import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, marketPath, sortByCatalogue, varietyForLabel, type MarketPlace } from "./src/services/markets";
+import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, marketPath, marketRedirects, sortByCatalogue, varietyForLabel, type MarketPlace } from "./src/services/markets";
 import { VARIETIES, VARIETY_GROUPS, type GrowerVariety } from "./src/services/varieties";
 import { PLACE_NAMES_KN } from "./src/services/places";
 import type { CooperativeQuote } from "./src/services/cooperative";
@@ -611,6 +611,8 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       writeFileSync(resolve(outDir, FAQ_FILE.slice(1)), JSON.stringify(Object.fromEntries(Object.entries(faq).filter(([, items]) => items.length))));
       writeFileSync(resolve(outDir, ABOUT_FILE.slice(1)), JSON.stringify(about));
       writeFileSync(resolve(outDir, "404.html"), notFoundHtml(home, siteUrl));
+      // Shimoga is Shivamogga and Tumkur is Tumakuru: each other spelling's address opens the town's one page.
+      appendFileSync(resolve(outDir, "_redirects"), `\n# Other spellings of a town's name (written by the build from src/services/places.ts).\n${marketRedirects().join("\n")}\n`);
       // <lastmod> is the newest report date each page shows, not the build date: a rebuild with no new rates changes nothing.
       if (lastmod.size) {
         const entry = (path: string) => `  <url><loc>${siteUrl}${path}</loc>${lastmod.has(path) ? `<lastmod>${lastmod.get(path)}</lastmod>` : ""}</url>`;

@@ -14,17 +14,13 @@ import { corpusStats, DEFAULT_SEMANTIC_THRESHOLD, pageLabel, quantizeEmbedding, 
 import { runTool, TOOL_DESCRIPTIONS, TOOL_SCHEMAS, type ToolContext } from "./tools";
 import { TOOL_NAMES, type ToolName, type ToolResult } from "./types";
 import { bearerMatches } from "../auth";
+import { sha256Hex } from "../cooperative-fetch";
 
 export type ApiCaller = (path: string, init: RequestInit | undefined, env: Env["Bindings"]) => Promise<Response>;
 
 const DEFAULT_RATE_LIMIT = 30;
 const MAX_CHUNKS_PER_DOCUMENT = 400;
 const STATEMENTS_PER_BATCH = 50;
-
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
 
 function rateLimit(env: Env["Bindings"]): number {
   const parsed = Number(env.ASSISTANT_RATE_LIMIT_PER_HOUR ?? DEFAULT_RATE_LIMIT);

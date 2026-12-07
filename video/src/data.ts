@@ -36,8 +36,3 @@ export async function loadPromoData(): Promise<PromoData> {
   if (trend.length < 6) throw new Error("Too few months of Rashi history");
   return { rates, trend, trendVariety: "ರಾಶಿ", madeOn: new Date().toISOString().slice(0, 10) };
 }
-
-const KN_MONTHS = ["ಜನವರಿ", "ಫೆಬ್ರವರಿ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂಬರ್", "ಅಕ್ಟೋಬರ್", "ನವೆಂಬರ್", "ಡಿಸೆಂಬರ್"];
-export const knDate = (date: string) => `${Number(date.slice(8, 10))} ${KN_MONTHS[Number(date.slice(5, 7)) - 1]}`;
-export const knMonth = (month: string) => KN_MONTHS[Number(month.slice(5, 7)) - 1];
-export const rupees = (value: number) => `₹${Math.round(value).toLocaleString("en-IN")}`;

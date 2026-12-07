@@ -172,13 +172,6 @@ export const Grain: React.FC = () => {
 
 /* ---------- graphic pieces ---------- */
 
-export const glass: React.CSSProperties = { background: "rgba(25,39,34,.78)", border: `3px solid rgba(182,213,157,.22)`, borderRadius: 34, backdropFilter: "blur(18px)", boxShadow: "0 30px 80px rgba(0,0,0,.45)" };
-
-const Kicker: React.FC<{ children: React.ReactNode; tone?: "warn" | "good" | "bad"; p: number }> = ({ children, tone = "warn", p }) => {
-  const c = tone === "warn" ? [T.warnBg, T.warnInk, T.warnLine] : tone === "bad" ? [T.badBg, T.badInk, T.badLine] : [T.tint, T.brand, T.lineStrong];
-  return <span style={{ display: "inline-flex", alignItems: "center", gap: 14, padding: "12px 28px", borderRadius: 999, background: c[0], color: c[1], border: `3px solid ${c[2]}`, fontSize: 40, fontWeight: 800, ...rise(p, 30) }}>{children}</span>;
-};
-
 /** Simple line icons (24-unit grid, like the site's lucide icons). */
 const ICON: Record<string, string> = {
   alert: "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",

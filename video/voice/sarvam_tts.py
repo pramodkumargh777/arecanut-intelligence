@@ -7,7 +7,6 @@ Reads SARVAM_API_KEY from video/.daily.env (never printed). Each call returns on
 """
 import base64
 import json
-import os
 import sys
 import urllib.error
 import urllib.request
