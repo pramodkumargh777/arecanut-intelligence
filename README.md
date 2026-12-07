@@ -96,7 +96,8 @@ market records: restore or re-fetch authorised data explicitly.
 Market pages (overview, prices, analytics, comparison) switch between the official AGMARKNET feed and cooperative
 feeds without mixing price bases. Tables sort, paginate and export bounded CSV. Charts are lazy-loaded and show
 observed values only. `/forecasts` and `/forecasts/evaluation` chart actual backtests, including poor performance.
-`/market` lists towns, and `/market/:slug` (for example `/market/sirsi`) shows that town's cooperative branch and APMC
+`/market` lists towns by district, with a search that accepts any spelling of a town, its district or a cooperative's name,
+and `/market/:slug` (for example `/market/sirsi`) shows that town's cooperative branch and APMC
 rates side by side, each with its own date; the list of towns and the exact source names are in
 `frontend/src/services/markets.ts`, and the build writes each town's latest rates into its HTML for search engines.
 A town's other spellings are one town: `/market/shimoga` and `/market/tumkur` redirect to `/market/shivamogga` and

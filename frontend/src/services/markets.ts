@@ -24,6 +24,14 @@ const CHIKKAMAGALURU = { en: "Chikkamagaluru", kn: "ಚಿಕ್ಕಮಗಳೂ�
 const UTTARA_KANNADA = { en: "Uttara Kannada", kn: "ಉತ್ತರ ಕನ್ನಡ" };
 const DAKSHINA_KANNADA = { en: "Dakshina Kannada", kn: "ದಕ್ಷಿಣ ಕನ್ನಡ" };
 const TUMAKURU = { en: "Tumakuru", kn: "ತುಮಕೂರು" };
+const CHITRADURGA = { en: "Chitradurga", kn: "ಚಿತ್ರದುರ್ಗ" };
+const HASSAN = { en: "Hassan", kn: "ಹಾಸನ" };
+const UDUPI = { en: "Udupi", kn: "ಉಡುಪಿ" };
+const KODAGU = { en: "Kodagu", kn: "ಕೊಡಗು" };
+const MYSURU = { en: "Mysuru", kn: "ಮೈಸೂರು" };
+const MANDYA = { en: "Mandya", kn: "ಮಂಡ್ಯ" };
+const CHAMARAJANAGAR = { en: "Chamarajanagar", kn: "ಚಾಮರಾಜನಗರ" };
+const HAVERI = { en: "Haveri", kn: "ಹಾವೇರಿ" };
 
 export const MARKET_PLACES: MarketPlace[] = [
   { slug: "shivamogga", en: "Shivamogga", kn: "ಶಿವಮೊಗ್ಗ", alias: "Shimoga", district: SHIVAMOGGA, branches: { mamcos: "SHIVAMOGGA" }, apmc: "Shimoga APMC" },
@@ -49,6 +57,33 @@ export const MARKET_PLACES: MarketPlace[] = [
   { slug: "kumta", en: "Kumta", kn: "ಕುಮಟಾ", district: UTTARA_KANNADA, branches: {}, apmc: "Kumta APMC" },
   { slug: "honnavar", en: "Honnavar", kn: "ಹೊನ್ನಾವರ", district: UTTARA_KANNADA, branches: {}, apmc: "Honnavar APMC" },
   { slug: "tumakuru", en: "Tumakuru", kn: "ತುಮಕೂರು", alias: "Tumkur", district: TUMAKURU, branches: {}, apmc: "Tumakuru APMC" },
+  { slug: "tiptur", en: "Tiptur", kn: "ತಿಪಟೂರು", district: TUMAKURU, branches: {}, apmc: "Tiptur APMC" },
+  { slug: "huliyar", en: "Huliyar", kn: "ಹುಳಿಯಾರು", district: TUMAKURU, branches: {}, apmc: "Huliyar APMC" },
+  { slug: "sira", en: "Sira", kn: "ಶಿರಾ", district: TUMAKURU, branches: {}, apmc: "Sira APMC" },
+  { slug: "turuvekere", en: "Turuvekere", kn: "ತುರುವೇಕೆರೆ", district: TUMAKURU, branches: {}, apmc: "Turvekere APMC" },
+  { slug: "madhugiri", en: "Madhugiri", kn: "ಮಧುಗಿರಿ", district: TUMAKURU, branches: {}, apmc: "Madhugiri APMC" },
+  { slug: "davanagere", en: "Davanagere", kn: "ದಾವಣಗೆರೆ", alias: "Davangere", district: DAVANAGERE, branches: {}, apmc: "Davangere APMC" },
+  { slug: "honnali", en: "Honnali", kn: "ಹೊನ್ನಾಳಿ", district: DAVANAGERE, branches: {}, apmc: "Honnali APMC" },
+  { slug: "kadur", en: "Kadur", kn: "ಕಡೂರು", district: CHIKKAMAGALURU, branches: {}, apmc: "Kadur APMC" },
+  { slug: "birur", en: "Birur", kn: "ಬೀರೂರು", district: CHIKKAMAGALURU, branches: { mamcos: "BIRUR" } },
+  { slug: "chikkamagaluru", en: "Chikkamagaluru", kn: "ಚಿಕ್ಕಮಗಳೂರು", alias: "Chikmagalur", district: CHIKKAMAGALURU, branches: {}, apmc: "Chikkamagaluru APMC" },
+  { slug: "mudigere", en: "Mudigere", kn: "ಮೂಡಿಗೆರೆ", district: CHIKKAMAGALURU, branches: {}, apmc: "Mudigere APMC" },
+  { slug: "chitradurga", en: "Chitradurga", kn: "ಚಿತ್ರದುರ್ಗ", district: CHITRADURGA, branches: {}, apmc: "Chitradurga APMC" },
+  { slug: "holalkere", en: "Holalkere", kn: "ಹೊಳಲ್ಕೆರೆ", district: CHITRADURGA, branches: {}, apmc: "Holalkere APMC" },
+  { slug: "hiriyur", en: "Hiriyur", kn: "ಹಿರಿಯೂರು", district: CHITRADURGA, branches: {}, apmc: "Hiriyur APMC" },
+  { slug: "arakalgud", en: "Arakalgud", kn: "ಅರಕಲಗೂಡು", district: HASSAN, branches: {}, apmc: "Arakalgud APMC" },
+  { slug: "holenarasipura", en: "Holenarasipura", kn: "ಹೊಳೆನರಸೀಪುರ", district: HASSAN, branches: {}, apmc: "Holenarsipura APMC" },
+  { slug: "kundapura", en: "Kundapura", kn: "ಕುಂದಾಪುರ", alias: "Kundapur", district: UDUPI, branches: {}, apmc: "Kundapura APMC" },
+  { slug: "karkala", en: "Karkala", kn: "ಕಾರ್ಕಳ", district: UDUPI, branches: {}, apmc: "Karkala APMC" },
+  { slug: "madikeri", en: "Madikeri", kn: "ಮಡಿಕೇರಿ", alias: "Mercara", district: KODAGU, branches: {}, apmc: "Madikeri APMC" },
+  { slug: "gonikoppal", en: "Gonikoppal", kn: "ಗೋಣಿಕೊಪ್ಪಲು", district: KODAGU, branches: {}, apmc: "Gonikappal APMC" },
+  { slug: "somwarpet", en: "Somwarpet", kn: "ಸೋಮವಾರಪೇಟೆ", district: KODAGU, branches: {}, apmc: "Somvarpet APMC" },
+  { slug: "piriyapatna", en: "Piriyapatna", kn: "ಪಿರಿಯಾಪಟ್ಟಣ", alias: "Periyapatna", district: MYSURU, branches: {}, apmc: "Periyapatna APMC" },
+  { slug: "kr-nagar", en: "K.R. Nagar", kn: "ಕೆ.ಆರ್. ನಗರ", district: MYSURU, branches: {}, apmc: "K.R.Nagar APMC" },
+  { slug: "hunsur", en: "Hunsur", kn: "ಹುಣಸೂರು", district: MYSURU, branches: {}, apmc: "Hunsur APMC" },
+  { slug: "kr-pete", en: "K.R. Pete", kn: "ಕೆ.ಆರ್. ಪೇಟೆ", district: MANDYA, branches: {}, apmc: "K.R. Pet APMC" },
+  { slug: "chamarajanagar", en: "Chamarajanagar", kn: "ಚಾಮರಾಜನಗರ", district: CHAMARAJANAGAR, branches: {}, apmc: "Chamarajanagar APMC" },
+  { slug: "byadagi", en: "Byadagi", kn: "ಬ್ಯಾಡಗಿ", alias: "Byadgi", district: HAVERI, branches: {}, apmc: "Byadagi APMC" },
 ];
 
 /** Varieties a source's card lists before "Show all": the three most growers sell come first in catalogue order. */
@@ -73,6 +108,26 @@ export function marketBySlug(slug: string | undefined) {
 /** Cloudflare Pages redirect rules: each other spelling's address (/market/tumkur) goes to the town's one page. */
 export const marketRedirects = () =>
   MARKET_PLACES.flatMap((place) => marketSlugAliases(place).map((alias) => `${marketPath(alias)} ${marketPath(place.slug)} 301`));
+
+const searchText = (text: string) => text.toLocaleLowerCase("en-IN").normalize("NFC").replace(/[\s.\-_/()]+/g, " ").trim();
+/** A town's own names: English, Kannada, its address and every other spelling (Tumkur, Tumakur). */
+const ownNames = (place: MarketPlace) => [place.en, place.kn, place.slug, ...(place.alias ? [place.alias] : []), ...placeSpellings(place.en)].map(searchText);
+/** What else finds a town: its district, and the cooperatives that publish there (typing "TSS" lists TSS towns). */
+const otherTerms = (place: MarketPlace) => [place.district.en, place.district.kn,
+  ...COOPERATIVE_ORDER.filter((source) => place.branches[source]).flatMap((source) => [COOPERATIVE_NAMES[source].en, COOPERATIVE_NAMES[source].kn])].map(searchText);
+
+/**
+ * The towns the town list shows for typed text, in list order, and the one Enter opens: a town whose own name starts
+ * with the text, else one whose name contains it, else the first listed ("Chikkamagaluru" opens the town, not Koppa).
+ */
+export function townSearch(query: string): { towns: MarketPlace[]; best?: MarketPlace } {
+  const text = searchText(query);
+  if (!text) return { towns: MARKET_PLACES };
+  const towns = MARKET_PLACES.filter((place) => [...ownNames(place), ...otherTerms(place)].some((term) => term.includes(text)));
+  const best = towns.find((place) => ownNames(place).some((name) => name.startsWith(text)))
+    ?? towns.find((place) => ownNames(place).some((name) => name.includes(text))) ?? towns[0];
+  return { towns, best };
+}
 
 /** Cooperatives in the order the page shows them. */
 export const COOPERATIVE_ORDER: CooperativeSource[] = ["mamcos", "tss", "tms", "tumcos"];

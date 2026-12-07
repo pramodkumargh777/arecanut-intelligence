@@ -1863,6 +1863,51 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .market-rows a.is-mine { background: color-mix(in srgb, var(--brand-tint) 70%, transparent); }
 .market-row-sources { display: inline-flex; gap: 4px; }
 .market-row-sources span { padding: 1px 6px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: 10.5px; font-weight: 650; letter-spacing: .04em; line-height: 1.6; }
+/* With a mouse, a town row need not be finger-sized. */
+@media (pointer: fine) { .market-rows a { min-height: 40px; } }
+/* The town list (/market) flows its districts down as many columns as fit, up to three of at least 340px, and the
+   browser balances them, so a wide screen shows the whole list without a long scroll. */
+.market-districts-flow { --tile-rule: color-mix(in srgb, var(--line) 65%, transparent); display: block; columns: 3 340px; column-gap: 16px; }
+.market-districts-flow > .market-district { break-inside: avoid; margin-bottom: 16px; }
+@container rate-cards (max-width: 759px) {
+  .market-districts-flow { columns: auto; }
+  .market-districts-flow > .market-district { margin-bottom: 12px; }
+  /* One column would leave each row mostly empty, so towns sit side by side as tiles, the name above its sources: two
+     a row on a phone, three or four when wider. Each tile draws its right and bottom rule; the card clips the outer ones. */
+  .market-districts-flow .market-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 -1px -1px 0; }
+  /* A tile fills its grid cell, so its rules line up with a taller neighbour's (a wrapped tag or third source). */
+  .market-districts-flow .market-rows li { display: grid; }
+  /* Names start on one line across a row, however many lines the sources beside them take. */
+  .market-districts-flow .market-rows a, .market-districts-flow .market-rows li + li a { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px;
+    min-height: 56px; padding: 8px 12px 8px 16px; box-shadow: inset 0 -1px 0 var(--tile-rule), inset -1px 0 0 var(--tile-rule); }
+  .market-districts-flow .market-rows a > svg { display: none; }
+  .market-districts-flow .market-row-name { flex-wrap: wrap; row-gap: 2px; }
+  .market-districts-flow .market-row-sources { flex-wrap: wrap; }
+  /* The last tile takes the rest of its row, so no card ends on an empty cell. */
+  .market-districts-flow .market-rows li:last-child:nth-child(2n + 1) { grid-column: span 2; }
+}
+@container rate-cards (min-width: 460px) and (max-width: 759px) {
+  .market-districts-flow .market-rows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .market-districts-flow .market-rows li:last-child:nth-child(n) { grid-column: auto; }
+  .market-districts-flow .market-rows li:last-child:nth-child(3n + 1) { grid-column: span 3; }
+  .market-districts-flow .market-rows li:last-child:nth-child(3n + 2) { grid-column: span 2; }
+}
+@container rate-cards (min-width: 620px) and (max-width: 759px) {
+  .market-districts-flow .market-rows { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .market-districts-flow .market-rows li:last-child:nth-child(n) { grid-column: auto; }
+  .market-districts-flow .market-rows li:last-child:nth-child(4n + 1) { grid-column: span 4; }
+  .market-districts-flow .market-rows li:last-child:nth-child(4n + 2) { grid-column: span 3; }
+  .market-districts-flow .market-rows li:last-child:nth-child(4n + 3) { grid-column: span 2; }
+}
+/* Town search above the list: full width on a phone, a comfortable field on a wide screen. 16px text stops iOS zooming. */
+.page-stack > .market-find { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 0; }
+.market-find-field { display: flex; flex: 0 1 420px; align-items: center; gap: 10px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--control-line);
+  border-radius: 12px; background: var(--surface); color: var(--muted); }
+.market-find-field:focus-within { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.market-find-field svg { flex: none; }
+.market-find-field input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 16px; }
+.market-find-status { margin: 0; color: var(--muted); font-size: 14px; }
+@container rate-cards (max-width: 759px) { .market-find-field { flex-basis: 100%; } .market-find-status:not(:empty) { padding-top: 6px; } }
 
 /* Town page: "← All towns" above the title. Muted like the eyebrow it replaces, with a full-size tap target. */
 .home-heading .market-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -10px 0 0 -2px; padding: 0 2px; color: var(--muted); font-size: 14.5px; font-weight: 600; text-decoration: none; }
@@ -1874,30 +1919,34 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .rate-date-old .rate-age { margin-left: 6px; }
 
 /* Source colours. Every price says where it comes from, and each source keeps one colour wherever it appears: a stripe
-   along the top of its card or tile, its card title, and its badge. Green and red are left out, since they mean up and
-   down here. Each pair reads at 4.5:1 or better as text on its own tint, in both themes. */
+   along the top of its card or tile, its card title, and its badge. TSS, TMS and TUMCOS take their own logos' colours
+   (TSS red, TMS purple, TUMCOS orange); --src-*-mark is the logo colour itself, for stripes, and --src-* its nearest
+   shade that reads at 4.5:1 or better as text on its own tint, in both themes. MAMCOS stays blue: its logo's green and
+   maroon would read here as a price rise and fall (which keep green and red) and blend with the site's own green. */
 :root {
   --src-mamcos: #2b5aa3;   /* blue */
-  --src-tss: #94570a;      /* amber */
-  --src-tms: #7a3fa6;      /* purple */
-  --src-tumcos: #0e6f68;   /* teal */
+  --src-tss: #cd171e;      /* TSS logo red (#ec1a23), deepened for text */
+  --src-tms: #562868;      /* TMS logo purple */
+  --src-tumcos: #a05717;   /* TUMCOS logo orange (#f38423), deepened for text */
   --src-apmc: #4a5565;     /* slate: the government yard */
+  --src-tss-mark: #ec1a23;
+  --src-tumcos-mark: #f38423;
 }
 :root[data-theme="dark"] {
   --src-mamcos: #93b6f0;
-  --src-tss: #efb768;
-  --src-tms: #cba6ec;
-  --src-tumcos: #74d0c5;
+  --src-tss: #f36c72;
+  --src-tms: #c181da;
+  --src-tumcos: #f38423;
   --src-apmc: #b7c0cc;
 }
-[data-source="mamcos"] { --src: var(--src-mamcos); }
-[data-source="tss"] { --src: var(--src-tss); }
-[data-source="tms"] { --src: var(--src-tms); }
-[data-source="tumcos"] { --src: var(--src-tumcos); }
-[data-source="apmc"] { --src: var(--src-apmc); }
-.rate-card[data-source] { box-shadow: inset 0 3px 0 var(--src), var(--shadow); }
+[data-source="mamcos"] { --src: var(--src-mamcos); --src-mark: var(--src-mamcos); }
+[data-source="tss"] { --src: var(--src-tss); --src-mark: var(--src-tss-mark); }
+[data-source="tms"] { --src: var(--src-tms); --src-mark: var(--src-tms); }
+[data-source="tumcos"] { --src: var(--src-tumcos); --src-mark: var(--src-tumcos-mark); }
+[data-source="apmc"] { --src: var(--src-apmc); --src-mark: var(--src-apmc); }
+.rate-card[data-source] { box-shadow: inset 0 3px 0 var(--src-mark), var(--shadow); }
 .rate-card[data-source] .rate-card-head :is(h2, h3) { color: var(--src); }
-.glance-tile[data-source] { box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line), inset 0 3px 0 var(--src); }
+.glance-tile[data-source] { box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line), inset 0 3px 0 var(--src-mark); }
 :is(.glance-tile, .rate-card)[data-source] :is(.glance-source, .rate-source-tag), .market-row-sources span[data-source] {
   background: color-mix(in srgb, var(--src) 11%, var(--surface)); color: var(--src); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--src) 30%, transparent); }
 .glance-tile[data-source] .glance-source:hover { box-shadow: inset 0 0 0 1px var(--src); }
