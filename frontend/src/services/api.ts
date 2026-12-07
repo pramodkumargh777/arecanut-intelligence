@@ -4,6 +4,7 @@ import type { CooperativeCommodity, CooperativeData, CooperativeQuote, Cooperati
 import type { MonthlyHistory, MonthlyEvidence, Aggregates, CalculationInputs, Calculation, DecisionPrices } from "./intelligence";
 import type { ArrivalPriceComparison, ArrivalSeason, DistrictProduction, RecentArrivals, SupplyAdvisories, SupplyArrivals, SupplyProduction, SupplyWeather, RiskRule } from "./supply";
 import type { ForecastingOverview, ForecastingPerformance, ModelEvaluation, Page, StoredPrediction } from "./forecasting";
+import type { ArrivalDays } from "./apmcRates";
 import type { AssistantAnswer, AssistantQuery, AssistantStatus } from "./assistant";
 import type { ModuleDomain, ModuleData, Production, Trade, Weather, Bulletin, QualityInput, QualityInspection, ForecastData } from "./modules";
 
@@ -72,6 +73,7 @@ export const api = {
   supplyArrivals: (params: Record<string, string | undefined>) => request<SupplyArrivals>(`/supply/arrivals${queryString(params)}`),
   recentArrivals: () => request<RecentArrivals>("/supply/arrivals/recent"),
   arrivalSeason: (market?: string) => request<ArrivalSeason>(`/supply/arrivals/season${queryString({ market })}`),
+  arrivalDays: (params: { market?: string; from: string; to: string; source?: string }) => request<ArrivalDays>(`/supply/arrival-days${queryString(params)}`),
   arrivalPriceComparison: (params: Record<string, string | undefined>) => request<ArrivalPriceComparison>(`/supply/arrivals/price-comparison${queryString(params)}`),
   supplyWeather: (params: Record<string, string | undefined>) => request<SupplyWeather>(`/supply/weather${queryString(params)}`),
   supplyRiskRules: () => request<{ rules: RiskRule[]; policy: string }>("/supply/risk/rules"),

@@ -7,6 +7,7 @@ import { DEFAULT_COMMODITY } from "../../../shared/commodities";
 import { AboutData } from "../components/AboutData";
 import { TownArrivals } from "../components/MarketArrivals";
 import { OnThisDay } from "../components/OnThisDay";
+import { TownHistory } from "../components/TownHistory";
 import { PageFaq } from "../components/PageFaq";
 import { PageAbout } from "../components/PageAbout";
 import { ShareButton } from "../components/ShareButton";
@@ -16,10 +17,10 @@ import type { CooperativeQuote, CooperativeSource } from "../services/cooperativ
 import { ageText, defineCopy, type Language, useLanguage } from "../services/language";
 import { CARD_VARIETIES, COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, MARKETS_PATH, marketBySlug, marketPath, sortByCatalogue, townSearch, varietyForLabel, type MarketPlace } from "../services/markets";
 import { varietyPath } from "../services/seo-pages";
+import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE } from "../services/apmcRates";
 import { setMyTown, useMyTown } from "../services/myTown";
 import { apmcCatalogueOrder } from "../services/agmarknetVarieties";
 import { shareMessage } from "../services/share";
-import type { PriceObservation } from "../types";
 import { NotFoundPage } from "./NotFoundPage";
 
 /** APMC rows are looked for over the same window as the cooperative branch rates. */
@@ -35,6 +36,8 @@ const COPY = defineCopy({
     tumcosBasis: "ಸರಾಸರಿ ದರ · ತಳಿ ತಿಳಿಸಿಲ್ಲ",
     apmc: (name: string) => `ಎಪಿಎಂಸಿ · ${name}`,
     apmcBasis: "AGMARKNET · ಮಾದರಿ ದರ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
+    apmcBasisKrama: "AGMARKNET ಮತ್ತು KRAMA · ಮಾದರಿ ದರ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
+    kramaRow: "KRAMA ವರದಿ",
     noRates: (days: number) => `ಕಳೆದ ${days} ದಿನಗಳಲ್ಲಿ ಪ್ರಕಟಿತ ದರ ಇಲ್ಲ.`,
     unstated: "ಅಡಿಕೆ (ತಳಿ ತಿಳಿಸಿಲ್ಲ)",
     grade: "ದರ್ಜೆ",
@@ -46,7 +49,7 @@ const COPY = defineCopy({
     shareMore: (count: number) => `…ಇನ್ನೂ ${count} ದರಗಳು`,
     shareNote: "ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್ ದರ, ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆ. ನಿಮ್ಮ ಮಾಲಿನ ದರ ಬೇರೆ ಇರಬಹುದು.",
     about: "ಈ ದರಗಳ ಬಗ್ಗೆ",
-    aboutText: "ಸಹಕಾರಿ ಸಂಘದ ಶಾಖೆಯ ಸರಾಸರಿ, ಟಿಎಸ್‌ಎಸ್ ಟೆಂಡರ್ ಸರಾಸರಿ ಮತ್ತು ಎಪಿಎಂಸಿ ಮಾದರಿ ದರ ಬೇರೆ ಬೇರೆ ದರಗಳು. ಅವುಗಳನ್ನು ಪಕ್ಕಪಕ್ಕ ತೋರಿಸಲಾಗಿದೆ, ಒಟ್ಟುಗೂಡಿಸಿಲ್ಲ.",
+    aboutText: "ಸಹಕಾರಿ ಸಂಘದ ಶಾಖೆಯ ಸರಾಸರಿ, ಟಿಎಸ್‌ಎಸ್ ಟೆಂಡರ್ ಸರಾಸರಿ ಮತ್ತು ಎಪಿಎಂಸಿ ಮಾದರಿ ದರ ಬೇರೆ ಬೇರೆ ದರಗಳು. ಅವುಗಳನ್ನು ಪಕ್ಕಪಕ್ಕ ತೋರಿಸಲಾಗಿದೆ, ಒಟ್ಟುಗೂಡಿಸಿಲ್ಲ. ಎಪಿಎಂಸಿ ದರವನ್ನು AGMARKNET ಮತ್ತು ರಾಜ್ಯ ಕೃಷಿ ಮಾರಾಟ ಇಲಾಖೆಯ KRAMA ಎರಡೂ ಪ್ರಕಟಿಸುತ್ತವೆ; ಯಾವ ತಳಿಗೆ KRAMA ವರದಿ ಹೊಸದೋ ಅಲ್ಲಿ ಅದನ್ನು \"KRAMA ವರದಿ\" ಎಂದು ತೋರಿಸಲಾಗಿದೆ.",
     indexTitle: "ಊರಿನ ಅಡಿಕೆ ಧಾರಣೆ",
     indexIntro: "ನಿಮ್ಮ ಊರನ್ನು ಆರಿಸಿ. ಪ್ರತಿ ಪುಟದಲ್ಲಿ ಅಲ್ಲಿನ ಸಹಕಾರಿ ಸಂಘ ಮತ್ತು ಎಪಿಎಂಸಿ ದರಗಳು ಇವೆ.",
     mine: "ನಿಮ್ಮ ಊರು",
@@ -67,6 +70,8 @@ const COPY = defineCopy({
     tumcosBasis: "Average · variety not stated",
     apmc: (name: string) => `APMC · ${name}`,
     apmcBasis: "AGMARKNET · modal price · minimum – maximum",
+    apmcBasisKrama: "AGMARKNET and KRAMA · modal price · minimum – maximum",
+    kramaRow: "KRAMA report",
     noRates: (days: number) => `No published rate in the last ${days} days.`,
     unstated: "Arecanut (variety not stated)",
     grade: "Grade",
@@ -78,7 +83,7 @@ const COPY = defineCopy({
     shareMore: (count: number) => `…and ${count} more rate${count === 1 ? "" : "s"}`,
     shareNote: "Per quintal, as each source publishes it. The rate for your lot can differ.",
     about: "About these rates",
-    aboutText: "A cooperative branch average, a TSS tender average and an APMC modal price are different prices. They are shown side by side, never combined.",
+    aboutText: "A cooperative branch average, a TSS tender average and an APMC modal price are different prices. They are shown side by side, never combined. The APMC's rate is published by both AGMARKNET and KRAMA (Karnataka's agricultural marketing department); where KRAMA's report of a variety is the newer one, it is shown and marked \"KRAMA report\".",
     indexTitle: "Arecanut rates by town",
     indexIntro: "Choose your town. Each page has that town's cooperative and APMC rates.",
     mine: "Your town",
@@ -98,7 +103,7 @@ const ageDays = (date: string, today: string) => Math.round((calendarDateToTime(
 const placeLabel = (place: MarketPlace, language: Language) => language === "kn" ? place.kn : place.en;
 
 /** One row per variety and grade: the market's latest report of each. Rows arrive newest first. */
-function latestApmcRows(rows: PriceObservation[], market: string) {
+function latestApmcRows<T extends { variety_name: string; grade?: string | null; market_name: string }>(rows: T[], market: string) {
   const seen = new Set<string>();
   return rows.filter((row) => {
     const key = `${row.variety_name}|${row.grade ?? ""}`;
@@ -167,6 +172,15 @@ export function MarketPage() {
     enabled: Boolean(place?.apmc),
     refetchInterval: 300_000,
   });
+  // KRAMA's reports of the same APMC, which often arrive a day or three before AGMARKNET's. A failure leaves AGMARKNET's.
+  const kramaFrom = new Date(calendarDateToTime(today) - (KRAMA_FRESH_DAYS - 1) * DAY_MS).toISOString().slice(0, 10);
+  const krama = useQuery({
+    queryKey: ["market-krama", place?.apmc, kramaFrom],
+    queryFn: () => api.arrivalDays({ market: place!.apmc, from: kramaFrom, to: today, source: KRAMA_SOURCE }),
+    enabled: Boolean(place?.apmc),
+    refetchInterval: 300_000,
+    retry: false,
+  });
   if (!place) return <NotFoundPage />;
   if (place.slug !== slug) return <Navigate replace to={marketPath(place.slug)} />;
 
@@ -174,10 +188,13 @@ export function MarketPage() {
   const district = language === "kn" ? place.district.kn : place.district.en;
   const neighbours = MARKET_PLACES.filter((other) => other.district.en === place.district.en && other.slug !== place.slug);
   const shareLabels = { share: copy.share, opening: copy.shareOpening, shared: copy.shareDone, whatsapp: copy.shareWhatsapp };
-  const apmcLines: Line[] = place.apmc ? apmcCatalogueOrder(latestApmcRows(apmc.data?.data ?? [], place.apmc)).map((row) => ({
-    key: row.id, name: row.variety_name, label: row.grade ? `${copy.grade}: ${row.grade}` : undefined,
+  const apmcRates = place.apmc ? apmcCatalogueOrder(freshestApmcRates(latestApmcRows(apmc.data?.data ?? [], place.apmc), krama.data?.rows ?? [], place.apmc)) : [];
+  const withKrama = apmcRates.some((row) => row.via === "krama");
+  const apmcLines: Line[] = apmcRates.map((row) => ({
+    key: row.id, name: row.variety_name,
+    label: [row.via === "krama" ? copy.kramaRow : "", row.grade ? `${copy.grade}: ${row.grade}` : ""].filter(Boolean).join(" · ") || undefined,
     date: row.reporting_date, price: row.modal_price, minimum: row.minimum_price, maximum: row.maximum_price,
-  })) : [];
+  }));
   const allLines = [
     ...sources.flatMap((source, index) => coopLines(source, coop[index]?.data?.data ?? [], language, copy.unstated).map((line) => ({ ...line, source: COOPERATIVE_NAMES[source][language] }))),
     ...apmcLines.map((line) => ({ ...line, source: "APMC" })),
@@ -226,7 +243,7 @@ export function MarketPage() {
         </section>;
       })}
       {place.apmc && <section className="rate-card" data-source="apmc" aria-labelledby="market-apmc">
-        <header className="rate-card-head"><div><h2 id="market-apmc" className="market-card-title">{copy.apmc(name)}</h2><span className="rate-card-basis">{copy.apmcBasis}</span></div></header>
+        <header className="rate-card-head"><div><h2 id="market-apmc" className="market-card-title">{copy.apmc(name)}</h2><span className="rate-card-basis">{withKrama ? copy.apmcBasisKrama : copy.apmcBasis}</span></div></header>
         {apmc.isPending ? <SkeletonRows label={copy.loading} rows={2} /> : apmc.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void apmc.refetch()} />
           : apmcLines.length ? <RateLines lines={apmcLines} today={today} language={language} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
         <footer className="rate-card-foot"><Link to="/prices?feed=official">{copy.allRates} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
@@ -236,11 +253,14 @@ export function MarketPage() {
     {/* The same date in past years, for the APMC varieties shown above (a grower asked for it, Dec 2026). */}
     {place.apmc && apmcLines.length > 0 && (() => {
       // One entry per variety: its latest report here (the first row of each variety, newest first) is "this year".
-      const latestRows = [...new Map(apmcCatalogueOrder(latestApmcRows(apmc.data?.data ?? [], place.apmc)).map((row) => [row.variety_name, row])).values()];
+      const latestRows = [...new Map(apmcRates.map((row) => [row.variety_name, row])).values()];
       return <OnThisDay place={place} today={today} language={language}
         varieties={latestRows.map((row) => ({ name: row.variety_name, grade: row.grade }))}
         latest={Object.fromEntries(latestRows.map((row) => [row.variety_name, { date: row.reporting_date, price: row.modal_price }]))} />;
     })()}
+
+    {/* The town APMC's prices since 2014, month by month and year by year (from the archive each build reads). */}
+    {place.apmc && <TownHistory place={place} language={language} today={today} />}
 
     {/* Nearby towns: the heading carries "All towns" at its right, so the chips stay one row (scrolling sideways on phones). */}
     <nav className="home-price-section market-nearby" aria-labelledby="market-nearby">

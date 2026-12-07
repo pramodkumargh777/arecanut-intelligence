@@ -156,7 +156,8 @@ partial set of days.
 5–60 ms and a 3-year weekly view in about 0.2 s. The current-snapshot lookup is two index probes per row; a CHECK keeps
 every document to one date or one calendar month, so that lookup stays correct.
 
-**`GET /api/v1/supply/arrival-days?from&to&district&market&source`** (public, at most 31 days per request) returns:
+**`GET /api/v1/supply/arrival-days?from&to&district&market&source`** (public, at most 31 days per request; town pages read
+the last 14 days of their APMC's KRAMA rows) returns:
 
 - the rows as published: original and mapped market names, quantity and unit, tonnes, and prices;
 - the source and the request URL of the source document;

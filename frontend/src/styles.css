@@ -2130,6 +2130,21 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .otd-tabs:not(.has-pill) button[aria-pressed="true"] { background: var(--surface); }
 .otd :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
 
+/* Town page, the APMC over the years: the monthly chart, then each year's median as a compact grid (three a row on a phone). */
+.town-history-chart { margin-top: 12px; }
+.town-history-years-title { margin: 12px 0 8px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.town-history-years { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.town-history-years li { display: grid; gap: 1px; padding: 6px 10px; border-radius: 10px; background: var(--brand-tint); }
+.town-history-years span { color: var(--muted); font-size: 12px; }
+.town-history-years strong { font-size: 14.5px; font-weight: 650; }
+/* On a phone the years run as one row that scrolls sideways, edge to edge, instead of five rows of tiles. */
+@container rate-cards (max-width: 759px) {
+  .town-history-years { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max-content; margin: 0 -16px; padding: 0 16px 2px;
+    overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .town-history-years::-webkit-scrollbar { display: none; }
+  .town-history-years li { scroll-snap-align: start; scroll-margin-left: 16px; }
+}
+
 /* The readout: the selected year and this year side by side, one difference chip under them. */
 .otd-readout { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-top: 16px; padding: 14px 16px; border-radius: 14px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--brand-tint) 70%, transparent), color-mix(in srgb, var(--brand-tint) 25%, transparent));
