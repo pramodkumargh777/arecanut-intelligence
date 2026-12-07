@@ -99,6 +99,8 @@ observed values only. `/forecasts` and `/forecasts/evaluation` chart actual back
 `/market` lists towns, and `/market/:slug` (for example `/market/sirsi`) shows that town's cooperative branch and APMC
 rates side by side, each with its own date; the list of towns and the exact source names are in
 `frontend/src/services/markets.ts`, and the build writes each town's latest rates into its HTML for search engines.
+A town's other spellings are one town: `/market/shimoga` and `/market/tumkur` redirect to `/market/shivamogga` and
+`/market/tumakuru`, and search finds either name. The spellings are listed once, in `frontend/src/services/places.ts`.
 Town pages are search landing pages and are not linked from the app's menus. They read
 `GET /cooperative/branch-latest?source=&branch=`, which returns a branch's latest verified rate per variety from the
 last 45 days. `/workspace` stores organization or role dashboard profiles (filters and sections) in browser localStorage only.

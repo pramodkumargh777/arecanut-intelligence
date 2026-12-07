@@ -11,6 +11,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./env";
 import { bearerMatches } from "./auth";
+import { sha256Hex } from "./cooperative-fetch";
 import { daysBetween, isCalendarDate, istDate, toTonnes } from "./supply";
 
 export const AGMARKNET_V2_ARRIVALS_SOURCE = "agmarknet_v2_arrivals";
@@ -48,9 +49,6 @@ export function expectedPeriod(endpoint: typeof ENDPOINTS[number], year: number,
   return { period_type: "agm_week" as const, period_week: week, start, end, column_key: `arrivals_${from}_${to}_${abbreviation}_${year}`,
     label_prefix: `Arrivals ${from}-${to} ${abbreviation[0].toUpperCase()}${abbreviation.slice(1)} ${year} (`, title_suffix: `Week ${week} of ${fullName}, ${year}` };
 }
-
-const sha256Hex = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
-  .map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 const day = z.string().refine(isCalendarDate, "Must be a YYYY-MM-DD calendar date.");
 const recordSchema = z.object({

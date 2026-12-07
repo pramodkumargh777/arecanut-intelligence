@@ -199,7 +199,7 @@ def even_pace(path: Path, spoken: list[str], wt: list[tuple[float, float]]) -> N
     for i, w in enumerate(spoken):
         if re.search(r"[,.!?;:]$", w) or i == len(spoken) - 1:
             phrases.append((start, i)); start = i + 1
-    cuts, chain = [], []
+    cuts = []
     at = 0.0
     for i0, i1 in phrases:
         a, b = wt[i0][0], wt[i1][1]

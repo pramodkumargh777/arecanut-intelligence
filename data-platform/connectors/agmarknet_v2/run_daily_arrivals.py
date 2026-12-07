@@ -35,7 +35,6 @@ SOURCE_KEY = "agmarknet_v2_daily"
 ENDPOINT = "https://api.agmarknet.gov.in/v1/prices-and-arrivals/date-wise/specific-commodity"
 PAYLOAD_FORMAT = "agmarknet_datewise_json/1"
 PARSER_VERSION = "agmarknet-v2-daily/1"
-DOCUMENTS_PER_IMPORT = 1  # a month is up to ~250 KB of source JSON
 
 
 def month_bounds(month: str) -> tuple[str, str]:

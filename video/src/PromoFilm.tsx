@@ -5,7 +5,7 @@ import { slide } from "@remotion/transitions/slide";
 import { wipe } from "@remotion/transitions/wipe";
 import { PalmMark } from "./BrandIntro";
 import {
-  Captions, clamp, DISPLAY, ease, Grain, Icon, Kinetic, LightLeak, Parallax, Photo, phrases, rise, SceneStart, shadow, Shots, T, useFloat, usePop,
+  Captions, clamp, DISPLAY, ease, Grain, Icon, Kinetic, LightLeak, Parallax, Photo, phrases, rise, SceneStart, shadow, T, useFloat, usePop,
 } from "./HarvestReel";
 import type { RatesData } from "./data/rates";
 import type { FilmKey } from "./data/shorts/promoFilm";
@@ -108,21 +108,6 @@ const Ring: React.FC<{ at: number; x: number; y: number; w: number; h: number }>
   const f = useCurrentFrame();
   const p = interpolate(f, [at, at + 12], [0, 1], { ...clamp, easing: ease });
   return <div style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, borderRadius: 18, border: `5px solid ${T.sap}`, boxShadow: `0 0 ${34 * p}px rgba(182,210,121,.8), inset 0 0 ${20 * p}px rgba(182,210,121,.25)`, opacity: p, transform: `scale(${1.25 - 0.25 * p})` }} />;
-};
-
-/** A phone showing a live page of the site, scrolling slowly. */
-const Phone: React.FC<{ src: string; at: number; scrollTo?: number; dur: number; out?: number; tilt?: number }> = ({ src, at, scrollTo = 0, dur, out = 0, tilt = 8 }) => {
-  const f = useCurrentFrame();
-  const p = spring({ frame: f - at, fps: 30, config: { damping: 17, mass: 0.9 } });
-  const scroll = interpolate(f, [at + 14, dur], [0, scrollTo], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const t = interpolate(f, [at, dur], [tilt, tilt * 0.2], clamp);
-  return (
-    <div style={{ position: "absolute", left: "50%", top: 300, width: 600, height: 1060, marginLeft: -300, borderRadius: 72, padding: 18, background: "linear-gradient(160deg,#2b3a34,#0e1814)", boxShadow: "0 60px 120px rgba(0,0,0,.6), inset 0 0 0 3px rgba(255,255,255,.08)", opacity: Math.min(1, p * 1.4) * (1 - out), transform: `perspective(1600px) rotateY(${t}deg) translateY(${(1 - p) * 160}px) scale(${1 + 0.35 * out})` }}>
-      <div style={{ width: "100%", height: "100%", borderRadius: 56, overflow: "hidden", position: "relative", background: T.bg }}>
-        <Img src={src} style={{ position: "absolute", left: 0, top: 0, width: "100%", transform: `translateY(${-scroll}px)` }} />
-      </div>
-    </div>
-  );
 };
 
 /** A small pill naming a source (co-operative or market data). */

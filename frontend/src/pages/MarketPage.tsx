@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ExternalLink, MapPin } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { calendarDateToTime, calendarTodayIST, DAY_MS, formatCalendarDate, formatPeriodKannada } from "../../../shared/dates";
 import { DEFAULT_COMMODITY } from "../../../shared/commodities";
 import { AboutData } from "../components/AboutData";
@@ -162,6 +162,7 @@ export function MarketPage() {
     refetchInterval: 300_000,
   });
   if (!place) return <NotFoundPage />;
+  if (place.slug !== slug) return <Navigate replace to={marketPath(place.slug)} />;
 
   const name = placeLabel(place, language);
   const district = language === "kn" ? place.district.kn : place.district.en;

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { MONTH_NAMES_KN } from "../../../shared/dates";
+import { MONTH_NAMES_EN_SHORT, MONTH_NAMES_KN } from "../../../shared/dates";
 import { DEFAULT_COMMODITY } from "../../../shared/commodities";
 import { api } from "../services/api";
 import { agmarknetVarietyName } from "../services/agmarknetVarieties";
@@ -11,8 +11,6 @@ import { ErrorState } from "./State";
 
 /** useLayoutEffect in the browser (measure before paint), useEffect on the server, where layout effects never run. */
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const COPY = defineCopy({
   en: {
@@ -60,7 +58,7 @@ const COPY = defineCopy({
 /** "4 ಡಿಸೆಂಬರ್" / "4 Dec". */
 const dayMonth = (date: string, language: Language) => {
   const [, month, day] = date.split("-").map(Number);
-  return `${day} ${(language === "kn" ? MONTH_NAMES_KN : MONTHS_EN)[month - 1]}`;
+  return `${day} ${(language === "kn" ? MONTH_NAMES_KN : MONTH_NAMES_EN_SHORT)[month - 1]}`;
 };
 const rupees = (value: number) => `₹${Math.round(value).toLocaleString("en-IN")}`;
 const signed = (percent: number) => `${percent > 0 ? "+" : percent < 0 ? "−" : ""}${Math.abs(percent).toFixed(1)}%`;
@@ -261,7 +259,9 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
   const callouts = [high && high.index !== selected && drawn[high.index] !== null ? { key: "high", index: high.index, text: copy.peak(high.slot.year, rupees(high.slot.price!)), y: drawn[high.index]! - 14 } : null,
     low && low.index !== high?.index && low.index !== selected && drawn[low.index] !== null ? { key: "low", index: low.index, text: copy.trough(low.slot.year, rupees(low.slot.price!)), y: drawn[low.index]! + 22 } : null]
     .filter((item): item is { key: string; index: number; text: string; y: number } => !!item);
-  const empty = ready && known.length === 0;
+  // No past year has a report (an APMC with a short AGMARKNET history, or a local database without the backfill): say so
+  // in one line instead of drawing an empty chart with five "no report" rows.
+  const empty = ready && !known.some(({ slot }) => !slot.now);
   const yearLabel = (slot: Slot) => slot.now ? `${copy.thisYear} · ${slot.year}` : String(slot.year);
 
   const readout = <div className={`otd-readout${ready ? "" : " is-loading"}`} aria-live="polite">

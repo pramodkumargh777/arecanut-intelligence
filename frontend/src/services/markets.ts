@@ -1,4 +1,5 @@
 import type { CooperativeQuote, CooperativeSource } from "./cooperative";
+import { placeSpellings } from "./places";
 import { VARIETIES, type GrowerVariety } from "./varieties";
 
 /**
@@ -22,6 +23,7 @@ const DAVANAGERE = { en: "Davanagere", kn: "ದಾವಣಗೆರೆ" };
 const CHIKKAMAGALURU = { en: "Chikkamagaluru", kn: "ಚಿಕ್ಕಮಗಳೂರು" };
 const UTTARA_KANNADA = { en: "Uttara Kannada", kn: "ಉತ್ತರ ಕನ್ನಡ" };
 const DAKSHINA_KANNADA = { en: "Dakshina Kannada", kn: "ದಕ್ಷಿಣ ಕನ್ನಡ" };
+const TUMAKURU = { en: "Tumakuru", kn: "ತುಮಕೂರು" };
 
 export const MARKET_PLACES: MarketPlace[] = [
   { slug: "shivamogga", en: "Shivamogga", kn: "ಶಿವಮೊಗ್ಗ", alias: "Shimoga", district: SHIVAMOGGA, branches: { mamcos: "SHIVAMOGGA" }, apmc: "Shimoga APMC" },
@@ -46,6 +48,7 @@ export const MARKET_PLACES: MarketPlace[] = [
   { slug: "tarikere", en: "Tarikere", kn: "ತರೀಕೆರೆ", district: CHIKKAMAGALURU, branches: { mamcos: "Tarikere" }, apmc: "Tarikere APMC" },
   { slug: "kumta", en: "Kumta", kn: "ಕುಮಟಾ", district: UTTARA_KANNADA, branches: {}, apmc: "Kumta APMC" },
   { slug: "honnavar", en: "Honnavar", kn: "ಹೊನ್ನಾವರ", district: UTTARA_KANNADA, branches: {}, apmc: "Honnavar APMC" },
+  { slug: "tumakuru", en: "Tumakuru", kn: "ತುಮಕೂರು", alias: "Tumkur", district: TUMAKURU, branches: {}, apmc: "Tumakuru APMC" },
 ];
 
 /** Varieties a source's card lists before "Show all": the three most growers sell come first in catalogue order. */
@@ -54,7 +57,22 @@ export const CARD_VARIETIES = 3;
 export const MARKETS_PATH = "/market";
 export const marketPath = (slug: string) => `${MARKETS_PATH}/${slug}`;
 export const marketFromPath = (path: string) => path.startsWith(`${MARKETS_PATH}/`) ? MARKET_PLACES.find((place) => marketPath(place.slug) === path) : undefined;
-export const marketBySlug = (slug: string | undefined) => MARKET_PLACES.find((place) => place.slug === slug);
+
+const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** A town's other spellings as addresses: shimoga and shivamoga for Shivamogga, tumkur and tumakur for Tumakuru. */
+export const marketSlugAliases = (place: MarketPlace) =>
+  [...new Set([...(place.alias ? [place.alias] : []), ...placeSpellings(place.en)].map(slugOf))].filter((slug) => slug !== place.slug);
+
+/** The town an address names, under any of its spellings: "tumkur" and "tumakur" are Tumakuru. */
+export function marketBySlug(slug: string | undefined) {
+  const key = slug?.toLowerCase();
+  if (!key) return undefined;
+  return MARKET_PLACES.find((place) => place.slug === key) ?? MARKET_PLACES.find((place) => marketSlugAliases(place).includes(key));
+}
+
+/** Cloudflare Pages redirect rules: each other spelling's address (/market/tumkur) goes to the town's one page. */
+export const marketRedirects = () =>
+  MARKET_PLACES.flatMap((place) => marketSlugAliases(place).map((alias) => `${marketPath(alias)} ${marketPath(place.slug)} 301`));
 
 /** Cooperatives in the order the page shows them. */
 export const COOPERATIVE_ORDER: CooperativeSource[] = ["mamcos", "tss", "tms", "tumcos"];

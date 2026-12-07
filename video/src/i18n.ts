@@ -1,6 +1,5 @@
 /** Screen text for the daily video in Kannada and English. Same layout, same hierarchy; only the words change. */
 export type Lang = "kn" | "en";
-export const LANGS: Lang[] = ["kn", "en"];
 
 let current: Lang = "kn";
 /** Set once per render by the composition from its `lang` prop. */
