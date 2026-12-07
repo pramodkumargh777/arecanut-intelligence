@@ -261,7 +261,9 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
   const callouts = [high && high.index !== selected && drawn[high.index] !== null ? { key: "high", index: high.index, text: copy.peak(high.slot.year, rupees(high.slot.price!)), y: drawn[high.index]! - 14 } : null,
     low && low.index !== high?.index && low.index !== selected && drawn[low.index] !== null ? { key: "low", index: low.index, text: copy.trough(low.slot.year, rupees(low.slot.price!)), y: drawn[low.index]! + 22 } : null]
     .filter((item): item is { key: string; index: number; text: string; y: number } => !!item);
-  const empty = ready && known.length === 0;
+  // No past year has a report (an APMC with a short AGMARKNET history, or a local database without the backfill): say so
+  // in one line instead of drawing an empty chart with five "no report" rows.
+  const empty = ready && !known.some(({ slot }) => !slot.now);
   const yearLabel = (slot: Slot) => slot.now ? `${copy.thisYear} · ${slot.year}` : String(slot.year);
 
   const readout = <div className={`otd-readout${ready ? "" : " is-loading"}`} aria-live="polite">

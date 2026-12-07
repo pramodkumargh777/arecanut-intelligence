@@ -1033,6 +1033,18 @@ describe("town pages", () => {
     state.markets = { data: undefined };
   });
 
+  it("says there is no past-year rate, instead of drawing an empty chart, when no past year has a report", () => {
+    state.branch = [ready({ data: [] }), ready({ data: [] })];
+    state.official = ready({ data: [{ ...quote, id: "apmc-0", market_name: "Sirsi APMC", variety_name: "Rashi", grade: "Local" }] });
+    state.markets = ready([{ id: "m-sirsi", name: "Sirsi APMC", district: "Uttara Kannada", state: "Karnataka" }]);
+    state.onThisDay = [0, 1, 2, 3, 4].map(() => ready({ data: [] }));
+    const html = renderTown("sirsi");
+    expect(html).toContain("No past-year rates for this variety at this APMC.");
+    expect(html).not.toContain('class="otd-svg"');
+    state.onThisDay = undefined;
+    state.markets = { data: undefined };
+  });
+
   it("leaves the past-years card out when the town's APMC is not in the market list", () => {
     state.branch = [ready({ data: [] }), ready({ data: [] })];
     state.official = ready({ data: [{ ...quote, id: "apmc-0", market_name: "Sirsi APMC", variety_name: "Rashi", grade: "Local" }] });
