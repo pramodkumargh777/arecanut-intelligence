@@ -1,7 +1,8 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, varietyNames, varietySeo, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
 import { agmarknetVarietyName } from "./src/services/agmarknetVarieties";
 import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, marketPath, marketRedirects, sortByCatalogue, varietyForLabel, type MarketPlace } from "./src/services/markets";
@@ -11,6 +12,8 @@ import type { CooperativeQuote } from "./src/services/cooperative";
 import { FAQ_FILE, faqJsonLd, UPDATE_QUESTION, type FaqFile, type FaqItem } from "./src/services/faq";
 import { ABOUT_FILE, type AboutEntry, type AboutFile } from "./src/services/about";
 import { GRADE_NOTES, GUIDE_PATH, RASHI_CHALI_GUIDE, VARIETY_HUB_PATH, VARIETY_HUB_TEXT } from "./src/services/guides";
+import { addPrice, buildTownHistory, TOWN_HISTORY_DIR, townHistoryFile, type DailyPrices, type TownHistory } from "./src/services/townHistory";
+import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE, type ApmcRate, type ArrivalDays, type ArrivalDayRow } from "./src/services/apmcRates";
 
 import { MONTH_NAMES_KN } from "../shared/dates";
 
@@ -144,13 +147,26 @@ async function placeRates(apiUrl: string, place: MarketPlace) {
   if (place.apmc && apmcId) {
     const response = await fetch(`${apiUrl}/prices?${new URLSearchParams({ market_id: apmcId, from: oldest, limit: "200", include_count: "false" })}`, { signal: AbortSignal.timeout(20_000) });
     if (!response.ok) throw new Error(`APMC ${place.apmc}: HTTP ${response.status}`);
-    const body = await response.json() as { data: { market_name: string; variety_name: string; grade?: string | null; reporting_date: string; modal_price: number; minimum_price: number; maximum_price: number }[] };
+    const body = await response.json() as { data: { id: string; market_name: string; variety_name: string; grade?: string | null; reporting_date: string; modal_price: number; minimum_price: number; maximum_price: number }[] };
     const seen = new Set<string>();
+    const latest: ApmcRate[] = [];
     for (const row of body.data) {
       const key = `${row.variety_name}|${row.grade ?? ""}`;
       if (row.market_name !== place.apmc || seen.has(key)) continue;
       seen.add(key);
-      rows.push({ source: "ಎಪಿಎಂಸಿ · APMC", name: row.grade ? `${row.variety_name} (${row.grade})` : row.variety_name, short: apmcSnippetName(row.variety_name), date: row.reporting_date, price: row.modal_price, minimum: row.minimum_price, maximum: row.maximum_price });
+      latest.push({ ...row, grade: row.grade ?? null });
+    }
+    // KRAMA's newer report of a variety stands in for AGMARKNET's, as on the live page; without it the page keeps AGMARKNET's.
+    let krama: ArrivalDayRow[] = [];
+    try {
+      const kramaFrom = new Date(Date.now() - (KRAMA_FRESH_DAYS - 1) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const params = new URLSearchParams({ market: place.apmc, from: kramaFrom, to: new Date().toISOString().slice(0, 10), source: KRAMA_SOURCE });
+      const reply = await fetch(`${apiUrl}/supply/arrival-days?${params}`, { signal: AbortSignal.timeout(20_000) });
+      if (reply.ok) krama = ((await reply.json()) as ArrivalDays).rows ?? [];
+    } catch { /* AGMARKNET's rates stand */ }
+    for (const row of freshestApmcRates(latest, krama, place.apmc)) {
+      rows.push({ source: row.via ? "ಎಪಿಎಂಸಿ · APMC (KRAMA)" : "ಎಪಿಎಂಸಿ · APMC", name: row.grade ? `${row.variety_name} (${row.grade})` : row.variety_name, short: apmcSnippetName(row.variety_name),
+        date: row.reporting_date, price: row.modal_price, minimum: row.minimum_price, maximum: row.maximum_price });
     }
   }
   return rows;
@@ -172,27 +188,41 @@ function marketId(apiUrl: string, name: string) {
   return marketIds.then((ids) => ids.get(name) ?? null);
 }
 
-/** Months of APMC history written into a town's page for search engines. */
+/** Months of a town's APMC history written into its page as a month-by-month table; the years are summarised below it. */
 const STATIC_HISTORY_MONTHS = 12;
-/** Varieties shown in that history: the ones with the most reports at the town's APMC. */
-const STATIC_HISTORY_VARIETIES = 3;
 type PlaceHistory = { varieties: string[]; months: { month: string; prices: (number | null)[] }[] };
 
-const middle = (values: number[]) => {
-  const sorted = [...values].sort((a, b) => a - b), half = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[half] : Math.round((sorted[half - 1] + sorted[half]) / 2);
-};
-
 /**
- * A town's APMC prices over the last year, month by month: the median of each day's modal price for its most reported
- * varieties. Read from the published AGMARKNET history (the daily backfill), so it only ever shows verified prices.
+ * The committed AGMARKNET daily archive (data-platform/forecasting/daily_archive: a file a month from 2014, topped up
+ * each month by the long-history workflow): every town APMC's raw daily modal prices, and the archive's last month.
+ * Null when the archive is not in the checkout; the town pages then read the last year from the API instead.
  */
-async function placeHistory(apiUrl: string, place: MarketPlace): Promise<PlaceHistory | null> {
-  if (!place.apmc) return null;
-  const from = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - (STATIC_HISTORY_MONTHS - 1), 1)).toISOString().slice(0, 10);
-  const id = await marketId(apiUrl, place.apmc);
-  if (!id) return null;
-  const byVariety = new Map<string, Map<string, number[]>>();
+function readArchive(dir: string, markets: Set<string>): { prices: Map<string, DailyPrices>; last: string } | null {
+  let files: string[];
+  try { files = readdirSync(dir).filter((name) => /^\d{4}-\d{2}\.csv\.gz$/.test(name)).sort(); } catch { return null; }
+  if (!files.length) return null;
+  const prices = new Map<string, DailyPrices>();
+  for (const file of files) {
+    const [header, ...lines] = gunzipSync(readFileSync(resolve(dir, file))).toString("utf8").split("\n");
+    const columns = header.split(",");
+    const [date, market, variety, modal, status] = ["reporting_date", "market", "variety", "modal_price", "status"].map((name) => columns.indexOf(name));
+    for (const line of lines) {
+      // The archive quotes nothing; a line that does not split into its columns is left out rather than misread.
+      const cells = line.split(",");
+      if (cells.length !== columns.length || cells[status] !== "validated" || !markets.has(cells[market])) continue;
+      const own = prices.get(cells[market]) ?? new Map<string, Map<string, number[]>>();
+      prices.set(cells[market], own);
+      addPrice(own, cells[variety], cells[date].slice(0, 7), Number(cells[modal]));
+    }
+  }
+  return { prices, last: files.at(-1)!.slice(0, 7) };
+}
+
+/** A town APMC's raw daily modal prices from `from` on, read from the API (published, verified prices only). */
+async function recentApmcPrices(apiUrl: string, place: MarketPlace, from: string): Promise<DailyPrices> {
+  const prices: DailyPrices = new Map();
+  const id = place.apmc ? await marketId(apiUrl, place.apmc) : null;
+  if (!place.apmc || !id) return prices;
   let cursor: string | null = null;
   for (let page = 0; page < 5; page += 1) {
     const params = new URLSearchParams({ market_id: id, from, limit: "1000", include_count: "false" });
@@ -200,24 +230,29 @@ async function placeHistory(apiUrl: string, place: MarketPlace): Promise<PlaceHi
     const response = await fetch(`${apiUrl}/prices?${params}`, { signal: AbortSignal.timeout(20_000) });
     if (!response.ok) throw new Error(`APMC history ${place.apmc}: HTTP ${response.status}`);
     const body = await response.json() as { data: { market_name: string; variety_name: string; reporting_date: string; modal_price: number | null }[]; next_cursor?: string | null; has_more?: boolean };
-    for (const row of body.data) {
-      if (row.market_name !== place.apmc || row.modal_price === null || row.modal_price <= 0) continue;
-      const months = byVariety.get(row.variety_name) ?? new Map<string, number[]>();
-      const month = row.reporting_date.slice(0, 7);
-      months.set(month, [...(months.get(month) ?? []), row.modal_price]);
-      byVariety.set(row.variety_name, months);
-    }
+    for (const row of body.data) if (row.market_name === place.apmc && row.modal_price !== null) addPrice(prices, row.variety_name, row.reporting_date.slice(0, 7), row.modal_price);
     if (!body.has_more || !body.next_cursor) break;
     cursor = body.next_cursor;
   }
-  const count = (months: Map<string, number[]>) => [...months.values()].reduce((sum, values) => sum + values.length, 0);
-  const varieties = [...byVariety].sort((a, b) => count(b[1]) - count(a[1])).slice(0, STATIC_HISTORY_VARIETIES).map(([name]) => name);
-  const months = [...new Set(varieties.flatMap((name) => [...byVariety.get(name)!.keys()]))].sort().reverse();
-  if (!varieties.length || months.length < 2) return null;
-  return { varieties, months: months.map((month) => ({ month, prices: varieties.map((name) => {
-    const values = byVariety.get(name)!.get(month);
-    return values?.length ? middle(values) : null;
-  }) })) };
+  return prices;
+}
+
+/** The archive's months before `from`, then the API's from `from` on (the archive's last month may be part of a month). */
+function joinPrices(archived: DailyPrices | undefined, recent: DailyPrices, from: string): DailyPrices {
+  const joined: DailyPrices = new Map();
+  for (const [variety, months] of archived ?? []) for (const [month, values] of months) if (month < from.slice(0, 7)) values.forEach((value) => addPrice(joined, variety, month, value));
+  for (const [variety, months] of recent) for (const [month, values] of months) values.forEach((value) => addPrice(joined, variety, month, value));
+  return joined;
+}
+
+/** The last twelve months of a town's history as the month-by-month table its page carries. */
+function lastYearTable(history: TownHistory): PlaceHistory | null {
+  const now = new Date();
+  const cutoff = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (STATIC_HISTORY_MONTHS - 1), 1)).toISOString().slice(0, 7);
+  const months = [...new Set(history.varieties.flatMap((variety) => variety.months.map(([month]) => month)))].filter((month) => month >= cutoff).sort().reverse();
+  if (months.length < 2) return null;
+  return { varieties: history.varieties.map((variety) => variety.name), months: months.map((month) => ({ month,
+    prices: history.varieties.map((variety) => variety.months.find(([key]) => key === month)?.[1] ?? null) })) };
 }
 
 const monthLabel = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -230,8 +265,25 @@ function historyHtml(place: MarketPlace, history: PlaceHistory) {
     + `<table><thead><tr><th>ತಿಂಗಳು · Month</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
+/** Every year of a town's APMC history: the year's median modal price per variety, newest year first. */
+function yearsHtml(place: MarketPlace, history: TownHistory) {
+  const years = [...new Set(history.varieties.flatMap((variety) => variety.years.map(([year]) => year)))].sort((a, b) => b - a);
+  if (years.length < 2) return "";
+  const span = `${years.at(-1)}–${years[0]}`;
+  const head = history.varieties.map((variety) => `<th>${escapeHtml(variety.name)}</th>`).join("");
+  const body = years.map((year) => `<tr><td>${year}</td>${history.varieties.map((variety) => {
+    const price = variety.years.find(([key]) => key === year)?.[1];
+    return `<td>${price === undefined ? "—" : rupees(price)}</td>`;
+  }).join("")}</tr>`).join("");
+  return `<h2>${escapeHtml(place.kn)} ಎಪಿಎಂಸಿ: ವರ್ಷವಾರು ಧಾರಣೆ, ${span} · ${escapeHtml(place.en)} APMC: year by year, ${span}</h2>`
+    + `<p>ಪ್ರತಿ ವರ್ಷದ ದೈನಂದಿನ ಮಾದರಿ ದರಗಳ ಮಧ್ಯಮ ಮೌಲ್ಯ, ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ (AGMARKNET); ಈ ವರ್ಷದ್ದು ಇಲ್ಲಿಯವರೆಗಿನದು. `
+    + `Median of each year's daily modal prices, per quintal (AGMARKNET); this year's is so far.</p>`
+    + `<table><thead><tr><th>ವರ್ಷ · Year</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
 /** A town's rates as plain HTML, the same rows the town page shows once it loads. */
-function placeHtml(place: MarketPlace, rows: PlaceRate[], history: PlaceHistory | null = null, about: AboutEntry | null = null) {
+function placeHtml(place: MarketPlace, rows: PlaceRate[], history: TownHistory | null = null, about: AboutEntry | null = null) {
+  const lastYear = history ? lastYearTable(history) : null;
   const body = rows.map((row) => `<tr><td>${escapeHtml(row.source)}</td><td>${escapeHtml(row.name)}</td><td><time datetime="${row.date}">${day(row.date)}</time></td><td>${rupees(row.price)}</td><td>${row.minimum !== null && row.maximum !== null ? `${rupees(row.minimum)} – ${rupees(row.maximum)}` : ""}</td></tr>`).join("");
   return `<main class="static-page">`
     // The older spelling too ("Shimoga"), which AGMARKNET and many searches still use.
@@ -239,7 +291,7 @@ function placeHtml(place: MarketPlace, rows: PlaceRate[], history: PlaceHistory 
     + `<p>${escapeHtml(place.district.kn)} ಜಿಲ್ಲೆ · ${escapeHtml(place.district.en)} district. ಇತ್ತೀಚಿನ ವರದಿಯಾದ ದರಗಳು, ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ. Latest reported rates, per quintal.</p>`
     + `<table><thead><tr><th>ಮೂಲ · Source</th><th>ತಳಿ · Variety</th><th>ದಿನಾಂಕ · Date</th><th>ದರ · Rate</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${body}</tbody></table>`
     + `<p>ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆ; ಮೂಲಗಳನ್ನು ಒಟ್ಟುಗೂಡಿಸಿಲ್ಲ. Rates as each source publishes them; sources are never combined.</p>`
-    + (about ? aboutHtml(about) : "") + (history ? historyHtml(place, history) : "") + `</main>`;
+    + (about ? aboutHtml(about) : "") + (lastYear ? historyHtml(place, lastYear) : "") + (history ? yearsHtml(place, history) : "") + `</main>`;
 }
 
 /* ---------- "today's rates" questions, sitemap dates and breadcrumbs ---------- */
@@ -374,7 +426,11 @@ function townAbout(place: MarketPlace, rows: PlaceRate[], recent: Recent | null)
   if (place.branches.tss) kinds.push({ kn: `ಟಿಎಸ್‌ಎಸ್ ${branch(place.branches.tss).kn} ಟೆಂಡರ್ ಸರಾಸರಿ ದರ`, en: `the TSS ${branch(place.branches.tss).en} tender average` });
   if (place.branches.tms) kinds.push({ kn: "ಟಿಎಂಎಸ್ ಟೆಂಡರ್ ಸರಾಸರಿ ದರ", en: "the TMS tender average" });
   if (place.branches.tumcos) kinds.push({ kn: "ಟಮ್ಕೋಸ್ ಸರಾಸರಿ ದರ (ತಳಿ ತಿಳಿಸುವುದಿಲ್ಲ)", en: "the TUMCOS average (variety not stated)" });
-  if (place.apmc) kinds.push({ kn: `${place.kn} ಎಪಿಎಂಸಿಯ ಮಾದರಿ ದರ (AGMARKNET)`, en: `the ${place.apmc} modal price (AGMARKNET)` });
+  if (place.apmc) {
+    const viaKrama = rows.some((row) => row.source.includes("KRAMA"));
+    kinds.push({ kn: `${place.kn} ಎಪಿಎಂಸಿಯ ಮಾದರಿ ದರ (AGMARKNET${viaKrama ? " ಮತ್ತು KRAMA" : ""})`,
+      en: `the ${place.apmc} modal price (AGMARKNET${viaKrama ? ", and KRAMA where its report is newer" : ""})` });
+  }
   const names = place.alias ? { kn: `; ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ${place.en} ಅಥವಾ ${place.alias}`, en: `, also spelt ${place.alias}` } : { kn: "", en: "" };
   const paragraphs: { kn: string; en: string }[] = [{
     kn: `${place.kn} (${place.district.kn} ಜಿಲ್ಲೆ${names.kn}) ಅಡಿಕೆ ಧಾರಣೆಗೆ ಈ ಪುಟದ ಮೂಲಗಳು: ${knList(kinds.map((kind) => kind.kn))}.${kinds.length > 1 ? " ಇವು ಬೇರೆ ಬೇರೆ ಬಗೆಯ ದರಗಳು, ಆದ್ದರಿಂದ ಪಕ್ಕಪಕ್ಕ ತೋರಿಸಲಾಗಿದೆ, ಒಟ್ಟುಗೂಡಿಸಿಲ್ಲ." : ""}`,
@@ -514,6 +570,7 @@ function securityTxt(siteUrl: string) {
 /** Writes robots.txt, sitemap.xml and security.txt, and puts the site address into index.html's link-preview tags. */
 function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
   let outDir = "";
+  let root = "";
   const robots = `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${SITEMAP_PATHS.map((path) => `  <url><loc>${siteUrl}${path}</loc></url>`).join("\n")}\n</urlset>\n`;
   const files: Record<string, { body: string; type: string }> = {
@@ -523,7 +580,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
   };
   return {
     name: "areca-pulse-seo",
-    configResolved(config) { outDir = resolve(config.root, config.build.outDir); },
+    configResolved(config) { outDir = resolve(config.root, config.build.outDir); root = config.root; },
     transformIndexHtml: (html) => pageHtml(html.replaceAll("%SITE_URL%", siteUrl), siteUrl, SEO_PAGES[0]),
     // One file per public page (prices.html is served at /prices), so each address has its own title and description.
     async closeBundle() {
@@ -584,16 +641,25 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         catch (error) { console.warn(`Arrivals were not written into the town pages: ${error instanceof Error ? error.message : error}`); }
       }
       const townDates: string[] = [];
+      // Twelve years of each town APMC's prices from the committed archive; the months after it come from the API.
+      const archive = readArchive(resolve(root, "../data-platform/forecasting/daily_archive"), new Set(MARKET_PLACES.flatMap((place) => place.apmc ? [place.apmc] : [])));
+      if (!archive) console.warn("The AGMARKNET daily archive was not found; town pages carry the API's last year only.");
+      const lastYearFrom = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - (STATIC_HISTORY_MONTHS - 1), 1)).toISOString().slice(0, 10);
+      const historyFrom = archive ? `${archive.last}-01` : lastYearFrom;
+      mkdirSync(resolve(outDir, TOWN_HISTORY_DIR.slice(1)), { recursive: true });
       for (const [index, place] of MARKET_PLACES.entries()) {
         let content = "";
         let rows: PlaceRate[] = [];
         const path = MARKET_PAGES[index + 1].path;
+        const archived = place.apmc ? archive?.prices.get(place.apmc) : undefined;
+        let history: TownHistory | null = place.apmc && archived ? buildTownHistory(place.apmc, archived) : null;
         if (apiUrl?.startsWith("https://")) {
           const api = apiUrl.replace(/\/+$/, "");
-          // The year of history is extra: if it cannot be read, the page still gets its latest rates.
-          let history: PlaceHistory | null = null;
-          try { history = await placeHistory(api, place); }
-          catch (error) { console.warn(`History was not written into ${place.en}'s page: ${error instanceof Error ? error.message : error}`); }
+          // The recent months are extra: if they cannot be read, the page keeps the archive's history and its latest rates.
+          if (place.apmc) {
+            try { history = buildTownHistory(place.apmc, joinPrices(archived, await recentApmcPrices(api, place, historyFrom), historyFrom)); }
+            catch (error) { console.warn(`Recent history was not written into ${place.en}'s page: ${error instanceof Error ? error.message : error}`); }
+          }
           try {
             rows = await placeRates(api, place);
             if (rows.length || history) {
@@ -603,6 +669,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
           }
           catch (error) { console.warn(`Rates were not written into ${place.en}'s page: ${error instanceof Error ? error.message : error}`); }
         }
+        if (history) writeFileSync(resolve(outDir, townHistoryFile(place.slug).slice(1)), JSON.stringify(history));
         if (rows.length) { lastmod.set(path, newestOf(rows.map((row) => row.date))); townDates.push(lastmod.get(path)!); }
         faq[path] = townFaq(place, rows);
         // A town's cooperative rates lead its snippet when fresh; its APMC's named varieties stand in when they are not.

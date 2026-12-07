@@ -174,6 +174,13 @@ the report otherwise, starting where the report starts. It is used by:
   by-year chart shows the latest six years).
 - **Monthly trends**: a "Price series" selector; the report stays the default and keeps its snapshots and evidence.
 
+The daily archive itself (not the monthly series) also feeds the **town pages**: each site build reads the archive's
+files, takes every town APMC's daily modal prices, adds the months after the archive's last month from the API, and
+writes `/market-history/<town>.json` (monthly and yearly medians for the APMC's three most reported recent varieties,
+`frontend/src/services/townHistory.ts`). The town page charts it as "<town> APMC over the years", and the page's written
+HTML carries the last twelve months and a year-by-year table. A build without the archive in its checkout falls back to
+the API's last year. The archive keeps this off the database: a build reads only the last month or two per town.
+
 Not used for forecasting: the walk-forward evaluation on 2015–2026 (109 origins, 11 varieties, run
 `fx-20261111T070122Z-bd53304d56`) found no model that beat the last-value baseline after Holm adjustment, the same
 result as on the report. Not used for the monthly report page or the decision calculator, which quote the report.

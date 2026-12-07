@@ -138,7 +138,7 @@ function useSize<T extends HTMLElement>(initialWidth = 340) {
 }
 
 /** Variety tabs with a pill that slides to the selected one (a plain filled tab until the pill has been measured). */
-function VarietyTabs({ items, selected, onSelect, label }: { items: { name: string; label: string }[]; selected: string; onSelect: (name: string) => void; label: string }) {
+export function VarietyTabs({ items, selected, onSelect, label }: { items: { name: string; label: string }[]; selected: string; onSelect: (name: string) => void; label: string }) {
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   const strip = useRef<HTMLDivElement>(null);

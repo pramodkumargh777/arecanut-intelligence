@@ -104,7 +104,10 @@ A town's other spellings are one town: `/market/shimoga` and `/market/tumkur` re
 `/market/tumakuru`, and search finds either name. The spellings are listed once, in `frontend/src/services/places.ts`.
 Town pages are search landing pages and are not linked from the app's menus. They read
 `GET /cooperative/branch-latest?source=&branch=`, which returns a branch's latest verified rate per variety from the
-last 45 days. `/workspace` stores organization or role dashboard profiles (filters and sections) in browser localStorage only.
+last 45 days. A town's APMC card shows AGMARKNET's latest modal price per variety, or KRAMA's report of the same APMC
+when that is newer (marked "KRAMA report"; `frontend/src/services/apmcRates.ts`). Each town page also charts its APMC's
+monthly median price since 2014, built at deploy time from the committed AGMARKNET daily archive
+([AGMARKNET_HISTORY.md](docs/AGMARKNET_HISTORY.md)). `/workspace` stores organization or role dashboard profiles (filters and sections) in browser localStorage only.
 
 `/` (latest rates) and `/sell-or-hold` are written for growers on phones, in Kannada by default with an English toggle that each browser remembers. Other pages have translated navigation but English content. Rates stay separate by cooperative and only rates from the same date are ranked. Sell-or-hold shows what the Karnataka monthly price did after a chosen month in past years, and how many years would have covered the reader's own costs. It also compares selling in parts (a quarter every two months, or half now and half later) with selling everything at once on the same past years ([ANALYTICS_AND_TOOLS.md](docs/ANALYTICS_AND_TOOLS.md)). It gives no recommendation, and `shared/hold-history.ts` leaves out one-month spikes such as Rashi in January 2024, naming them on the page. Sections with no data (official daily feed, arrivals, advisories, quality inspections) stay hidden until they have some. The former home page is now at `/overview`.
 

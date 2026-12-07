@@ -47,6 +47,8 @@ import { ImportsPanel } from "../components/ImportsPanel";
 import { eventsBetween, MARKET_EVENTS } from "../services/market-events";
 import { balancedColumns, MarketIndexPage, MarketPage } from "./MarketPage";
 import { MARKET_PLACES, marketBySlug, marketRedirects, marketSlugAliases, townSearch } from "../services/markets";
+import { freshestApmcRates } from "../services/apmcRates";
+import { addPrice, buildTownHistory, monthRange, type DailyPrices } from "../services/townHistory";
 import { isDatedTitle, marketSeo, seoPage, snippetFrom, withSnippet } from "../services/seo-pages";
 
 const state = vi.hoisted(() => ({
@@ -63,6 +65,7 @@ const state = vi.hoisted(() => ({
   markets: { data: undefined } as object,
   townApmc: { data: undefined } as object,
   onThisDay: undefined as object[] | undefined,
+  krama: { data: undefined } as object,
 }));
 
 vi.mock("@tanstack/react-query", () => ({
@@ -76,6 +79,7 @@ vi.mock("@tanstack/react-query", () => ({
     : state.cooperative,
   useQuery: ({ queryKey }: { queryKey: string[] }) => {
     if (queryKey[0] === "home-official-prices" || queryKey[0] === "market-apmc") return state.official;
+    if (queryKey[0] === "market-krama") return state.krama;
     if (queryKey[0] === "varieties") return { data: ["Rashi"], isLoading: false };
     if (queryKey[0] === "markets") return state.markets;
     if (queryKey[0] === "home-town-apmc") return state.townApmc;
@@ -117,6 +121,7 @@ const render = (node: React.ReactNode, path = "/") => renderToStaticMarkup(
 beforeEach(() => {
   state.cooperative = [failed, ready({ latest_by_branch: [], data: [] }), ready({ latest_by_branch: [], data: [] })];
   state.official = ready({ data: [siddapur] });
+  state.krama = { data: undefined };
   state.comparison = [];
   state.language = "en";
   state.branch = [];
@@ -1128,6 +1133,45 @@ describe("town pages", () => {
     expect(townSearch("atlantis")).toEqual({ towns: [], best: undefined });
     expect(townSearch("  ").towns).toHaveLength(MARKET_PLACES.length);
     expect(render(<MarketIndexPage />, "/market")).toContain('role="search"');
+  });
+
+  it("shows KRAMA's report of an APMC variety where it is newer than AGMARKNET's, marked as KRAMA's", () => {
+    const krama = (variety: string, date: string, price: number, extra: object = {}) => ({ observation_date: date, district: "Tumakuru", market: "Tiptur APMC",
+      source_market_name: "TIPTUR", mapping_status: "verified", variety, grade: "Average", quantity_tonnes: 0.2, minimum_price: price - 500, maximum_price: price + 500,
+      modal_price: price, price_unit: "INR/quintal", source_key: "krama_arrivals", ...extra });
+    const agmarknet = { ...quote, id: "ag-1", market_name: "Tiptur APMC", district: "Tumakuru", grade: "Local", reporting_date: "2026-12-02", modal_price: 38772 };
+    const apmcCard = () => { const html = renderTown("tiptur"); const at = html.indexOf('id="market-apmc"'); return html.slice(at, html.indexOf("</section>", at)); };
+    state.official = ready({ data: [agmarknet] });
+    state.krama = ready({ rows: [krama("Rashi", "2026-12-05", 41500)] });
+    expect(apmcCard()).toContain("₹41,500");
+    expect(apmcCard()).toContain("KRAMA report · Grade: Average");
+    expect(apmcCard()).toContain("AGMARKNET and KRAMA");
+    expect(apmcCard()).not.toContain("₹38,772");
+    // An older KRAMA report leaves AGMARKNET's in place.
+    state.krama = ready({ rows: [krama("Rashi", "2026-11-30", 41000)] });
+    expect(apmcCard()).toContain("₹38,772");
+    expect(apmcCard()).not.toContain("KRAMA");
+    // Only this market's priced KRAMA rows count; a variety only KRAMA reports is added beside AGMARKNET's.
+    const rates = freshestApmcRates([agmarknet], [krama("Rashi", "2026-12-06", 1, { market: "Gubbi APMC" }), krama("Rashi", "2026-12-06", 1, { price_unit: null }),
+      krama("Chali", "2026-12-01", 30000), krama("Chali", "2026-12-01", 30500)], "Tiptur APMC");
+    expect(rates.map((row) => [row.variety_name, row.modal_price, row.via])).toEqual([["Rashi", 38772, undefined], ["Chali", 30000, "krama"]]);
+  });
+
+  it("summarises a town APMC's years from daily prices: monthly and yearly medians for its most reported recent varieties", () => {
+    const prices: DailyPrices = new Map();
+    for (const month of ["2023-01", "2023-02", "2023-03", "2023-04", "2023-05", "2023-06"]) addPrice(prices, "Rashi", month, 40000);
+    [44000, 46000].forEach((price) => addPrice(prices, "Rashi", "2024-02", price));
+    // Reported more often overall, but only years ago: listed after the variety the APMC reports now.
+    for (let month = 1; month <= 10; month += 1) [1, 2].forEach(() => addPrice(prices, "Old Label", `2014-${String(month).padStart(2, "0")}`, 20000));
+    addPrice(prices, "Rare", "2024-01", 30000);
+    addPrice(prices, "Rashi", "2024-02", 0);
+    const history = buildTownHistory("Tiptur APMC", prices)!;
+    expect(history.varieties.map((variety) => variety.name)).toEqual(["Rashi", "Old Label"]);
+    expect(history.varieties[0].months.at(-1)).toEqual(["2024-02", 45000]);
+    expect(history.varieties[0].years).toEqual([[2023, 40000], [2024, 45000]]);
+    expect([history.from, history.to]).toEqual(["2014-01", "2024-02"]);
+    expect(monthRange("2023-11", "2024-02")).toEqual(["2023-11", "2023-12", "2024-01", "2024-02"]);
+    expect(buildTownHistory("Tiptur APMC", new Map())).toBeNull();
   });
 
   it("names only the sources a page shows, keeps town and variety titles short, and sources every grade note", async () => {
