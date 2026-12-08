@@ -2156,6 +2156,8 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .otd-stat.is-now .otd-stat-label { color: var(--otd-now); }
 .otd-stat-price { font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
 .otd-stat-meta { font-size: 12.5px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+/* The reserved comparison row when this year is chosen: it holds the space, shows nothing. */
+.otd-delta.is-empty { visibility: hidden; }
 .otd-delta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--brand) 10%, transparent);
   font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .otd-percent { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface); color: var(--brand); font-size: 12.5px; font-weight: 700; white-space: nowrap;
@@ -2228,6 +2230,8 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .otd.is-wide .otd-main .otd-stage { flex: 1; }
 .otd.is-wide .otd-readout { margin-top: 0; }
 .otd.is-wide .otd-stat-price { font-size: 26px; }
+/* Beside the list, a caption that wraps for one year and not another would move the rows under the pointer: hold two lines. */
+.otd.is-wide .otd-stat-meta { min-height: 2.8em; }
 .otd.is-wide .otd-list { margin-top: 12px; }
 .otd.is-wide .otd-stage { margin: 0; }
 @media (min-width: 600px) { .otd:not(.is-wide) { padding: 20px; } }
