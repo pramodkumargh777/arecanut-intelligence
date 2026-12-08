@@ -195,6 +195,9 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
   const [stageRef, { width }] = useSize<HTMLDivElement>();
   const [sideRef, { height: sideHeight }] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  // Where the mouse last moved. A row is chosen only when the mouse really moves onto it: when the list shifts under a
+  // resting pointer the browser reports the move again at the same spot, and acting on that made rows take turns.
+  const lastMove = useRef("");
   const wide = cardWidth >= WIDE_CARD;
 
   const ready = !markets.isPending && results.every((result) => result?.data !== undefined);
@@ -283,13 +286,21 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
           : <span aria-hidden="true">{copy.thisYear} <span className="otd-move">{change.amount > 0 ? "▲" : "▼"} {rupees(Math.abs(change.amount))}</span></span>}
         {change.amount !== 0 && <span className="otd-percent" aria-hidden="true">{signed(change.percent)}</span>}
       </div>}
+      {/* This year chosen: the comparison row keeps its place, empty, so the readout (and the list under it) never moves. */}
+      {!change && nowSlot && <div className="otd-delta is-empty" aria-hidden="true"><span>&nbsp;</span><span className="otd-percent">&nbsp;</span></div>}
     </> : <div className="otd-stat"><span className="otd-stat-label">{copy.loading}</span><strong className="otd-stat-price otd-shimmer">&nbsp;</strong><span className="otd-stat-meta">&nbsp;</span></div>}
   </div>;
 
   // Every year's figure, newest first; choosing a row selects that year on the chart.
   const yearList = ready && <ol className="otd-list">{[...slots].map((slot, index) => ({ slot, index })).reverse().map(({ slot, index }) =>
     <li key={slot.year}><button type="button" className={`otd-row${index === selected ? " is-selected" : ""}${slot.now ? " is-now" : ""}`}
-      disabled={slot.price === null} aria-pressed={index === selected} onClick={() => setHover(index)} onMouseEnter={() => wide && slot.price !== null && setHover(index)}>
+      disabled={slot.price === null} aria-pressed={index === selected} onClick={() => setHover(index)}
+      onPointerMove={(event) => {
+        const at = `${event.clientX},${event.clientY}`;
+        if (event.pointerType !== "mouse" || at === lastMove.current) return;
+        lastMove.current = at;
+        if (wide && slot.price !== null && index !== hover) setHover(index);
+      }}>
       <span className="otd-row-year">{yearLabel(slot)}<span className="otd-row-meta">{when(slot, language)}</span></span>
       <span className="otd-row-price">{slot.price !== null ? rupees(slot.price) : "—"}</span>
     </button></li>)}</ol>;
