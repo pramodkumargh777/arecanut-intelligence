@@ -254,8 +254,11 @@ export function MarketPage() {
     {place.apmc && apmcLines.length > 0 && (() => {
       // One entry per variety: its latest report here (the first row of each variety, newest first) is "this year".
       const latestRows = [...new Map(apmcRates.map((row) => [row.variety_name, row])).values()];
+      // Past years are matched on AGMARKNET's grade name; a KRAMA report's own ("Average") is not one of them.
+      const agmarknetGrades = new Map<string, string | null | undefined>();
+      for (const row of latestApmcRows(apmc.data?.data ?? [], place.apmc)) if (!agmarknetGrades.has(row.variety_name)) agmarknetGrades.set(row.variety_name, row.grade);
       return <OnThisDay place={place} today={today} language={language}
-        varieties={latestRows.map((row) => ({ name: row.variety_name, grade: row.grade }))}
+        varieties={latestRows.map((row) => ({ name: row.variety_name, grade: row.via === "krama" ? agmarknetGrades.get(row.variety_name) : row.grade }))}
         latest={Object.fromEntries(latestRows.map((row) => [row.variety_name, { date: row.reporting_date, price: row.modal_price }]))} />;
     })()}
 

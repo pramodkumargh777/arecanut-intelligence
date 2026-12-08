@@ -5,7 +5,7 @@ import * as echarts from "echarts/core";
 import { BarChart, LineChart, ScatterChart } from "echarts/charts";
 import { AriaComponent, GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import { areaStops, CHART_FONT, chartMotion, lineGlow, useChartMotion, monthAxisInterval, SERIES_COLORS, useChartPalette, withAlpha } from "./chartPalette";
+import { areaStops, CHART_FONT, chartMotion, lineGlow, useChartMotion, monthAxisInterval, monthAxisYears, SERIES_COLORS, useChartPalette, withAlpha } from "./chartPalette";
 import { defineCopy, useCopy } from "../services/language";
 
 const CHART = defineCopy({
@@ -25,6 +25,8 @@ const base = (description: string, INK: ReturnType<typeof useChartPalette>["INK"
 
 export type LineSeries = { name: string; values: (number | null)[]; color?: string; dashed?: boolean; dotted?: boolean; markers?: boolean; width?: number };
 export type ChartRegion = { from: string; to: string; label: string };
+/** The latest point's dot on a phone (see endAbove); not a series of its own in the tooltip. */
+const END_DOT = "\u2060latest";
 
 /**
  * Category-axis line chart with monotone smoothing, which never overshoots an observed value. Null values remain
@@ -53,17 +55,24 @@ export function LineSeriesChart({ categories, series, band, valueFormat = "inr",
     return points.length ? [{ name: `${item.name}${ISOLATED}`, type: "scatter", data: points, symbolSize: 6, itemStyle: { color: colorOf(item, index) }, silent: true, z: 3 }] : [];
   });
   const legendItems = series.length + (band ? 1 : 0);
-  const showEnd = endLabel && single && series[0].values.at(-1) != null;
+  const interval = monthAxisInterval(categories);
+  // A labelled last month (January) sits at the plot's right end: its label ends there instead of running past it.
+  const lastLabelled = typeof interval === "function" && categories.length > 0 && interval(categories.length - 1, categories.at(-1)!);
+  const last = series[0]?.values.at(-1);
+  const showEnd = endLabel && single && last != null;
+  // On a phone the latest value is written above the plot's right end, with a dot on the line's last point, instead of
+  // beside the line: the label's 60 px column goes back to the plot, which then runs to the card's edge.
+  const endAbove = showEnd && phone;
   const option = {
     ...base(description, INK),
     // On phones up to four legend entries wrap onto two rows the grid reserves, so every line (and the forecast range)
     // is named without paging; longer legends scroll along one row.
     legend: { ...base(description, INK).legend, show: !single, ...(phone ? { itemGap: 12, ...(legendItems > 4 ? { type: "scroll", pageIconSize: 10, pageTextStyle: { color: INK[500], fontSize: 11 } } : {}) } : {}), data: [...series.map((item) => item.name), ...(band ? [band.name] : [])] },
-    grid: { top: single ? 16 : phone ? (legendItems > 2 && legendItems <= 4 ? 58 : 36) : series.length > 4 ? 68 : 40, right: showEnd ? 60 : 16, bottom: 4, left: 4, containLabel: true },
+    grid: { top: single ? (endAbove ? 26 : 16) : phone ? (legendItems > 2 && legendItems <= 4 ? 58 : 36) : series.length > 4 ? 68 : 40, right: endAbove ? 8 : showEnd ? 60 : 16, bottom: 4, left: 4, containLabel: true },
     tooltip: {
       ...TOOLTIP, trigger: "axis", axisPointer: CROSSHAIR,
       formatter: (items: { seriesName: string; value: number | null; axisValueLabel: string; color: string; dataIndex: number }[]) => {
-        const rows = items.filter((item) => !item.seriesName.endsWith(ISOLATED) && item.seriesName !== band?.name);
+        const rows = items.filter((item) => !item.seriesName.endsWith(ISOLATED) && item.seriesName !== band?.name && item.seriesName !== END_DOT);
         const index = items[0]?.dataIndex ?? -1;
         const interval = band && index >= 0 && band.lower[index] != null ? [{ label: band.name, value: `${format(band.lower[index])} – ${format(band.upper[index])}` }] : [];
         return tooltipHtml(items[0]?.axisValueLabel ?? "", [
@@ -72,7 +81,8 @@ export function LineSeriesChart({ categories, series, band, valueFormat = "inr",
         ]);
       },
     },
-    xAxis: { type: "category", data: categories, boundaryGap: false, axisTick: { show: false }, axisLabel: { ...AXIS_LABEL, hideOverlap: true, interval: monthAxisInterval(categories) }, axisLine: AXIS_LINE },
+    xAxis: { type: "category", data: categories, boundaryGap: false, axisTick: { show: false }, axisLabel: { ...AXIS_LABEL, hideOverlap: true, interval,
+      ...(lastLabelled ? { alignMaxLabel: "right" } : {}), ...(phone && monthAxisYears(categories) ? { formatter: monthAxisYears(categories) } : {}) }, axisLine: AXIS_LINE },
     yAxis: { type: "value", scale: !zeroBased, ...(zeroBased ? { min: 0 } : {}), splitNumber: 4, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { ...AXIS_LABEL, formatter: valueFormat === "inr" ? axisInr : valueFormat === "percent" ? (value: number) => `${value}%` : undefined }, splitLine: GRID_LINE },
     series: [
       ...series.map((item, index) => {
@@ -86,7 +96,7 @@ export function LineSeriesChart({ categories, series, band, valueFormat = "inr",
           lineStyle: { color, width: item.width ?? (index === 0 ? 2.25 : 1.5), type: item.dotted ? "dotted" : item.dashed ? "dashed" : "solid", cap: "round", join: "round",
             ...(index === 0 && !item.dashed && !item.dotted ? lineGlow(color, DARK) : {}) },
           ...(single ? { areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, areaStops(BRAND_AREA)) } } : {}),
-          ...(showEnd ? { endLabel: { show: true, color: INK[900], fontSize: 11, fontWeight: 600, fontFamily: CHART_FONT, distance: 6, formatter: ({ value }: { value: number }) => format(value) } } : {}),
+          ...(showEnd && !endAbove ? { endLabel: { show: true, color: INK[900], fontSize: 11, fontWeight: 600, fontFamily: CHART_FONT, distance: 6, formatter: ({ value }: { value: number }) => format(value) } } : {}),
           ...(index === 0 && regions.length ? { markArea: { silent: true, itemStyle: { color: regionShade }, label: { color: INK[500], fontSize: 11, position: "insideTop", distance: 6, fontFamily: CHART_FONT }, data: regions.map((region) => [{ xAxis: region.from, name: region.label }, { xAxis: region.to }]) } } : {}),
           ...(index === 0 && (referenceLine || whiskers.length) ? { markLine: { silent: true, symbol: "none", animation: false, data: [
             ...(referenceLine ? [{ yAxis: referenceLine.value, label: { formatter: referenceLine.label, color: INK[500], position: "insideEndTop" }, lineStyle: { color: INK[400], width: 1, type: "solid" } }] : []),
@@ -95,10 +105,16 @@ export function LineSeriesChart({ categories, series, band, valueFormat = "inr",
         };
       }),
       ...isolated,
+      ...(endAbove ? [{ name: END_DOT, type: "scatter", data: [[categories.at(-1), last]], symbolSize: 7, silent: true, z: 4,
+        itemStyle: { color: colorOf(series[0], 0), borderColor: INK.surface, borderWidth: 1.5 } }] : []),
       ...(band ? [{ name: band.name, type: "line", data: [], color: INK[300], lineStyle: { color: INK[300], width: 6 }, showSymbol: false }] : []),
     ],
   };
-  return <ReactEChartsCore echarts={echarts} option={{ ...option, ...motion }} notMerge lazyUpdate onChartReady={onChartReady} autoResize={false} style={{ height, width: "100%" }} opts={{ renderer: "canvas" }} />;
+  const chart = <ReactEChartsCore echarts={echarts} option={{ ...option, ...motion }} notMerge lazyUpdate onChartReady={onChartReady} autoResize={false} style={{ height, width: "100%" }} opts={{ renderer: "canvas" }} />;
+  return endAbove ? <div className="chart-latest-frame">
+    <span className="chart-latest"><span className="chart-latest-dot" aria-hidden="true" style={{ background: colorOf(series[0], 0) }} />{categories.at(-1)} · <strong>{format(last)}</strong></span>
+    {chart}
+  </div> : chart;
 }
 
 /** Vertical category bars (histograms, seasonal indices, error comparisons). Null bars are omitted, not zero-filled. */

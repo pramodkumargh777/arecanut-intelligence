@@ -344,6 +344,12 @@ details[open] > summary { margin-bottom: 8px; }
 /* While a new period or variety loads, the previous chart stays in place, quietly dimmed, then glides to the new line. */
 .chart-frame { transition: opacity .2s ease; }
 .chart-frame.is-updating { opacity: .55; pointer-events: none; }
+/* A phone line chart's latest value, above the plot's right end (InsightCharts endAbove). */
+.chart-latest-frame { position: relative; }
+.chart-latest { position: absolute; top: 0; right: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px;
+  color: var(--muted); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.chart-latest strong { color: var(--ink); font-weight: 650; }
+.chart-latest-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 /* Results that stay on screen while the next selection loads (Sell or hold): dim, then fade back in. */
 .fade-swap { transition: opacity .22s ease; }
 .fade-swap.is-updating { opacity: .5; pointer-events: none; }
@@ -2156,6 +2162,9 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .otd-stat.is-now .otd-stat-label { color: var(--otd-now); }
 .otd-stat-price { font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
 .otd-stat-meta { font-size: 12.5px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.otd-meta-stack { display: grid; }
+.otd-meta-stack > span { grid-area: 1 / 1; }
+.otd-meta-stack > .is-sizer { visibility: hidden; }
 /* The reserved comparison row when this year is chosen: it holds the space, shows nothing. */
 .otd-delta.is-empty { visibility: hidden; }
 .otd-delta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--brand) 10%, transparent);

@@ -6,7 +6,8 @@ import { api } from "../services/api";
 import { agmarknetVarietyName } from "../services/agmarknetVarieties";
 import { defineCopy, type Language } from "../services/language";
 import type { MarketPlace } from "../services/markets";
-import { changeSince, chartDomain, monotonePath, pastYears, segments, yearFigure, type DayQuote, type YearFigure } from "../services/onThisDay";
+import { changeSince, chartDomain, kramaQuotes, monotonePath, pastYearFigure, pastYears, segments, yearFigure, type DayQuote, type YearFigure } from "../services/onThisDay";
+import { KRAMA_SOURCE } from "../services/apmcRates";
 import { ErrorState } from "./State";
 
 /** useLayoutEffect in the browser (measure before paint), useEffect on the server, where layout effects never run. */
@@ -15,7 +16,7 @@ const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLa
 const COPY = defineCopy({
   en: {
     title: "On this day in past years",
-    basis: (market: string, variety: string) => `${market} APMC · ${variety} · modal price, AGMARKNET`,
+    basis: (market: string, variety: string, krama: boolean) => `${market} APMC · ${variety} · modal price, AGMARKNET${krama ? " and KRAMA" : ""}`,
     variety: "Variety",
     thisYear: "This year",
     latest: (day: string) => `Latest report · ${day}`,
@@ -31,11 +32,12 @@ const COPY = defineCopy({
     empty: "No past-year rates for this variety at this APMC.",
     note: "Modal price per quintal. Where a year has no report on the day, the average of that week (3 days either side) is shown. Rates are only at the dots; the line between years is a guide for the eye. A past rate is not a sign of the next one.",
     grades: (grades: string) => `AGMARKNET's grade name in earlier years: ${grades}.`,
+    kramaNote: "Years marked KRAMA are KRAMA's report of the same APMC (Karnataka's agricultural marketing department), used where AGMARKNET has no report that week.",
     loading: "Loading past years", failed: "Past years could not be loaded.", retry: "Try again",
   },
   kn: {
     title: "ಇದೇ ದಿನ, ಹಿಂದಿನ ವರ್ಷಗಳು",
-    basis: (market: string, variety: string) => `${market} ಎಪಿಎಂಸಿ · ${variety} · ಮಾದರಿ ದರ, AGMARKNET`,
+    basis: (market: string, variety: string, krama: boolean) => `${market} ಎಪಿಎಂಸಿ · ${variety} · ಮಾದರಿ ದರ, AGMARKNET${krama ? " ಮತ್ತು KRAMA" : ""}`,
     variety: "ತಳಿ",
     thisYear: "ಈ ವರ್ಷ",
     latest: (day: string) => `ಇತ್ತೀಚಿನ ವರದಿ · ${day}`,
@@ -51,6 +53,7 @@ const COPY = defineCopy({
     empty: "ಈ ಎಪಿಎಂಸಿಯಲ್ಲಿ ಈ ತಳಿಯ ಹಿಂದಿನ ವರ್ಷಗಳ ದರ ಸಿಗಲಿಲ್ಲ.",
     note: "ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ ಮಾದರಿ ದರ. ಆ ದಿನ ವರದಿ ಇಲ್ಲದ ವರ್ಷಕ್ಕೆ ಆ ವಾರದ (ಹಿಂದೆ-ಮುಂದೆ 3 ದಿನ) ಸರಾಸರಿ. ದರಗಳು ಚುಕ್ಕೆಗಳಲ್ಲಿ ಮಾತ್ರ; ವರ್ಷಗಳ ನಡುವಿನ ರೇಖೆ ನೋಡಲು ನೆರವು ಮಾತ್ರ. ಹಿಂದಿನ ದರ ಮುಂದಿನ ದರದ ಸೂಚನೆ ಅಲ್ಲ.",
     grades: (grades: string) => `ಹಿಂದಿನ ವರ್ಷಗಳಲ್ಲಿ AGMARKNET ದರ್ಜೆ ಹೆಸರು: ${grades}.`,
+    kramaNote: "KRAMA ಎಂದು ಗುರುತಿಸಿದ ವರ್ಷಗಳ ದರ ಇದೇ ಎಪಿಎಂಸಿಯ KRAMA (ರಾಜ್ಯ ಕೃಷಿ ಮಾರಾಟ ಇಲಾಖೆ) ವರದಿಯದು; ಆ ವಾರ AGMARKNET ವರದಿ ಇಲ್ಲದ್ದರಿಂದ.",
     loading: "ಹಿಂದಿನ ವರ್ಷಗಳ ದರ ಲೋಡ್ ಆಗುತ್ತಿದೆ", failed: "ಹಿಂದಿನ ವರ್ಷಗಳ ದರ ಲೋಡ್ ಆಗಲಿಲ್ಲ.", retry: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   },
 });
@@ -70,10 +73,9 @@ function when(slot: Slot, language: Language) {
   const copy = COPY[language];
   if (slot.now) return copy.latest(dayMonth(slot.now.date, language));
   const figure = slot.figure!;
-  if (figure.kind === "day") return dayMonth(figure.target, language);
-  if (figure.kind === "near") return copy.near(dayMonth(figure.date!, language));
-  if (figure.kind === "week") return copy.week(figure.reports);
-  return copy.none;
+  const text = figure.kind === "day" ? dayMonth(figure.target, language) : figure.kind === "near" ? copy.near(dayMonth(figure.date!, language))
+    : figure.kind === "week" ? copy.week(figure.reports) : copy.none;
+  return figure.via === "krama" ? `${text} · KRAMA` : text;
 }
 
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -171,7 +173,8 @@ export function VarietyTabs({ items, selected, onSelect, label }: { items: { nam
  * through the years with a soft fill, a dashed beam at this year's price, high and low callouts, and a readout that
  * compares the selected year with this year (the latest past year when idle). The selection follows the cursor, a finger,
  * the arrow keys or the year list. On a wide card the readout and year list sit beside the chart; on a phone they stack.
- * APMC only, one market and one variety: cooperative history is not stored back that far, and sources are never combined.
+ * APMC only, one market and one variety: cooperative history is not stored back that far. Each year is AGMARKNET's
+ * report, or, where AGMARKNET has none that week, KRAMA's report of the same APMC, labelled; never a mix within a year.
  */
 export function OnThisDay({ place, varieties, latest, today, language }: {
   place: MarketPlace; varieties: { name: string; grade?: string | null }[];
@@ -191,6 +194,20 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
     // Past years' reports do not change; while another variety loads, the last one stays drawn so the curve can morph.
     staleTime: 12 * 3_600_000, placeholderData: keepPreviousData,
   })) });
+  // Years where AGMARKNET has no report of the variety that week (its feed has only about half of 2025's market days) ask
+  // KRAMA, the state's own APMC reports, for the same APMC and week. Only those years: the look-up reads every market's
+  // rows for its dates. Not keyed by variety, so switching varieties reuses it.
+  const gaps = years.map((year, index) => {
+    const result = results[index];
+    const rows = result?.data?.data;
+    return Boolean(variety && Array.isArray(rows) && !result.isPlaceholderData && yearFigure(year, rows as DayQuote[], variety.name, variety.grade).kind === "none");
+  });
+  const krama = useQueries({ queries: years.map((year, index) => ({
+    queryKey: ["on-this-day-krama", place.apmc, year.from, year.to],
+    queryFn: () => api.arrivalDays({ market: place.apmc!, from: year.from, to: year.to, source: KRAMA_SOURCE }),
+    enabled: Boolean(place.apmc) && gaps[index],
+    staleTime: 12 * 3_600_000, retry: false,
+  })) });
   const [cardRef, { width: cardWidth }] = useSize<HTMLElement>(360);
   const [stageRef, { width }] = useSize<HTMLDivElement>();
   const [sideRef, { height: sideHeight }] = useSize<HTMLDivElement>();
@@ -200,21 +217,24 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
   const lastMove = useRef("");
   const wide = cardWidth >= WIDE_CARD;
 
-  const ready = !markets.isPending && results.every((result) => result?.data !== undefined);
+  // KRAMA is waited for (a gap year would otherwise show "no report" and then change), but its failure only leaves the gap.
+  const ready = !markets.isPending && results.every((result) => result?.data !== undefined) && !krama.some((query) => query?.isLoading);
   const updating = results.some((result) => result?.isPlaceholderData || result?.isFetching);
   const failed = markets.isError || results.some((result) => result?.isError && result.data === undefined);
   const slots: Slot[] = useMemo(() => {
     if (!variety) return [];
     const past = years.map((year, index) => {
       const rows = results[index]?.data?.data;
-      const figure = yearFigure(year, Array.isArray(rows) ? rows as DayQuote[] : [], variety.name, variety.grade);
+      const kramaRows = gaps[index] && place.apmc ? krama[index]?.data?.rows : undefined;
+      const figure = pastYearFigure(year, Array.isArray(rows) ? rows as DayQuote[] : [],
+        Array.isArray(kramaRows) ? kramaQuotes(kramaRows, place.apmc!) : undefined, variety.name, variety.grade);
       return { year: figure.year, price: figure.price, figure };
     }).reverse();
     const now = latest[variety.name];
     return now?.price != null && now.price > 0 ? [...past, { year: Number(now.date.slice(0, 4)), price: now.price, now: { date: now.date } }] : past;
-    // results' data objects are stable per query; years follow today.
+    // Query data objects are stable per query; years follow today; gaps follow results and the variety.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variety?.name, variety?.grade, today, latest, ...results.map((result) => result?.data)]);
+  }, [variety?.name, variety?.grade, today, latest, place.apmc, gaps.join(), ...results.map((result) => result?.data), ...krama.map((query) => query?.data)]);
 
   // Beside the readout and list (wide card), the chart is as tall as that column, within 260–440 px.
   const height = wide && sideHeight ? Math.round(Math.min(440, Math.max(260, sideHeight))) : chartHeight(width);
@@ -255,7 +275,9 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
   const runs = segments(drawn.map((value, index) => value === null ? null : { x: x(index), y: value }));
   const selectedSlot = selected !== null ? slots[selected] : null;
   const change = selectedSlot && !selectedSlot.now ? changeSince(selectedSlot.price, nowPrice) : null;
-  const oldGrades = [...new Set(slots.map((slot) => slot.figure?.grade).filter((grade): grade is string => !!grade && grade !== variety.grade))];
+  // KRAMA's own grade names ("Average") are not AGMARKNET's, so only AGMARKNET years count here.
+  const oldGrades = [...new Set(slots.map((slot) => slot.figure?.via ? undefined : slot.figure?.grade).filter((grade): grade is string => !!grade && grade !== variety.grade))];
+  const viaKrama = ready && slots.some((slot) => slot.figure?.via === "krama");
   const name = (label: string) => agmarknetVarietyName(label, language);
   const anchor = (px: number) => px < width * 0.16 ? "start" : px > width * 0.84 ? "end" : "middle";
   // Callouts for the highest and lowest year, except the selected one: the readout already shows it.
@@ -272,7 +294,10 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
       <div className="otd-stat" key={`s-${variety.name}-${selected}`}>
         <span className="otd-stat-label">{selectedSlot.now ? copy.thisYear : selectedSlot.year}</span>
         <strong className="otd-stat-price">{rupees(selectedSlot.price)}</strong>
-        <span className="otd-stat-meta">{when(selectedSlot, language)}</span>
+        {/* Every year's caption in one cell, only the selected one shown: the readout keeps the height of the longest, so
+            the chart under it (on phones) stays put as the selection moves. */}
+        <span className="otd-stat-meta otd-meta-stack">{known.map(({ slot, index }) => <span key={index}
+          className={index === selected ? undefined : "is-sizer"} aria-hidden={index === selected ? undefined : true}>{when(slot, language)}</span>)}</span>
       </div>
       {nowSlot && !selectedSlot.now && <div className="otd-stat is-now" key={`n-${variety.name}`}>
         <span className="otd-stat-label">{copy.thisYear}</span>
@@ -362,7 +387,7 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
 
   return <section className={`rate-card otd${wide ? " is-wide" : ""}`} aria-labelledby="otd-title" ref={cardRef}>
     <header className="otd-head">
-      <div><h2 id="otd-title">{copy.title}</h2><span className="otd-basis">{copy.basis(language === "kn" ? place.kn : place.en, name(variety.name))}</span></div>
+      <div><h2 id="otd-title">{copy.title}</h2><span className="otd-basis">{copy.basis(language === "kn" ? place.kn : place.en, name(variety.name), viaKrama)}</span></div>
       <span className="otd-date">{dayMonth(today, language)}</span>
     </header>
     {varieties.length > 1 && <VarietyTabs label={copy.variety} selected={variety.name} onSelect={(next) => { setSelectedVariety(next); setHover(null); }}
@@ -372,6 +397,6 @@ export function OnThisDay({ place, varieties, latest, today, language }: {
       : empty ? <p className="rate-empty">{copy.empty}</p>
       : wide ? <div className="otd-body"><div className="otd-side" ref={sideRef}>{readout}{yearList}</div><div className="otd-main">{chart}</div></div>
       : <>{readout}{chart}{ready && <details className="otd-years"><summary>{copy.years}</summary>{yearList}</details>}</>}
-    <p className="otd-note">{copy.note}{oldGrades.length > 0 && <> {copy.grades(oldGrades.join(", "))}</>}</p>
+    <p className="otd-note">{copy.note}{viaKrama && <> {copy.kramaNote}</>}{oldGrades.length > 0 && <> {copy.grades(oldGrades.join(", "))}</>}</p>
   </section>;
 }

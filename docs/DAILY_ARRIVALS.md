@@ -157,7 +157,8 @@ partial set of days.
 every document to one date or one calendar month, so that lookup stays correct.
 
 **`GET /api/v1/supply/arrival-days?from&to&district&market&source`** (public, at most 31 days per request; town pages read
-the last 14 days of their APMC's KRAMA rows) returns:
+the last 14 days of their APMC's KRAMA rows, and "On this day in past years" reads the week around the date in each past
+year AGMARKNET has no report of the variety, about half of 2025's market days) returns:
 
 - the rows as published: original and mapped market names, quantity and unit, tonnes, and prices;
 - the source and the request URL of the source document;

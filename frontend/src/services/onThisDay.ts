@@ -1,12 +1,13 @@
 /**
  * "On this day in past years" for a town's APMC: the same calendar date in each of the last few years, for one
- * variety at one market, from the AGMARKNET daily history (stored from 2014). Plain functions, so they are tested
- * without the page.
+ * variety at one market, from the AGMARKNET daily history (stored from 2014), or, for a year AGMARKNET has no report
+ * that week, KRAMA's report of the same APMC (labelled). Plain functions, so they are tested without the page.
  *
- * Rules (data governance, doc 03): one market, one variety, one source (APMC modal price), never combined with a
- * cooperative rate. A missing value is never estimated from other markets or years.
+ * Rules (data governance, doc 03): one market, one variety, one source per year (the APMC's modal price), never combined
+ * with a cooperative rate. A missing value is never estimated from other markets or years.
  */
 import { calendarDateToTime, DAY_MS } from "../../../shared/dates";
+import { KRAMA_SOURCE, type ArrivalDayRow } from "./apmcRates";
 
 /** Years shown before this one. */
 export const PAST_YEARS = 5;
@@ -25,6 +26,8 @@ export type DayQuote = { reporting_date: string; variety_name: string; grade?: s
 export type YearFigure = {
   year: number; target: string; kind: "day" | "near" | "week" | "none";
   price: number | null; date?: string; reports: number; from: string; to: string; grade?: string | null;
+  /** Set when the figure is KRAMA's report of the same APMC, because AGMARKNET has none that week. */
+  via?: "krama";
 };
 
 const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
@@ -84,6 +87,25 @@ export function yearFigure(year: { year: number; target: string; from: string; t
   const average = Math.round(week.reduce((sum, [, item]) => sum + item.price, 0) / week.length);
   const grades = new Set(week.map(([, item]) => item.grade ?? ""));
   return { ...base, kind: "week", price: average, reports: week.length, grade: grades.size === 1 ? week[0][1].grade : undefined };
+}
+
+/** KRAMA's day rows for one APMC (GET /supply/arrival-days) as day quotes: the APMC's own modal price, per variety. */
+export function kramaQuotes(rows: ArrivalDayRow[], market: string): DayQuote[] {
+  return rows.filter((row) => row.market === market && row.source_key === KRAMA_SOURCE && row.price_unit === "INR/quintal" && (row.modal_price ?? 0) > 0)
+    .map((row) => ({ reporting_date: row.observation_date, variety_name: row.variety, grade: row.grade, modal_price: row.modal_price }));
+}
+
+/**
+ * A past year's figure: AGMARKNET's, or, when AGMARKNET has no report of the variety that week, KRAMA's report of the
+ * same APMC for the same week, marked as KRAMA's. AGMARKNET's feed carries only about half of KRAMA's market days in
+ * 2025, which KRAMA, the state's own APMC reports, still has. The two are never mixed within a year.
+ */
+export function pastYearFigure(year: { year: number; target: string; from: string; to: string }, agmarknet: DayQuote[], krama: DayQuote[] | undefined,
+  variety: string, grade?: string | null): YearFigure {
+  const figure = yearFigure(year, agmarknet, variety, grade);
+  if (figure.kind !== "none" || !krama?.length) return figure;
+  const fallback = yearFigure(year, krama, variety, grade);
+  return fallback.kind === "none" ? figure : { ...fallback, via: "krama" };
 }
 
 /* ---------- Chart geometry: plain functions, so the curve and scale are tested without a browser ---------- */

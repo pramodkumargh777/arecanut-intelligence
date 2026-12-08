@@ -65,6 +65,7 @@ const state = vi.hoisted(() => ({
   markets: { data: undefined } as object,
   townApmc: { data: undefined } as object,
   onThisDay: undefined as object[] | undefined,
+  onThisDayKrama: undefined as object[] | undefined,
   krama: { data: undefined } as object,
 }));
 
@@ -76,6 +77,7 @@ vi.mock("@tanstack/react-query", () => ({
   useQueries: ({ queries }: { queries: { queryKey: string[] }[] }) => queries[0]?.queryKey[0] === "market-suggestions" ? queries.map(() => ({ data: undefined }))
     : queries[0]?.queryKey[0] === "branch-latest" ? state.branch
     : queries[0]?.queryKey[0] === "on-this-day" ? state.onThisDay ?? queries.map(() => ({ data: undefined, isPending: true }))
+    : queries[0]?.queryKey[0] === "on-this-day-krama" ? state.onThisDayKrama ?? queries.map(() => ({ data: undefined }))
     : state.cooperative,
   useQuery: ({ queryKey }: { queryKey: string[] }) => {
     if (queryKey[0] === "home-official-prices" || queryKey[0] === "market-apmc") return state.official;
@@ -122,6 +124,7 @@ beforeEach(() => {
   state.cooperative = [failed, ready({ latest_by_branch: [], data: [] }), ready({ latest_by_branch: [], data: [] })];
   state.official = ready({ data: [siddapur] });
   state.krama = { data: undefined };
+  state.onThisDayKrama = undefined;
   state.comparison = [];
   state.language = "en";
   state.branch = [];
@@ -1048,6 +1051,45 @@ describe("town pages", () => {
     state.markets = { data: undefined };
   });
 
+  it("fills a past year AGMARKNET has no report for from KRAMA's report of the same APMC, labelled, and waits for it", async () => {
+    const { pastYears } = await import("../services/onThisDay");
+    const { calendarTodayIST } = await import("../../../shared/dates");
+    const years = pastYears(calendarTodayIST());
+    state.branch = [ready({ data: [] }), ready({ data: [] })];
+    state.official = ready({ data: [{ ...quote, id: "apmc-0", market_name: "Sirsi APMC", variety_name: "Rashi", grade: "Local" }] });
+    // Today's Rashi is KRAMA's (newer than AGMARKNET's), so its grade is KRAMA's "Average"; past years still match "Local".
+    state.krama = ready({ rows: [{ observation_date: "2026-10-02", district: "Uttara Kannada", market: "Sirsi APMC", source_market_name: "SIRSI", mapping_status: "mapped",
+      variety: "Rashi", grade: "Average", quantity_tonnes: 10, minimum_price: 49000, maximum_price: 53000, modal_price: 51500, price_unit: "INR/quintal", source_key: "krama_arrivals" }] });
+    state.markets = ready([{ id: "m-sirsi", name: "Sirsi APMC", district: "Uttara Kannada", state: "Karnataka" }]);
+    const row = (date: string, price: number) => ({ reporting_date: date, variety_name: "Rashi", grade: "Local", modal_price: price });
+    const kramaRow = (date: string, price: number, extra: object = {}) => ({ observation_date: date, district: "Uttara Kannada", market: "Sirsi APMC",
+      source_market_name: "SIRSI", mapping_status: "mapped", variety: "Rashi", grade: "Average", quantity_tonnes: 12, minimum_price: price - 1000,
+      maximum_price: price + 1000, modal_price: price, price_unit: "INR/quintal", source_key: "krama_arrivals", ...extra });
+    state.onThisDay = [ready({ data: [] }), ...[1, 2, 3, 4].map((index) => ready({ data: [row(years[index].target, 40000 + index)] }))];
+    state.onThisDayKrama = [
+      ready({ rows: [kramaRow(years[0].target, 55518), kramaRow(years[0].target, 1, { market: "Siddapur APMC" })] }),
+      ready({ rows: [kramaRow(years[1].target, 99999)] }), // AGMARKNET has this year: KRAMA is not used
+      ...[2, 3, 4].map(() => ({ data: undefined })),
+    ];
+    const html = renderTown("sirsi");
+    const card = html.slice(html.indexOf('id="otd-title"'), html.indexOf("</section>", html.indexOf('id="otd-title"')));
+    expect(card).toContain("Sirsi APMC · Rashi · modal price, AGMARKNET and KRAMA");
+    expect(card).toContain("₹55,518");
+    expect(card).toMatch(/\d+ \w{3} · KRAMA/);
+    expect(card).not.toContain("No report that week");
+    expect(card).not.toContain("₹99,999");
+    expect(card).toContain("Years marked KRAMA are KRAMA&#x27;s report of the same APMC");
+    expect(card).not.toContain("grade name in earlier years");
+    // Until KRAMA answers, the card stays loading rather than showing the year as missing and then changing it.
+    state.onThisDayKrama = [{ data: undefined, isLoading: true }, ...[1, 2, 3, 4].map(() => ({ data: undefined }))];
+    const loading = renderTown("sirsi");
+    expect(loading).toContain("Loading past years");
+    expect(loading).not.toContain('class="otd-list"');
+    state.onThisDay = undefined;
+    state.onThisDayKrama = undefined;
+    state.markets = { data: undefined };
+  });
+
   it("says there is no past-year rate, instead of drawing an empty chart, when no past year has a report", () => {
     state.branch = [ready({ data: [] }), ready({ data: [] })];
     state.official = ready({ data: [{ ...quote, id: "apmc-0", market_name: "Sirsi APMC", variety_name: "Rashi", grade: "Local" }] });
@@ -1268,6 +1310,24 @@ describe("on this day in past years", () => {
     expect(yearFigure(at("2025-12-04"), rows, "Bette", "Local").kind).toBe("none");
   });
 
+  it("takes KRAMA's report of the same APMC only for a year AGMARKNET has none that week, and marks it", async () => {
+    const { pastYearFigure, kramaQuotes, weekAround } = await import("../services/onThisDay");
+    const at = (target: string) => ({ year: Number(target.slice(0, 4)), target, ...weekAround(target) });
+    const day = (date: string, modal: number | null, extra: object = {}) => ({ observation_date: date, district: "Uttara Kannada", market: "Sirsi APMC",
+      source_market_name: "SIRSI", mapping_status: "mapped", variety: "Rashi", grade: "Average", quantity_tonnes: 9, minimum_price: null, maximum_price: null,
+      modal_price: modal, price_unit: "INR/quintal", source_key: "krama_arrivals", ...extra });
+    // A week with no AGMARKNET report of Rashi; KRAMA has the APMC's own, and rows for other markets, units or sources are dropped.
+    const krama = kramaQuotes([day("2025-12-09", 55518), day("2025-12-09", 1, { market: "Sagar APMC" }), day("2025-12-08", 0),
+      day("2025-12-10", 54000, { price_unit: null }), day("2025-12-10", 54000, { source_key: "agmarknet_v2_daily" })], "Sirsi APMC");
+    expect(krama).toEqual([{ reporting_date: "2025-12-09", variety_name: "Rashi", grade: "Average", modal_price: 55518 }]);
+    expect(pastYearFigure(at("2025-12-09"), [], krama, "Rashi", "Local")).toMatchObject({ kind: "day", price: 55518, via: "krama" });
+    const agmarknet = [{ reporting_date: "2025-12-07", variety_name: "Rashi", grade: "Local", modal_price: 54800 }];
+    expect(pastYearFigure(at("2025-12-09"), agmarknet, krama, "Rashi", "Local")).toMatchObject({ kind: "near", price: 54800 });
+    expect(pastYearFigure(at("2025-12-09"), agmarknet, krama, "Rashi", "Local").via).toBeUndefined();
+    expect(pastYearFigure(at("2025-12-09"), [], krama, "Chali", "Local")).toMatchObject({ kind: "none", price: null });
+    expect(pastYearFigure(at("2025-12-09"), [], undefined, "Rashi", "Local").via).toBeUndefined();
+  });
+
   it("matches a variety across the source's grade renames, and skips a day whose grades it cannot choose between", async () => {
     const { pricesByDate } = await import("../services/onThisDay");
     // Sagar's Rashi is graded "FAQ" in 2021 and "Local" in 2025: still the same variety at the same market.
@@ -1318,6 +1378,26 @@ describe("AGMARKNET variety names", () => {
     expect(agmarknetVarietyName("Cqca", "kn")).toBe("Cqca");
     expect(agmarknetVarietyName("api", "en")).toBe("Api");
     expect(agmarknetVarietyName("Rashi", "en")).toBe("Rashi");
+  });
+});
+
+describe("month axes", () => {
+  it("labels Kannada months at January like English ones, and a long axis by the year alone", async () => {
+    const { monthAxisInterval, monthAxisYears } = await import("../components/chartPalette");
+    const { MONTH_NAMES_EN_SHORT, MONTH_NAMES_KN } = await import("../../../shared/dates");
+    const months = (names: string[], count: number) => Array.from({ length: count }, (_, index) => `${names[index % 12]} ${2014 + Math.floor(index / 12)}`);
+    for (const names of [MONTH_NAMES_EN_SHORT, MONTH_NAMES_KN]) {
+      const long = months(names, 156);
+      const keep = monthAxisInterval(long) as (index: number, label: string) => boolean;
+      expect(long.filter((label, index) => keep(index, label))).toEqual(Array.from({ length: 13 }, (_, year) => `${names[0]} ${2014 + year}`));
+      expect(monthAxisYears(long)?.(`${names[0]} 2026`)).toBe("2026");
+      // Four years: January and July, each with its month.
+      const short = months(names, 48);
+      const half = monthAxisInterval(short) as (index: number, label: string) => boolean;
+      expect(short.filter((label, index) => half(index, label))).toHaveLength(8);
+      expect(monthAxisYears(short)).toBeUndefined();
+    }
+    expect(monthAxisInterval(["Week 1", ...months(MONTH_NAMES_KN, 30)])).toBe("auto");
   });
 });
 
