@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { MONTH_NAMES_KN } from "../../../shared/dates";
 import { useTheme, type Theme } from "../services/theme";
 
 /**
@@ -126,11 +127,21 @@ export function useChartPalette() {
   return chartPalette(useTheme());
 }
 
+/** A month label as the site writes it, in English ("Jan 2026") or Kannada ("ಜನವರಿ 2026"). */
+const MONTH_LABEL = new RegExp(`^([A-Z][a-z]{2}|${MONTH_NAMES_KN.join("|")}) \\d{4}`);
+const JANUARY = new RegExp(`^(Jan|${MONTH_NAMES_KN[0]}) `);
+const JANUARY_JULY = new RegExp(`^(Jan|Jul|${MONTH_NAMES_KN[0]}|${MONTH_NAMES_KN[6]}) `);
+
 /** Calendar-month axes label January (and July on shorter spans), so ticks stay regular instead of drifting. */
 export function monthAxisInterval(categories: string[]): "auto" | ((index: number, label: string) => boolean) {
-  if (categories.length <= 18 || !categories.every((label) => /^[A-Z][a-z]{2} \d{4}/.test(label))) return "auto";
-  const keep = categories.length > 54 ? /^Jan/ : /^(Jan|Jul)/;
+  if (categories.length <= 18 || !categories.every((label) => MONTH_LABEL.test(label))) return "auto";
+  const keep = categories.length > 54 ? JANUARY : JANUARY_JULY;
   return (_index, label) => keep.test(label);
+}
+
+/** On an axis labelled only at January, the year alone ("2026"): short enough for a phone to fit several. */
+export function monthAxisYears(categories: string[]): ((label: string) => string) | undefined {
+  return categories.length > 54 && monthAxisInterval(categories) !== "auto" ? (label) => label.match(/\d{4}/)?.[0] ?? label : undefined;
 }
 
 /**
