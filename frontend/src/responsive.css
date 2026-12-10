@@ -378,8 +378,6 @@
      baseline, so the line is given room for them: a taller line box, and a little padding inside the clip. */
   .home-hero .home-date-pill { max-width: 100%; padding: 0; border: 0; background: none; box-shadow: none; gap: 5px; font-size: 12px; white-space: nowrap; overflow: hidden; line-height: 1.8; }
   .home-date-pill > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-block: 2px; }
-  /* The import figure sits under its heading, left-aligned, rather than floating at the right edge. */
-  .imports-figure { justify-items: start; text-align: left; }
   /* One dropdown beside its label instead of the picture pills, which would take two rows. */
   .home-variety { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 4px 0 2px; }
   .variety-cards { display: none; }
