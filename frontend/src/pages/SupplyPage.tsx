@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, LoadingState } from "../components/State";
 import { usePhone } from "../components/usePhone";
 import { arrivalRows, type Advisory, type ForecastGate, type Granularity, type Growth, type ProductionEstimate, type SupplySource } from "../services/supply";
 import { defineCopy, useCopy, useFormat } from "../services/language";
+import { linkableUrl } from "../services/sourceLinks";
 
 const num = (value: number | null | undefined, digits = 1) => value == null ? "—" : value.toLocaleString("en-IN", { maximumFractionDigits: digits });
 const label = (value: string) => value.replace(/_/g, " ");
@@ -191,9 +192,9 @@ function Provenance({ sources, period }: { sources: SupplySource[]; period: stri
   const t = useCopy(COPY);
   // Phones get one line: the period, then each source by its short name, still linked and dated.
   if (usePhone()) return <p className="data-disclosure">{period} · {t.sourceWord}: {sources.length ? sources.map((source, index) => <span key={`${source.source_url}-${index}`}>
-    {index ? ", " : ""}<a href={source.source_url} target="_blank" rel="noreferrer">{shortPublisher(source.publisher)}{source.publication_date ? ` ${source.publication_date}` : ""}</a></span>) : t.noneRecorded}</p>;
+    {index ? ", " : ""}<a href={linkableUrl(source.source_url)} target="_blank" rel="noreferrer">{shortPublisher(source.publisher)}{source.publication_date ? ` ${source.publication_date}` : ""}</a></span>) : t.noneRecorded}</p>;
   return <p className="data-disclosure">{t.provenance(period)} {sources.length ? sources.map((source, index) => <span key={`${source.source_url}-${index}`}>
-    {index ? "; " : ""}{source.publisher} (<a href={source.source_url} target="_blank" rel="noreferrer">{t.document}</a>{source.publication_date ? t.published(source.publication_date) : ""})</span>) : t.noneRecorded}.</p>;
+    {index ? "; " : ""}{source.publisher} (<a href={linkableUrl(source.source_url)} target="_blank" rel="noreferrer">{t.document}</a>{source.publication_date ? t.published(source.publication_date) : ""})</span>) : t.noneRecorded}.</p>;
 }
 
 function ForecastNotice({ gate, subject }: { gate: ForecastGate; subject: string }) {
@@ -222,7 +223,7 @@ function ProductionSection() {
         {data.current.map((row: ProductionEstimate) => <tr key={row.reporting_year}><td>{row.reporting_year}</td>
           <td>{num(row.area_thousand_hectares, 3)}</td><td>{num(row.production_thousand_tonnes, 3)}</td><td>{num(row.yield_kg_hectare, 0)}</td>
           {compare ? <><td>{num(comparison.get(row.reporting_year)?.production_thousand_tonnes, 3)}</td><td>{share.get(row.reporting_year)?.percent == null ? "—" : `${share.get(row.reporting_year)!.percent}%`}</td></> : null}
-          <td><a href={row.source_url} target="_blank" rel="noreferrer">{row.publication_date ?? t.dateNotStated}</a></td>
+          <td><a href={linkableUrl(row.source_url)} target="_blank" rel="noreferrer">{row.publication_date ?? t.dateNotStated}</a></td>
           <td>{stageText(t, row)}{row.revised ? t.revised : ""}{row.stage_changed ? t.stageUpdated : ""}</td></tr>)}
       </tbody></table></div>
       <GrowthTable growth={data.growth} />
@@ -231,7 +232,7 @@ function ProductionSection() {
       {data.revisions.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label={t.revisionsAria}><table><thead><tr><th>{t.year}</th><th>{t.revision}</th><th>{t.productionChange}</th><th>{t.areaChange}</th><th>{t.yieldChange}</th><th>{t.source}</th></tr></thead><tbody>
         {data.revisions.map((row) => <tr key={`${row.reporting_year}-${row.evidence_id}`}><td>{row.reporting_year}</td><td>{row.previous_estimate_type ? t.stage[row.previous_estimate_type] ?? label(row.previous_estimate_type) : "—"} → {stageText(t, row)}</td>
           <td>{num(row.change_production_thousand_tonnes, 3)}</td><td>{num(row.change_area_thousand_hectares, 3)}</td><td>{num(row.change_yield_kg_hectare, 0)}</td>
-          <td><a href={row.source_url} target="_blank" rel="noreferrer">{row.publication_date ?? t.document}</a></td></tr>)}
+          <td><a href={linkableUrl(row.source_url)} target="_blank" rel="noreferrer">{row.publication_date ?? t.document}</a></td></tr>)}
       </tbody></table></div> : <p>{t.noRevisions}</p>}</details>
       {/* Method notes are for reviewers; phones skip them, and the tables above still carry every value and stage. */}
       <ul className="phone-hide">{t.productionNotes.map((note) => <li key={note}>{note}</li>)}</ul>
@@ -327,7 +328,7 @@ function RiskSection({ district }: { district: string }) {
       <p>{t.policy}</p>
       <div className="table-scroll" tabIndex={0} role="region" aria-label={t.rulesAria}><table><thead><tr><th>{t.hazard}</th><th>{t.version}</th><th>{t.status}</th><th>{t.relevance}</th><th>{t.evidence}</th><th>{t.blockers}</th></tr></thead><tbody>
         {latest.map((rule) => <tr key={rule.id}><td lang="en">{rule.hazard_name}{rule.causal_agent ? <><br /><small>{rule.causal_agent}</small></> : null}</td><td>v{rule.version}</td><td>{label(rule.status)}</td><td>{label(rule.weather_relevance)}</td>
-          <td>{rule.citations.length ? rule.citations.map((citation) => <a key={citation.url} href={citation.url} target="_blank" rel="noreferrer">{citation.publisher}</a>) : t.noCitation(rule.citation_status)}</td>
+          <td>{rule.citations.length ? rule.citations.map((citation) => <a key={citation.url} href={linkableUrl(citation.url)} target="_blank" rel="noreferrer">{citation.publisher}</a>) : t.noCitation(rule.citation_status)}</td>
           <td lang="en">{rule.approval_blockers.length ? rule.approval_blockers.join(" ") : t.none}</td></tr>)}
       </tbody></table></div></>}
   </section>;

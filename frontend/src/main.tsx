@@ -4,6 +4,7 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./app/App";
 import "./styles.css";
+import "./premium.css";
 import "./responsive.css";
 
 const queryClient = new QueryClient({

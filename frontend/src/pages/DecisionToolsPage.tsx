@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "../components/State";
 import { defineCopy, useCopy, useFormat } from "../services/language";
 import { AboutData } from "../components/AboutData";
 import { useReviewerAccess } from "../components/useReviewerAccess";
+import { linkableUrl } from "../services/sourceLinks";
 
 type NumericKey = Exclude<keyof CalculationInputs, "name" | "price">;
 type Section = "net" | "farm" | "hold";
@@ -207,7 +208,7 @@ export function DecisionToolsPage() {
     {result && <section className="panel" aria-label={t.resultsAria}><div className="panel-heading"><div><h2>{t.results(result.inputs.name)}</h2><p>{result.created_at ? t.savedAt(format.timestamp(result.created_at)) : t.notStored} · {result.formula_version}</p></div><button className="button-secondary" onClick={() => exportResult(result)}>{t.exportScenario}</button></div>
       <div className="monthly-details">
         <p><strong>{t.priceLine(money(result.price.value), result.price.source, result.price.unit_status.replace(/_/g, " "))}</strong></p>
-        <p>{result.price.branch} · {result.price.variety} · {t.reportingPeriod(result.price.reporting_period ?? t.userEntered)} · {t.platformFetched(result.price.fetched_at ? format.timestamp(result.price.fetched_at) : t.notSourced)} · {result.price.price_type.replace(/_/g, " ")} {result.price.source_url && <a href={result.price.source_url} target="_blank" rel="noreferrer">{t.evidence}</a>}</p>
+        <p>{result.price.branch} · {result.price.variety} · {t.reportingPeriod(result.price.reporting_period ?? t.userEntered)} · {t.platformFetched(result.price.fetched_at ? format.timestamp(result.price.fetched_at) : t.notSourced)} · {result.price.price_type.replace(/_/g, " ")} {linkableUrl(result.price.source_url) && <a href={linkableUrl(result.price.source_url)} target="_blank" rel="noreferrer">{t.evidence}</a>}</p>
         {result.price.state && <p>{t.reportingState(result.price.state)}</p>}
         {result.price.price_type === "monthly_weighted_modal" && result.price.reference_id && <p><a href={api.monthlySnapshotUrl(result.price.reference_id)} target="_blank" rel="noreferrer">{t.archived}</a> {t.archivedNote}</p>}
         <div className="table-scroll" tabIndex={0} role="region" aria-label={t.outputsAria}><table><caption>{t.outputsCaption}</caption><thead><tr><th>{t.measure}</th><th className="numeric">{t.value}</th></tr></thead><tbody>

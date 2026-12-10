@@ -153,7 +153,14 @@ export function VarietyTabs({ items, selected, onSelect, label }: { items: { nam
   useBrowserLayoutEffect(() => {
     const node = refs.current.get(selected);
     if (node) setPill({ left: node.offsetLeft, width: node.offsetWidth });
-    node?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    // Bring the chosen tab into view by scrolling the strip sideways only. scrollIntoView would also scroll the page
+    // whenever the card sits partly below the fold, so a town page opened on a laptop jumped past its own title.
+    const box = strip.current;
+    if (node && box) {
+      const left = node.offsetLeft < box.scrollLeft ? node.offsetLeft
+        : node.offsetLeft + node.offsetWidth > box.scrollLeft + box.clientWidth ? node.offsetLeft + node.offsetWidth - box.clientWidth : box.scrollLeft;
+      if (left !== box.scrollLeft) box.scrollTo?.({ left, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
     measure();
   }, [selected, items.length]);
   useEffect(() => {

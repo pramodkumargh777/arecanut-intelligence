@@ -10,6 +10,7 @@ import { agmarknetVarietyName } from "../services/agmarknetVarieties";
 import { ShareButton } from "../components/ShareButton";
 import { SHARE_INVITE } from "../services/share";
 import { formatCalendarDate, formatCalendarMonth, formatPeriodKannada } from "../../../shared/dates";
+import { linkableUrl } from "../services/sourceLinks";
 
 /** Starter questions by topic. Each one is routed to a tool by the assistant's classifier (see assistant.test.ts). */
 const TOPICS: { key: string; icon: LucideIcon; title: Record<Language, string>; questions: Record<Language, string[]> }[] = [
@@ -283,7 +284,7 @@ export function Answer({ question, answer, fresh, latest, onAsk }: { question: s
           <ChevronDown size={16} aria-hidden="true" className="chat-sources-chevron" /></summary>
         <ol className="chat-sources" aria-label={t.sources}>{answer.citations.map((citation) => <li key={citation.ref} id={`${anchor}-${citation.ref}`}>
           <span className="chat-cite chat-cite-static">{citation.ref}</span>
-          <span className="chat-source-text">{citation.url ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.label}<ExternalLink size={14} aria-hidden="true" /></a> : citation.label}
+          <span className="chat-source-text">{linkableUrl(citation.url) ? <a href={linkableUrl(citation.url)} target="_blank" rel="noopener noreferrer">{citation.label}<ExternalLink size={14} aria-hidden="true" /></a> : citation.label}
             <small>{[citation.publisher, citation.reporting_period].filter(Boolean).join(" · ")}</small></span>
         </li>)}</ol>
       </details>}

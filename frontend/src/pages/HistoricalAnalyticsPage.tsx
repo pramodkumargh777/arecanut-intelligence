@@ -14,6 +14,7 @@ import { MonthlyRefresh, MonthlySnapshot } from "./MonthlyTrendsPage";
 import { MonthYearPicker } from "../components/MonthYearPicker";
 import { ExportButton } from "../components/ExportButton";
 import { anomalyEvents, type AnomalyEvent } from "../services/anomalies";
+import { exportableUrl, linkableUrl } from "../services/sourceLinks";
 
 const PriceChart = lazy(() => import("../components/PriceChart").then((module) => ({ default: module.PriceChart })));
 /** A price in whole rupees for reading; the CSV export keeps the exact figure. */
@@ -255,7 +256,7 @@ export function HistoricalAnalyticsPage() {
       </section>
       <section className="panel table-panel"><div className="panel-heading"><div><h2>{t.calendar}</h2><p>{t.calendarHint}</p></div><ExportButton label={t.exportHistory} onClick={() => downloadCsv([
         ["month", "weighted_price", "price_unit", "status", "review_flags", "review_explanations", "rolling_3", "rolling_12", "yoy_percent", "volatility_percent", "source_url", "fetched_at", "refresh_run_id"],
-        ...data.points.map((row) => [row.reporting_month, row.weighted_price, row.price_unit, row.status, row.review_flags.map((flag) => flag.code).join("; "), row.review_flags.map((flag) => flag.explanation).join("; "), row.rolling_3, row.rolling_12, row.yoy_percent, row.volatility_percent, row.source_url, row.fetched_at, row.refresh_run_id]),
+        ...data.points.map((row) => [row.reporting_month, row.weighted_price, row.price_unit, row.status, row.review_flags.map((flag) => flag.code).join("; "), row.review_flags.map((flag) => flag.explanation).join("; "), row.rolling_3, row.rolling_12, row.yoy_percent, row.volatility_percent, exportableUrl(row.source_url), row.fetched_at, row.refresh_run_id]),
       ], "areca-pulse-monthly-history.csv")} /></div>
         {(() => {
           const fetched = data.points.reduce((latest, row) => row.fetched_at && row.fetched_at > latest ? row.fetched_at : latest, "");
@@ -270,7 +271,7 @@ export function HistoricalAnalyticsPage() {
             <td className="numeric">{wholeRupees(row.rolling_3)}</td><td className="numeric">{wholeRupees(row.rolling_12)}</td>
             <td className="numeric">{row.volatility_percent == null ? "—" : `${row.volatility_percent.toFixed(1)}%`}</td>
             <td className="month-source">{row.source_url
-              ? <span className="month-source-line"><a href={row.source_url} target="_blank" rel="noreferrer" title={row.fetched_at ? t.platformFetched(format.timestamp(row.fetched_at)) : undefined}>{long ? t.longSource : "AGMARKNET"}</a>
+              ? <span className="month-source-line"><a href={linkableUrl(row.source_url)} target="_blank" rel="noreferrer" title={row.fetched_at ? t.platformFetched(format.timestamp(row.fetched_at)) : undefined}>{long ? t.longSource : "AGMARKNET"}</a>
                 {row.refresh_run_id && !long && <MonthlyEvidenceReview id={row.refresh_run_id} variety={variety} />}</span>
               : t.noObservation}</td></tr>)}
         </tbody></table></div>
@@ -282,7 +283,7 @@ export function HistoricalAnalyticsPage() {
         <div className="table-scroll" tabIndex={0} role="region" aria-label={t.seasonalAria}><table><caption>{t.seasonalCaption}</caption><thead><tr><th>{t.calendarMonth}</th><th className="numeric">{t.index}</th><th className="numeric">{t.completeYears}</th></tr></thead><tbody>{data.seasonal.map((row) => <tr key={row.month}><td>{t.months[row.month - 1]}</td><td className="numeric">{number(row.index)}</td><td className="numeric">{row.complete_years}</td></tr>)}</tbody></table></div>
         </details>
       </section>
-      {!long && <section className="panel"><div className="panel-heading"><div><h2>{t.snapshots}</h2><p>{t.snapshotsHint(data.versions.length, changes.length)}</p></div></div><div className="monthly-details"><details><summary>{t.inspectVersions}</summary><div className="table-scroll" tabIndex={0} role="region" aria-label={t.versionsAria}><table><caption>{t.versionsCaption}</caption><thead><tr><th>{t.month}</th><th>{t.pricePresence}</th><th>{t.fetchedAt}</th><th>{t.captured}</th><th>{c.source}</th></tr></thead><tbody>{data.versions.map((row) => <tr key={`${row.reporting_month}:${row.refresh_run_id}`}><td>{format.month(row.reporting_month)}</td><td>{row.variety_present ? number(row.weighted_price) : t.absent}</td><td>{format.timestamp(row.fetched_at)}</td><td><a href={api.monthlySnapshotUrl(row.refresh_run_id)} target="_blank" rel="noreferrer">{t.archivedCsv}</a></td><td><a href={row.source_url} target="_blank" rel="noreferrer">{t.officialCsv}</a></td></tr>)}</tbody></table></div></details><p className="phone-hide">{t.methodology}</p></div></section>}
+      {!long && <section className="panel"><div className="panel-heading"><div><h2>{t.snapshots}</h2><p>{t.snapshotsHint(data.versions.length, changes.length)}</p></div></div><div className="monthly-details"><details><summary>{t.inspectVersions}</summary><div className="table-scroll" tabIndex={0} role="region" aria-label={t.versionsAria}><table><caption>{t.versionsCaption}</caption><thead><tr><th>{t.month}</th><th>{t.pricePresence}</th><th>{t.fetchedAt}</th><th>{t.captured}</th><th>{c.source}</th></tr></thead><tbody>{data.versions.map((row) => <tr key={`${row.reporting_month}:${row.refresh_run_id}`}><td>{format.month(row.reporting_month)}</td><td>{row.variety_present ? number(row.weighted_price) : t.absent}</td><td>{format.timestamp(row.fetched_at)}</td><td><a href={api.monthlySnapshotUrl(row.refresh_run_id)} target="_blank" rel="noreferrer">{t.archivedCsv}</a></td><td>{linkableUrl(row.source_url) ? <a href={linkableUrl(row.source_url)} target="_blank" rel="noreferrer">{t.officialCsv}</a> : t.officialCsv}</td></tr>)}</tbody></table></div></details><p className="phone-hide">{t.methodology}</p></div></section>}
     </>}
     {/* Tapping a variety charts it in the history at the top of the page. */}
     <MonthlySnapshot onPick={(value) => { setVariety(value); document.querySelector(".page-stack")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }} />
@@ -376,7 +377,7 @@ function DailyAggregation() {
       {!shown.length ? <EmptyState title={t.noCaptured} /> : <>
       {shown.length < data.data.length && data.observations[0] && <p className="data-disclosure">{t.collectedFrom(format.date(data.observations[0].reporting_date))}</p>}
       <div className="table-scroll" tabIndex={0} role="region" aria-label={t.aggregatesAria}><table className="aggregate-table"><caption>{t.aggregatesCaption}</caption><thead><tr><th>{t.period}</th><th className="numeric">{dual(t.mean, t.meanShort)}</th><th className="numeric">{dual(t.minDaily, t.minShort)}</th><th className="numeric">{dual(t.maxDaily, t.maxShort)}</th><th className="numeric">{dual(t.reportedMissing, t.reportedMissingShort)}</th><th>{t.fetchedAt}</th></tr></thead><tbody>{shown.map((row) => <tr key={row.period}><td>{dual(`${format.date(row.from)} – ${format.date(row.to)}`, shortPeriod(row.from, row.to, t.months, interval === "monthly"))}</td><td className="numeric">{number(row.mean_average_price)}</td><td className="numeric">{number(row.minimum_average)}</td><td className="numeric">{number(row.maximum_average)}</td><td className="numeric">{row.reporting_days} / {row.calendar_days - row.reporting_days}</td><td>{row.fetched_at ? format.timestamp(row.fetched_at) : t.noCapturedRecord}</td></tr>)}</tbody></table></div></>}
-      <div className="monthly-details"><p className="phone-hide">{t.dailyMethodology}</p><details><summary>{t.underlying(data.observations.length)}</summary>{data.observations.map((row) => <p key={row.reporting_date}>{format.date(row.reporting_date)} · {number(row.average_price)} · <a href={row.source_url} target="_blank" rel="noreferrer">{c.source}</a> · {t.platformFetched(format.timestamp(row.fetched_at))}</p>)}</details></div>
+      <div className="monthly-details"><p className="phone-hide">{t.dailyMethodology}</p><details><summary>{t.underlying(data.observations.length)}</summary>{data.observations.map((row) => <p key={row.reporting_date}>{format.date(row.reporting_date)} · {number(row.average_price)} · {linkableUrl(row.source_url) ? <a href={linkableUrl(row.source_url)} target="_blank" rel="noreferrer">{c.source}</a> : c.source} · {t.platformFetched(format.timestamp(row.fetched_at))}</p>)}</details></div>
     </>}
   </section>;
 }

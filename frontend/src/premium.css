@@ -1,0 +1,213 @@
+/*
+ * Premium finish. Loaded after styles.css and before responsive.css (main.tsx), so it restyles every component the
+ * same way while the page-wide breakpoints keep the last word on layout.
+ *
+ * Paint only: surfaces, borders, shadows, radii, colour and small motion. Nothing here changes what a component shows
+ * or how it is laid out, so behaviour and the tests are untouched. Theme differences live in the tokens at the top of
+ * styles.css (--card-bg, --card-edge, --glow-color, --page-glow, --glass, --up), not in per-theme selectors; where a
+ * theme needs its own rule it uses :where(), so specificity stays at the component's own class.
+ *
+ *   1 Canvas · 2 Shell · 3 Surfaces · 4 Headings and figures · 5 Controls · 6 Chips and pills · 7 Source colour
+ *   8 Tables and lists · 9 Bars and meters · 10 Rankings · 11 Motion
+ */
+
+/* ---- 1 Canvas: a soft light at the top of every page --------------------------------------------------------------- */
+body { background: var(--bg); }
+.app-shell { background: var(--page-glow), var(--bg); background-repeat: no-repeat; }
+::selection { background: color-mix(in srgb, var(--brand-leaf) 32%, transparent); }
+:focus-visible { outline-color: var(--brand-leaf); }
+
+/* ---- 2 Shell -------------------------------------------------------------------------------------------------------- */
+.sidebar { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, var(--brand-tint)), var(--surface)); border-right-color: var(--card-line); }
+.brand { min-height: 72px; }
+.nav-group { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--subtle); }
+.nav-group:lang(kn) { letter-spacing: 0; text-transform: none; font-size: 12px; }
+.nav-link { min-height: 36px; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.nav-link:hover { background: color-mix(in srgb, var(--brand-tint) 55%, transparent); }
+.nav-link.active { background: linear-gradient(90deg, color-mix(in srgb, var(--brand-leaf) 16%, var(--surface)), color-mix(in srgb, var(--brand-leaf) 7%, var(--surface)));
+  border-color: color-mix(in srgb, var(--brand-leaf) 34%, transparent); color: var(--brand); box-shadow: 0 0 18px -8px var(--glow-color); }
+.nav-advanced { border-top-color: var(--card-line); }
+/* The tagline becomes a quiet card at the foot of the menu. */
+.sidebar-caption { margin: 12px 2px 14px; padding: 14px; border: 1px solid var(--card-line); border-radius: var(--radius);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--brand-leaf) 10%, var(--surface)), var(--surface) 70%); box-shadow: var(--card-edge); }
+.sidebar-caption p { color: var(--ink); font-size: 13.5px; line-height: 1.45; }
+.sidebar-caption small { color: var(--muted); }
+.topbar { border-bottom-color: var(--card-line); }
+.breadcrumb strong { font-weight: 600; }
+.page-content { width: min(1480px, 100%); padding-top: 24px; }
+.site-footer { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--bg))); border-top-color: var(--card-line); }
+.footer-report { border-color: var(--card-line); border-radius: var(--radius-lg);
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--brand-leaf) 14%, transparent), transparent 60%), var(--card-bg); box-shadow: var(--card-edge), var(--shadow); }
+.footer-email, .footer-social a { border-color: var(--card-line); background: var(--card-bg); }
+.footer-grid { border-bottom-color: var(--card-line); }
+
+/* ---- 3 Surfaces: every card, panel and board shares one finish ----------------------------------------------------- */
+.panel, .rate-card, .glance, .snapshot-card, .metric-card, .score-item, .fx-card, .fx-technical, .filter-bar, .methodology-note, .quality-banner,
+.quality-details > div, .market-district, .page-stack > .empty-state, .assistant-topic, .chat-answer, .anomaly-event, .home-actions a,
+.source-status-card, .assistant-options-grid, .home-follow-inline, .po-gauge, .fx-stats, .chat-sources-box, .metric-strip {
+  border-color: var(--card-line); background: var(--card-bg); box-shadow: var(--card-edge), var(--shadow); }
+.panel, .rate-card, .glance, .snapshot-card, .metric-card, .score-item, .filter-bar, .methodology-note, .quality-banner, .quality-details > div,
+.market-district, .page-stack > .empty-state, .anomaly-event, .home-actions a, .source-status-card { border-radius: var(--radius); }
+.panel { padding: 18px 20px; }
+.fx-card, .fx-technical, .fx-hero, .assistant-topic, .chat-sources-box { border-radius: var(--radius-lg); }
+.fx-hero { border-color: var(--card-line); box-shadow: var(--card-edge), var(--shadow);
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--brand-leaf) 16%, transparent), transparent 60%), var(--card-bg); }
+/* A surface inside a card sits a step down, so nesting reads without a second shadow. */
+.hold-summary > li, .hold-plan, .hold-medians li, .arrivals-facts > div, .chat-rates li, .chat-how, .hold-costs, .single-observation, .fx-horizons li.is-current, .po-note {
+  border-color: var(--card-line); background: color-mix(in srgb, var(--surface-2) 70%, transparent); border-radius: var(--radius-sm); }
+.otd { border-radius: var(--radius-lg); }
+.otd-readout { border-radius: var(--radius); }
+/* Interactive cards lift a little under the pointer. */
+@media (hover: hover) {
+  .home-actions a, .assistant-topic, .po-compare, .market-district, .hold-plan { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+  .home-actions a:hover, .po-compare:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--brand-leaf) 45%, var(--card-line)); box-shadow: var(--card-edge), var(--shadow-lift); }
+  .home-actions a:hover svg { color: var(--brand); }
+}
+/* Card heads and foots: hairlines that recede into the card. */
+.rate-card-head, .rate-card-foot, .market-breadth, .glance-head, .market-district-head, .arrivals-leaders-head, .arrivals-leaders-foot, .rate-more-toggle, .rate-more-note,
+.rate-row, .skeleton-row, .chart-foot, .chart-meta, .panel-bottom-link, .pagination, .score-foot, .chat-block, .chat-actions, .arrivals-source, .otd-note {
+  border-color: var(--card-line); }
+.glance-head, .arrivals-leaders-head, .arrivals-leaders-foot, .market-breadth { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+
+/* ---- 4 Headings and figures: tighter display type, tabular prices --------------------------------------------------- */
+.page-heading h1, .home-heading h1, .home-hero h1, .assistant-head h1 { font-weight: 700; letter-spacing: -.028em; line-height: 1.2; }
+.panel-heading h2, .section-heading h2, .home-section-heading h2, .scorecard-heading h2, .market-nearby-head h2, .imports-head h2, .fx-card-head h2 { font-weight: 650; letter-spacing: -.018em; }
+.home-price-section .home-section-heading h2 { font-weight: 650; }
+.glance-head h2 { font-size: 16px; font-weight: 650; }
+/* Small-caps labels on tablet and up; phones keep sentence case, where uppercase would wrap a label to two lines. */
+@media (min-width: 641px) {
+  .card-kicker, .metric-card > span, .metric-strip span, .chart-stats dt, .arrivals-leaders-head, .fx-board-labels, .fx-live-labels, .po-labels { letter-spacing: .04em; text-transform: uppercase; font-size: 11px; font-weight: 600; }
+  :lang(kn) :is(.card-kicker, .metric-card > span, .metric-strip span, .chart-stats dt, .arrivals-leaders-head) { letter-spacing: 0; text-transform: none; font-size: 12px; }
+}
+.snapshot-value, .metric-card strong, .glance-range, .rate-price strong, .score-value, .fx-stats dd, .arrivals-figure strong, .forecast-estimate, .otd-stat-price, .chat-rates strong {
+  font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.glance-range { font-size: 32px; font-weight: 700; }
+.metric-card strong { font-size: 28px; font-weight: 700; }
+.snapshot-value { font-weight: 700; }
+.rate-price strong { font-weight: 700; }
+.featured-card { background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--brand-leaf) 30%, transparent), transparent 65%), var(--brand); border-color: transparent; }
+:where(:root[data-theme="dark"]) .featured-card { background: radial-gradient(120% 140% at 0% 0%, rgb(98 201 140 / 22%), transparent 65%), #12291e;
+  border-color: color-mix(in srgb, var(--brand-leaf) 35%, transparent); box-shadow: var(--card-edge), 0 0 32px -14px var(--glow-color), var(--shadow); }
+
+/* ---- 5 Controls ------------------------------------------------------------------------------------------------------ */
+.button-secondary, .sort-button, .advanced-filters summary, .icon-button, .workspace-links a, .assistant-new {
+  border-color: var(--card-line); background: var(--card-bg); box-shadow: var(--card-edge); }
+.button-secondary:hover:not(:disabled), .advanced-filters summary:hover, .icon-button:hover, .workspace-links a:hover {
+  background: var(--card-bg); border-color: color-mix(in srgb, var(--brand-leaf) 45%, var(--card-line)); color: var(--ink); }
+.button-primary, .approve-button, .assistant-send {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 88%, #fff), var(--brand)); border-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 6px 18px -8px var(--glow-color); }
+.button-primary:hover:not(:disabled), .approve-button:hover:not(:disabled) { background: var(--brand-deep); box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 8px 22px -8px var(--glow-color); }
+.icon-button { border-radius: var(--radius-sm); }
+/* Fields: a recessed well, a brand ring on focus. */
+.filter-control input, .filter-control select, .filter-control textarea, .variety-select select, .token-form input, .month-year select, .commodity-select select,
+.search-field, .period-select, .market-find-field, .fx-select, .variety-phone select {
+  border-color: var(--control-line); border-radius: var(--radius-sm); background-color: color-mix(in srgb, var(--surface) 80%, var(--bg)); }
+:where(:root[data-theme="dark"]) :is(.filter-control input, .filter-control select, .filter-control textarea, .variety-select select, .token-form input, .month-year select,
+  .commodity-select select, .search-field, .period-select, .market-find-field, .fx-select, .variety-phone select) { border-color: var(--line-strong); }
+.search-field:focus-within, .market-find-field:focus-within, .fx-select:focus-within, .assistant-input:focus-within {
+  border-color: var(--brand-leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-leaf) 22%, transparent); }
+.filter-control :focus-visible, .variety-select :focus-visible, .token-form :focus-visible, .month-year select:focus-visible {
+  border-color: var(--brand-leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-leaf) 22%, transparent); }
+.assistant-input { border-color: var(--line-strong); background: var(--card-bg); border-radius: var(--radius-lg); }
+/* Segmented controls: a recessed track, a lifted thumb. */
+.language-toggle, .fx-segmented, .module-navigation, .otd-tabs { border: 1px solid var(--card-line); background: color-mix(in srgb, var(--surface-2) 70%, var(--bg)); }
+.language-toggle { border-radius: var(--radius-sm); padding: 3px; }
+.language-toggle button { border-radius: 7px; }
+.language-toggle.has-pill::after { border-radius: 7px; background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 86%, #fff), var(--brand)); box-shadow: 0 2px 10px -4px var(--glow-color); }
+.module-navigation { border-radius: var(--radius-sm); }
+.module-navigation a[aria-current="page"] { background: var(--card-bg); box-shadow: var(--card-edge), 0 1px 3px rgb(0 0 0 / 12%), inset 0 0 0 1px var(--card-line); }
+/* Filter pills (variety, town, more varieties): a chosen pill is tinted and ringed, not filled solid. */
+.variety-card, .variety-more-face, .town-pill-face, .market-chips a, .home-follow-link, .chat-follow-ups button, .my-town-save, .market-actions .rate-share, .home-hero .home-date-pill {
+  border-color: var(--card-line); background-color: color-mix(in srgb, var(--surface) 85%, transparent); box-shadow: var(--card-edge); }
+.variety-card[aria-pressed="true"], .variety-more-active .variety-more-face, .town-pill-active .town-pill-face, .my-town-save.is-saved {
+  border-color: color-mix(in srgb, var(--brand-leaf) 70%, transparent); background-color: color-mix(in srgb, var(--brand-leaf) 16%, var(--surface)); color: var(--brand);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-leaf) 25%, transparent), 0 0 20px -6px var(--glow-color); }
+:where(:root[data-theme="dark"]) :is(.variety-card[aria-pressed="true"], .variety-more-active .variety-more-face, .town-pill-active .town-pill-face, .my-town-save.is-saved) { color: var(--brand); }
+.variety-more-active .variety-more-face, :where(:root[data-theme="dark"]) .variety-more-active .variety-more-face {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2362c98c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.market-chips a:hover, .variety-card:hover:not([aria-pressed="true"]), .chat-follow-ups button:hover { border-color: color-mix(in srgb, var(--brand-leaf) 55%, transparent); color: var(--brand); }
+.market-mine { border-color: color-mix(in srgb, var(--brand-leaf) 55%, transparent); background: color-mix(in srgb, var(--brand-leaf) 12%, var(--surface)); }
+.drawer-theme { border-color: var(--card-line); background: var(--card-bg); }
+.chat-user { background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 88%, #fff), var(--brand)); box-shadow: 0 8px 22px -12px var(--glow-color); }
+
+/* ---- 6 Chips and pills: tinted, with a hairline of their own colour ------------------------------------------------ */
+.glance-trend.hold-up, .glance-trend.hold-down, .variety-month-chip:not(.is-flat), .fx-chip, .otd-date, .rate-top-mark, .arrivals-chip.is-busy, .fx-result.is-hit, .glance-source {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent); }
+.status-pill.tone-good { background: color-mix(in srgb, var(--brand-leaf) 12%, var(--surface)); color: var(--brand); border-color: color-mix(in srgb, var(--brand-leaf) 35%, transparent); }
+.status-pill.tone-neutral, .arrivals-chip.is-usual, .arrivals-chip.is-none, .market-district-count, .variety-month-count, .month-status-tag, .arrivals-when, .glance-trend {
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent); box-shadow: inset 0 0 0 1px var(--card-line); }
+.glance-trend.hold-up, .glance-trend.hold-down { background: color-mix(in srgb, currentColor 12%, transparent); }
+.glance-trend.hold-up { background: color-mix(in srgb, var(--brand-leaf) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-leaf) 40%, transparent); }
+.arrivals-chip.is-busy { background: color-mix(in srgb, var(--brand-leaf) 14%, transparent); }
+.market-district-count { color: var(--brand); background: color-mix(in srgb, var(--brand-leaf) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-leaf) 30%, transparent); }
+.source-tag, .market-row-sources span { border-radius: 6px; }
+.rate-source, .chat-cite, .chat-dates li { border-color: var(--card-line); background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+a.rate-source:hover { border-color: color-mix(in srgb, var(--brand-leaf) 55%, transparent); }
+/* A source named without a link (sourceLinks.ts) is a quiet tag: full width for its name, and no hover that would
+   suggest it can be clicked. */
+.arrivals-leaders-foot > span.rate-source { flex: none; }
+span.rate-source, span.rate-source:hover { color: var(--muted); border-color: var(--card-line); cursor: default; }
+/* The live report dot glows. */
+.home-date-dot { background: var(--brand-leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-leaf) 22%, transparent), 0 0 10px var(--glow-color); }
+.home-date-pill-old .home-date-dot { background: #d97706; box-shadow: 0 0 0 3px var(--warn-bg); }
+
+/* ---- 7 Source colour: each card is lit from its own stripe ---------------------------------------------------------- */
+.rate-card[data-source] {
+  background: radial-gradient(100% 70% at 50% 0%, color-mix(in srgb, var(--src-mark) 9%, transparent), transparent 70%), var(--card-bg);
+  box-shadow: inset 0 3px 0 var(--src-mark), var(--card-edge), var(--shadow), 0 -1px 16px -8px color-mix(in srgb, var(--src-mark) 55%, transparent); }
+.glance-tile[data-source] {
+  background: radial-gradient(110% 80% at 50% 0%, color-mix(in srgb, var(--src-mark) 10%, transparent), transparent 72%); }
+.glance-tiles { background: transparent; }
+
+/* ---- 8 Tables and lists -------------------------------------------------------------------------------------------- */
+th { padding: 10px 14px; background: color-mix(in srgb, var(--surface-2) 85%, var(--surface)); border-bottom-color: var(--card-line); color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .03em; }
+td { padding: 10px 14px; border-bottom-color: color-mix(in srgb, var(--card-line) 80%, transparent); }
+th:first-child { background: color-mix(in srgb, var(--surface-2) 85%, var(--surface)); }
+tbody tr { transition: background-color .12s ease; }
+tbody tr:hover, tbody tr:hover td:first-child { background: color-mix(in srgb, var(--brand-tint) 45%, var(--surface)); }
+.table-scroll { border-radius: var(--radius-sm); }
+.market-rows a { transition: background-color .12s ease; }
+.market-row-name strong { font-weight: 600; }
+.otd-list li + li, .assistant-topic li + li, .check-list li, .comparison-row, .review-row, .variety-month-row, .fx-board-row, .fx-live-row, .po-row, .po-arow { border-color: var(--card-line); }
+
+/* ---- 9 Bars and meters: lit from the top, the latest one glowing ---------------------------------------------------- */
+.arrivals-spark > span, .arrivals-bar { background: linear-gradient(180deg, color-mix(in srgb, var(--brand-leaf) 62%, transparent), color-mix(in srgb, var(--brand-leaf) 30%, transparent)); }
+.arrivals-spark > span.is-latest, .arrivals-bars li.is-latest .arrivals-bar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand-leaf) 100%, #fff 12%), var(--brand-leaf)); box-shadow: 0 0 12px -2px var(--glow-color); }
+.arrivals-spark > span.is-empty { background: var(--line-strong); box-shadow: none; }
+.arrivals-meter, .coverage-track, .coverage-meter, .po-chance i, .fx-bar { background: color-mix(in srgb, var(--surface-2) 90%, transparent); box-shadow: inset 0 0 0 1px var(--card-line); }
+.arrivals-meter span, .coverage-track span, .coverage-meter span, .po-chance b, .is-better .fx-bar i, .fx-key-top, .fx-hbar-top {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand-leaf) 70%, transparent), var(--brand-leaf)); box-shadow: 0 0 10px -2px var(--glow-color); }
+.imports-bar-fill { background: color-mix(in srgb, var(--line-strong) 80%, transparent); border-radius: 8px 8px 3px 3px; }
+.imports-bar-latest .imports-bar-fill { background: linear-gradient(180deg, color-mix(in srgb, var(--brand-leaf) 100%, #fff 10%), var(--brand-leaf)); box-shadow: 0 0 16px -4px var(--glow-color); }
+.town-history-years li { border: 1px solid var(--card-line); background: color-mix(in srgb, var(--brand-tint) 60%, transparent); box-shadow: var(--card-edge); }
+
+/* ---- 10 Rankings: the top three markets wear medals ------------------------------------------------------------------ */
+.arrivals-rank { background: color-mix(in srgb, var(--surface-2) 70%, transparent); box-shadow: inset 0 0 0 1px var(--card-line); }
+.arrivals-leaders li:nth-child(1) .arrivals-rank, .arrivals-leaders li.is-first .arrivals-rank {
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--brand-leaf) 45%, transparent), color-mix(in srgb, var(--brand-leaf) 14%, transparent));
+  color: var(--brand); box-shadow: inset 0 0 0 1.5px var(--brand-leaf), 0 0 14px -3px var(--glow-color); }
+.arrivals-leaders li:nth-child(2) .arrivals-rank { background: radial-gradient(circle at 35% 30%, rgb(214 222 230 / 40%), rgb(160 172 184 / 12%)); color: var(--ink-2); box-shadow: inset 0 0 0 1.5px #a9b4bf; }
+.arrivals-leaders li:nth-child(3) .arrivals-rank { background: radial-gradient(circle at 35% 30%, rgb(226 160 104 / 40%), rgb(176 110 60 / 12%)); color: #c37a3d; box-shadow: inset 0 0 0 1.5px #c98a52; }
+:where(:root[data-theme="dark"]) .arrivals-leaders li:nth-child(3) .arrivals-rank { color: #e6a56c; }
+.arrivals-leaders li { transition: background-color .12s ease; }
+@media (hover: hover) { .arrivals-leaders li:hover { background: color-mix(in srgb, var(--brand-tint) 40%, transparent); } }
+.arrivals-leaders li.is-mine { background: color-mix(in srgb, var(--brand-leaf) 10%, transparent); box-shadow: inset 3px 0 0 var(--brand-leaf); }
+.arrivals-icon, .assistant-topic-icon, .assistant-topic-q-icon, .pulse-icon, .empty-icon { border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--brand-leaf) 13%, transparent); color: var(--brand); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-leaf) 26%, transparent); }
+
+/* ---- 11 Motion: hover and press feel, never on reduced motion ----------------------------------------------------- */
+.market-chips a, .variety-card, .town-pill-face, .button-secondary, .button-primary, .icon-button { transition: transform .1s ease, background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .home-actions a:hover, .po-compare:hover { transform: none; }
+}
+
+/* ---- Native dropdowns: the site's chevron in place of the browser's own control (it differs by OS and theme) ---- */
+.filter-control select, .variety-select select, .commodity-select select, .month-year select, .arrivals-scope select {
+  -webkit-appearance: none; appearance: none; padding-right: 30px; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23525f57' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 11px center; }
+:where(:root[data-theme="dark"]) :is(.filter-control select, .variety-select select, .commodity-select select, .month-year select, .arrivals-scope select) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3b5a9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.filter-control select[multiple] { padding-right: 9px; background-image: none; }

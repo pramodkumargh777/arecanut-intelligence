@@ -21,6 +21,7 @@ import { pageParam, readPage, readPreset, readSort, sortParams, withoutFilters, 
 import { defineCopy, useCopy, useFormat, useLanguage } from "../services/language";
 import { COMMON, fetchStatusText } from "../services/commonCopy";
 import { ExportButton } from "../components/ExportButton";
+import { exportableUrl, linkableUrl } from "../services/sourceLinks";
 
 const PriceChart = lazy(() => import("../components/PriceChart").then((module) => ({ default: module.PriceChart })));
 /** Rows per page in the observation table. */
@@ -302,7 +303,7 @@ function QuoteTable({ rows, sort, onSort }: { rows: CooperativeQuote[]; sort?: Q
       {checks.some((check) => check.ok === false) && <span className="quality-chips row-warnings">{checks.filter((check) => check.ok === false).map((check) => <span key={check.label} className="status-pill tone-warn">{check.label}</span>)}</span>}</td>
       {phone ? [avg, min, max, ...normal, date, variety] : [date, variety, min, avg, max, ...normal]}
       <td className="col-quality"><span className="quality-chips">{checks.map((check) => <span key={check.label} className={`status-pill tone-${check.ok === null ? "neutral" : check.ok ? "good" : "warn"}`}>{check.label}</span>)}</span></td>
-      <td className="col-source"><a href={row.source_url} target="_blank" rel="noreferrer">{sourceName}</a><small className="quote-fetch">{t.platformFetched(format.timestamp(row.fetched_at))}</small></td></tr>; })}</tbody>
+      <td className="col-source">{linkableUrl(row.source_url) ? <a href={linkableUrl(row.source_url)} target="_blank" rel="noreferrer">{sourceName}</a> : sourceName}<small className="quote-fetch">{t.platformFetched(format.timestamp(row.fetched_at))}</small></td></tr>; })}</tbody>
   </table></div>;
 }
 
@@ -333,7 +334,7 @@ function CooperativeAbout({ source, data, coverage, awaitingReview, hasRows }: {
     {data && <><p>{t.statusLine(data.last_fetch ? t.lastRetrieval(fetchStatusText(c, data.last_fetch.status), format.timestamp(data.last_fetch.started_at)) : t.noRetrieval, awaitingReview)}</p>
       <p>{hasRows ? t.published : t.notPublished}{data.publication.latest_archived_reporting_date ? t.latestArchived(format.date(data.publication.latest_archived_reporting_date)) : ""}</p></>}
     {data?.last_fetch?.error_message && <p>{t.lastError(data.last_fetch.error_message)}</p>}
-    {assumedUnit && <details><summary>{t.recentFetches}</summary>{data?.recent_fetches.map((run) => <p key={`${run.source_url}:${run.started_at}`}><a href={run.source_url} target="_blank" rel="noreferrer">{c.sourceRequest}</a> · {fetchStatusText(c, run.status)} · {format.timestamp(run.started_at)} · {t.rowsExcluded(run.received_count == null ? c.unknown : String(run.received_count), run.excluded_count)}{run.error_message && <span role="alert"> · {run.error_message}</span>}</p>)}</details>}
+    {assumedUnit && <details><summary>{t.recentFetches}</summary>{data?.recent_fetches.map((run) => <p key={`${run.source_url}:${run.started_at}`}>{linkableUrl(run.source_url) ? <a href={linkableUrl(run.source_url)} target="_blank" rel="noreferrer">{c.sourceRequest}</a> : c.sourceRequest} · {fetchStatusText(c, run.status)} · {format.timestamp(run.started_at)} · {t.rowsExcluded(run.received_count == null ? c.unknown : String(run.received_count), run.excluded_count)}{run.error_message && <span role="alert"> · {run.error_message}</span>}</p>)}</details>}
     <p>{t.snapshotsNote}</p>
     <Link to="/data-quality">{t.inspect}</Link>
   </AboutData>;
@@ -430,7 +431,7 @@ function CooperativeMarketPage({ source }: { source: CooperativeSource }) {
   const tableRows = isCompare ? comparison : filtered;
   function exportRows() {
     downloadCsv([["source", "branch", "reporting_date", "variety", "minimum_price", "average_price", "maximum_price", "normal_price", "price_type", "price_unit", "unit_status", "source_url", "fetched_at"],
-      ...tableRows.map((row) => [row.source_key, row.branch, row.reporting_date, row.variety, row.minimum_price, row.average_price, row.maximum_price, row.normal_price, row.price_type, row.price_unit, row.unit_status, row.source_url, row.fetched_at])], `areca-pulse-${source}-branch-prices.csv`);
+      ...tableRows.map((row) => [row.source_key, row.branch, row.reporting_date, row.variety, row.minimum_price, row.average_price, row.maximum_price, row.normal_price, row.price_type, row.price_unit, row.unit_status, exportableUrl(row.source_url), row.fetched_at])], `areca-pulse-${source}-branch-prices.csv`);
   }
   return <div className="page-stack">
     <section className="page-heading"><div><h1>{mode.title(commodityDef ? commodityName(code, commodityDef, language) : t.marketFallback)}</h1><p className="page-intro">{mode.description}</p>

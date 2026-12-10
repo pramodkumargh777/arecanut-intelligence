@@ -11,6 +11,7 @@ import { defineCopy, useCopy, useFormat } from "../services/language";
 import { COMMON } from "../services/commonCopy";
 import { AboutData } from "../components/AboutData";
 import { ExportButton } from "../components/ExportButton";
+import { exportableUrl, linkableUrl } from "../services/sourceLinks";
 const domains = ["production", "weather", "trade", "policy", "news", "quality"] as const;
 type Domain = typeof domains[number];
 
@@ -106,7 +107,7 @@ const number = (value: number | null, missing: string) => value === null ? missi
 function EvidenceCell({ row }: { row: Evidence }) {
   const t = useCopy(COPY);
   const format = useFormat();
-  return <><a href={row.source_url} target="_blank" rel="noreferrer">{t.publisher}</a>{" · "}<a href={api.sourceCaptureUrl(row.capture_id)}>{t.archived}</a><small className="quote-fetch evidence-fetched">{t.platformFetched(format.timestamp(row.fetched_at))}</small>{row.publication_period && <small className="quote-fetch">{t.documentPublication(row.publication_period)}</small>}</>;
+  return <>{linkableUrl(row.source_url) ? <><a href={linkableUrl(row.source_url)} target="_blank" rel="noreferrer">{t.publisher}</a>{" · "}<a href={api.sourceCaptureUrl(row.capture_id)}>{t.archived}</a></> : t.publisher}<small className="quote-fetch evidence-fetched">{t.platformFetched(format.timestamp(row.fetched_at))}</small>{row.publication_period && <small className="quote-fetch">{t.documentPublication(row.publication_period)}</small>}</>;
 }
 type ModuleRow = Production | Trade | Weather | Bulletin;
 export function IntelligencePage() {
@@ -142,7 +143,7 @@ export function IntelligencePage() {
           : "partner" in row ? [row.period, row.partner, row.direction, row.quantity_tonnes, row.value_inr_lakh]
           : "date" in row ? [row.date, row.kind, row.temperature_max_c, row.temperature_min_c, row.precipitation_mm, row.grid_latitude, row.grid_longitude]
           : [row.release_id, row.title, row.published_on];
-        return [...values, row.source_url, row.publication_period, row.fetched_at, row.capture_id, row.content_hash];
+        return [...values, exportableUrl(row.source_url), row.publication_period, row.fetched_at, row.capture_id, row.content_hash];
       })], `areca-pulse-${domain}.csv`);
   }
   const columnType = domain === "production" || domain === "trade" || domain === "weather" ? domain : "bulletin";

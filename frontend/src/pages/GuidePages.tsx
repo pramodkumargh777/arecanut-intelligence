@@ -6,6 +6,7 @@ import { useLanguage } from "../services/language";
 import { COOPERATIVE_NAMES } from "../services/markets";
 import { varietyPath } from "../services/seo-pages";
 import { VARIETIES, VARIETY_GROUPS } from "../services/varieties";
+import { linkableUrl } from "../services/sourceLinks";
 
 /**
  * Every grade the cooperatives publish, grouped as the rates screen groups them, in the town directory's layout (one
@@ -69,6 +70,6 @@ export function RashiChaliGuidePage() {
       <Link to={varietyPath("rashi")}><strong>{language === "kn" ? "ರಾಶಿ ಅಡಿಕೆ ಧಾರಣೆ" : "Rashi arecanut price"}</strong><span>{guide.links[language]}</span><ArrowRight size={18} aria-hidden="true" /></Link>
       <Link to={varietyPath("chali")}><strong>{language === "kn" ? "ಚಾಲಿ ಅಡಿಕೆ ಧಾರಣೆ" : "Chali arecanut price"}</strong><span>{guide.links[language]}</span><ArrowRight size={18} aria-hidden="true" /></Link>
     </nav>
-    <p className="panel-note">{guide.sourcesHeading[language]}: {guide.sources.map((source, index) => <span key={source.url}>{index ? ", " : ""}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></span>)}</p>
+    <p className="panel-note">{guide.sourcesHeading[language]}: {guide.sources.map((source, index) => <span key={source.url}>{index ? ", " : ""}{linkableUrl(source.url) ? <a href={linkableUrl(source.url)} target="_blank" rel="noopener noreferrer">{source.label}</a> : source.label}</span>)}</p>
   </div>;
 }

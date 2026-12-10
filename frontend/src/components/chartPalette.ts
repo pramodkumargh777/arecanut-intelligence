@@ -98,17 +98,19 @@ export function chartPalette(theme: Theme) {
   const dark = theme === "dark";
   const ink: typeof INK = dark ? {
     900: "#f2f1e8", 800: "#e1eadf", 700: "#d3ddd2", 600: "#c5d3c6", 500: "#b3c2b5",
-    400: "#9cb3a3", 300: "#799484", 200: "#526a5b", 100: "#33463b", surface: "#192722",
+    400: "#9cb3a3", 300: "#6d8a79", 200: "#2b4538", 100: "#1a2d24", surface: "#0f1d17",
   } : INK;
-  const brand = dark ? "#b6d59d" : BRAND;
+  const brand = dark ? "#8fe0ad" : BRAND;
   return {
-    DARK: dark, INK: ink, BRAND: brand, BRAND_AREA: dark ? ["rgba(182,213,157,.24)", "rgba(182,213,157,.07)", "rgba(182,213,157,0)"] as const : BRAND_AREA,
+    DARK: dark, INK: ink, BRAND: brand, BRAND_AREA: dark ? ["rgba(143,224,173,.30)", "rgba(143,224,173,.08)", "rgba(143,224,173,0)"] as const : BRAND_AREA,
     SERIES_COLORS: dark ? [brand, "#c8d3c7", "#90ad9f", "#d1bb94"] : SERIES_COLORS,
     AXIS_LABEL: { ...AXIS_LABEL, color: ink[500] },
     AXIS_LINE: { lineStyle: { color: ink[300], width: 1 } },
-    GRID_LINE: { lineStyle: { color: ink[100], width: 1, type: "solid" as const } },
+    // Dashed, so the grid reads as a guide and never competes with the price line.
+    GRID_LINE: { lineStyle: { color: ink[200], width: 1, type: [3, 4] as number[], opacity: dark ? 0.7 : 0.9 } },
     TOOLTIP: { ...TOOLTIP, backgroundColor: ink.surface, borderColor: ink[200], textStyle: { ...TOOLTIP.textStyle, color: ink[900] },
-      ...(dark ? { extraCssText: "border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.45);" } : {}) },
+      extraCssText: dark ? "border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 0 1px rgba(143,224,173,.10);backdrop-filter:blur(8px);"
+        : "border-radius:12px;box-shadow:0 12px 28px rgba(11,61,46,.14),0 1px 3px rgba(11,61,46,.08);" },
     /** The hovered point: a filled dot ringed in the surface colour, with the same glow as the line. */
     hoverDot: (color: string) => ({ itemStyle: { color, borderColor: ink.surface, borderWidth: 1.5, ...lineGlow(color, dark) } }),
     tooltipHtml: (title: string, rows: { label?: string; value: string; marker?: string; strong?: boolean }[], note?: string) => tooltipHtml(title, rows, note, ink),
