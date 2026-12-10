@@ -30,6 +30,7 @@ import { RollingNumber } from "../components/RollingNumber";
 import { WhatsAppIcon } from "../components/WhatsAppIcon";
 import { CONTACT } from "../services/brand";
 import { ArrivalsLeaders } from "../components/MarketArrivals";
+import { linkableUrl } from "../services/sourceLinks";
 
 /** The three varieties most growers sell are picture cards; every other variety is in the "More varieties" list. */
 const HOME_VARIETIES = VARIETIES.filter((item) => item.everyday);
@@ -721,7 +722,7 @@ export function HomePage() {
             <div><h3 id={`rates-${source.key}`}>{language === "kn" ? source.kn : source.en}</h3>
               <span className="rate-card-basis">{copy.unitFoot}</span>
               {latest && <span className="rate-card-sub rate-card-latest">{copy.cardSub(dateText(latest, language), rows.length)}</span>}</div>
-            {rows[0] && <a className="rate-source" href={rows[0].source_url} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
+            {linkableUrl(rows[0]?.source_url) && <a className="rate-source" href={linkableUrl(rows[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
           </header>
           {sourceQueries.some((query) => query.isPending) ? <SkeletonRows label={copy.loading} /> : <>
             {sourceQueries.some((query) => query.isError) && <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => sourceQueries.filter((query) => query.isError).forEach((query) => void query.refetch())} />}
@@ -747,7 +748,7 @@ export function HomePage() {
               more: copy.shareMore, note: copy.shareBasis, url: varietyShareUrl(variety.key),
             })} />}
             {/* Phones hide the header, so its source link moves down here. */}
-            {rows[0] && <a className="rate-foot-source" href={rows[0].source_url} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
+            {linkableUrl(rows[0]?.source_url) && <a className="rate-foot-source" href={linkableUrl(rows[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
             <Link to={`/prices?feed=${source.key}${published.length === 1 ? `&variety=${encodeURIComponent(published[0])}` : ""}`} aria-label={copy.moreFrom(source.en)}>{copy.explore} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
         </section>;
       })}
@@ -761,7 +762,7 @@ export function HomePage() {
       {showTumcosCard && <section className="rate-card rate-card-coop" data-source="tumcos" aria-labelledby="rates-tumcos">
         <header className="rate-card-head">
           <div><h3 id="rates-tumcos">TUMCOS</h3><span className="rate-card-basis">{copy.unitFoot}</span><span className="rate-card-sub">{copy.tumcosSub}</span></div>
-          {tumcos[0] && <a className="rate-source" href={tumcos[0].source_url} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
+          {linkableUrl(tumcos[0]?.source_url) && <a className="rate-source" href={linkableUrl(tumcos[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
         </header>
         {tumcosQuery?.isPending ? <SkeletonRows label={copy.loading} rows={1} /> : tumcosQuery?.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void tumcosQuery.refetch()} /> : tumcos.length ? <ul className="rate-list">{tumcos.map((row) => <RateRow key={row.branch} row={row} today={today} language={language} showLabel highest={false} change={priceChange(row, tumcosHistory)}
           label={copy.tumcosLabel} sourceTag="TUMCOS" priceKey={copy.rowKey} />)}</ul> : <p className="rate-empty">{copy.tumcosEmpty}</p>}
@@ -769,7 +770,7 @@ export function HomePage() {
           title: copy.shareTumcosTitle, date: copy.shareReport(dateText(tumcos[0].reporting_date, language)),
           lines: tumcos.map((row) => ({ place: branchName(row.branch, language), price: rupees(row.average_price) })),
           more: copy.shareMore, note: copy.shareTumcosNote, url: varietyShareUrl(variety.key),
-        })} />}{tumcos[0] && <a className="rate-foot-source" href={tumcos[0].source_url} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
+        })} />}{linkableUrl(tumcos[0]?.source_url) && <a className="rate-foot-source" href={linkableUrl(tumcos[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
           <Link to="/prices?feed=tumcos" aria-label={copy.moreFrom("TUMCOS")}>{copy.explore} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
       </section>}
 

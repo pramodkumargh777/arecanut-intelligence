@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ABOUT_FILE, type AboutFile } from "../services/about";
 import { useLanguage } from "../services/language";
 import { AboutData } from "./AboutData";
+import { linkableUrl } from "../services/sourceLinks";
 
 /**
  * The page's "about this town / grade" text, in the same collapsed style as "About this data". The text comes from
@@ -27,6 +28,6 @@ export function PageAbout({ path }: { path: string }) {
   return <AboutData title={entry.title[language]}>
     {entry.paragraphs.map((paragraph) => <p key={paragraph.en}>{paragraph[language]}</p>)}
     {entry.links?.length ? <p>{entry.links.map((link, index) => <span key={link.path}>{index ? " · " : ""}<Link to={link.path}>{link.label[language]}</Link></span>)}</p> : null}
-    {entry.sources?.length ? <p>{language === "kn" ? "ಮೂಲ: " : "Source: "}{entry.sources.map((source, index) => <span key={source.url}>{index ? ", " : ""}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></span>)}</p> : null}
+    {entry.sources?.length ? <p>{language === "kn" ? "ಮೂಲ: " : "Source: "}{entry.sources.map((source, index) => <span key={source.url}>{index ? ", " : ""}{linkableUrl(source.url) ? <a href={linkableUrl(source.url)} target="_blank" rel="noopener noreferrer">{source.label}</a> : source.label}</span>)}</p> : null}
   </AboutData>;
 }

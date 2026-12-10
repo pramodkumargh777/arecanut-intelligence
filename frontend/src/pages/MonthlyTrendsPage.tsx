@@ -7,6 +7,7 @@ import { defineCopy, useCopy, useFormat, useLanguage } from "../services/languag
 import { COMMON, fetchStatusText } from "../services/commonCopy";
 import { MonthYearPicker } from "../components/MonthYearPicker";
 import { agmarknetVarietyName } from "../services/agmarknetVarieties";
+import { linkableUrl } from "../services/sourceLinks";
 
 const price = (value: number | null, missing: string) => value === null ? missing : new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -140,7 +141,7 @@ export function MonthlySnapshot({ onPick }: { onPick?: (variety: string) => void
     {query.isLoading ? <LoadingState label={t.loading} /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       : !data?.data.length ? <EmptyState title={t.noObservations}>{t.noObservationsHint}</EmptyState> :
       <div className="variety-month" aria-label={t.tableAria}>
-        <p className="rate-caption">{t.tableCaption}{rows[0]?.source_url && <> · {t.sourceLine} <a href={rows[0].source_url} target="_blank" rel="noreferrer">{t.csv}</a></>}{onPick && <> · {t.pickHint}</>}</p>
+        <p className="rate-caption">{t.tableCaption}{linkableUrl(rows[0]?.source_url) && <> · {t.sourceLine} <a href={linkableUrl(rows[0]?.source_url)} target="_blank" rel="noreferrer">{t.csv}</a></>}{onPick && <> · {t.pickHint}</>}</p>
         <div className="fx-segmented variety-month-sort" role="group" aria-label={t.sortLabel}>
           {(["usual", "price", "move"] as const).map((value) => <button key={value} type="button" aria-pressed={sort === value} onClick={() => setSort(value)}>{t.sorts[value]}</button>)}
         </div>

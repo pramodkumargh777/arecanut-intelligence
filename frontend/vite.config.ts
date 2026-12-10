@@ -16,6 +16,13 @@ import { addPrice, buildTownHistory, TOWN_HISTORY_DIR, townHistoryFile, type Dai
 import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE, type ApmcRate, type ArrivalDays, type ArrivalDayRow } from "./src/services/apmcRates";
 
 import { MONTH_NAMES_KN } from "../shared/dates";
+import { linkableUrl } from "./src/services/sourceLinks";
+
+/** A source as written into a built page: a link, unless it is a source the site does not link to (sourceLinks.ts). */
+const sourceHtml = (source: { url: string; label: string }) => {
+  const url = linkableUrl(source.url);
+  return url ? `<a href="${url}" rel="noopener">${escapeHtml(source.label)}</a>` : escapeHtml(source.label);
+};
 
 /** Where the site is served. Link previews and the sitemap need absolute addresses. */
 const DEFAULT_SITE_URL = "https://adikenaadi.com";
@@ -495,7 +502,7 @@ function aboutHtml(entry: AboutEntry) {
   return `<h2>${escapeHtml(entry.title.kn)} · ${escapeHtml(entry.title.en)}</h2>`
     + entry.paragraphs.map((paragraph) => `<p lang="kn">${escapeHtml(paragraph.kn)}</p><p lang="en">${escapeHtml(paragraph.en)}</p>`).join("")
     + (entry.links?.length ? `<ul>${entry.links.map((link) => `<li><a href="${link.path}">${escapeHtml(link.label.kn)} · ${escapeHtml(link.label.en)}</a></li>`).join("")}</ul>` : "")
-    + (entry.sources?.length ? `<p>ಮೂಲ · Source: ${entry.sources.map((source) => `<a href="${source.url}" rel="noopener">${escapeHtml(source.label)}</a>`).join(", ")}</p>` : "");
+    + (entry.sources?.length ? `<p>ಮೂಲ · Source: ${entry.sources.map(sourceHtml).join(", ")}</p>` : "");
 }
 
 /** A variety page as plain HTML: heading, latest rates (when there are any), then what the grade is and who reports it. */
@@ -539,7 +546,7 @@ function guideHtml() {
     + `<h2>${escapeHtml(guide.table.heading.kn)} · ${escapeHtml(guide.table.heading.en)}</h2><table><thead><tr><th></th><th>${escapeHtml(guide.table.columns.rashi.kn)} · ${escapeHtml(guide.table.columns.rashi.en)}</th><th>${escapeHtml(guide.table.columns.chali.kn)} · ${escapeHtml(guide.table.columns.chali.en)}</th></tr></thead><tbody>${rows}</tbody></table>`
     + `<h2>${escapeHtml(guide.prices.heading.kn)} · ${escapeHtml(guide.prices.heading.en)}</h2>${both(guide.prices.text)}`
     + `<p><a href="/variety/rashi">ರಾಶಿ ಅಡಿಕೆ ಧಾರಣೆ · Rashi arecanut price</a> · <a href="/variety/chali">ಚಾಲಿ ಅಡಿಕೆ ಧಾರಣೆ · Chali arecanut price</a></p>`
-    + `<p>ಮೂಲಗಳು · Sources: ${guide.sources.map((source) => `<a href="${source.url}" rel="noopener">${escapeHtml(source.label)}</a>`).join(", ")}</p></main>`;
+    + `<p>ಮೂಲಗಳು · Sources: ${guide.sources.map(sourceHtml).join(", ")}</p></main>`;
 }
 
 /**

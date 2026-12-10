@@ -11,6 +11,7 @@ import { calendarDateToTime, DAY_MS } from "../../../shared/dates";
 import { defineCopy, formatDate, formatMonth, useCopy, useLanguage } from "../services/language";
 import { areaStops, CHART_FONT, chartMotion, lineGlow, useChartMotion, useChartPalette } from "./chartPalette";
 import { eventsBetween } from "../services/market-events";
+import { linkableUrl } from "../services/sourceLinks";
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, AriaComponent, MarkLineComponent, CanvasRenderer]);
 
@@ -219,7 +220,7 @@ export function PriceChart({ points = [], averagePoints, quotePoints, unitNote =
     <ReactEChartsCore echarts={echarts} option={{ ...option, ...motion }} replaceMerge={["series"]} lazyUpdate onChartReady={onChartReady} autoResize={false} style={{ height: 300, width: "100%" }} />
     {events.length > 0 && <ol className="chart-events" aria-label={t.eventsAria}>
       {events.map((event, index) => <li key={event.date}><span className="chart-event-number" aria-hidden="true">{index + 1}</span>
-        <span><time dateTime={event.date}>{formatDate(event.date, language)}</time>{event.kind === "in-force" ? ` · ${t.inForce}` : ""} · {event[language]} <a href={event.source.url} target="_blank" rel="noreferrer" title={event.source.name}>{t.source}</a></span></li>)}
+        <span><time dateTime={event.date}>{formatDate(event.date, language)}</time>{event.kind === "in-force" ? ` · ${t.inForce}` : ""} · {event[language]} {linkableUrl(event.source.url) && <a href={linkableUrl(event.source.url)} target="_blank" rel="noreferrer" title={event.source.name}>{t.source}</a>}</span></li>)}
     </ol>}
     <p className="price-chart-caption">{label} · {t.perQuintal}{unitNote} · {coverage}{missingNote}. {t.caption(markers, monthly)}</p>
     {table}

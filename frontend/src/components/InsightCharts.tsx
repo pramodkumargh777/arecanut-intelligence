@@ -118,6 +118,13 @@ export function LineSeriesChart({ categories, series, band, valueFormat = "inr",
 }
 
 /** Vertical category bars (histograms, seasonal indices, error comparisons). Null bars are omitted, not zero-filled. */
+/** A bar lit from its tip: the full colour at the end of the bar, softening toward the axis. Non-hex colours stay flat. */
+function barFill(color: string, horizontal: boolean, negative: boolean) {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+  const stops = [{ offset: 0, color }, { offset: 1, color: withAlpha(color, 0.5) }];
+  return horizontal ? new echarts.graphic.LinearGradient(1, 0, 0, 0, stops) : new echarts.graphic.LinearGradient(0, negative ? 1 : 0, 0, negative ? 0 : 1, stops);
+}
+
 export function CategoryBarChart({ categories, values, name, color: givenColor, valueFormat = "inr", description, height = 280, referenceLine, horizontal = false, tooltipLabels }: {
   categories: string[]; values: (number | null)[]; name: string; color?: string | ((index: number) => string); valueFormat?: "inr" | "percent" | "count" | "index" | "ratio";
   description: string; height?: number; referenceLine?: { value: number; label?: string }; horizontal?: boolean; tooltipLabels?: string[];
@@ -143,7 +150,7 @@ export function CategoryBarChart({ categories, values, name, color: givenColor, 
     xAxis: horizontal ? valueAxis : categoryAxis, yAxis: horizontal ? categoryAxis : valueAxis,
     series: [{
       name, type: "bar", barMaxWidth: horizontal ? 14 : 22, barCategoryGap: "32%",
-      data: values.map((value, index) => ({ value, itemStyle: { color: typeof color === "function" ? color(index) : color, borderRadius: horizontal ? [0, 3, 3, 0] : (value ?? 0) < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0] } })),
+      data: values.map((value, index) => ({ value, itemStyle: { color: barFill(typeof color === "function" ? color(index) : color, horizontal, (value ?? 0) < 0), borderRadius: horizontal ? [0, 4, 4, 0] : (value ?? 0) < 0 ? [0, 0, 4, 4] : [4, 4, 0, 0] } })),
       ...(referenceLine ? { markLine: { silent: true, symbol: "none", animation: false, label: labelled ? { formatter: referenceLine.label, color: INK[500], fontSize: 11, position: horizontal ? "start" : labelInside ? "insideStartTop" : "end", ...(labelInside ? { backgroundColor: INK.surface, padding: [1, 4], borderRadius: 3 } : {}) } : { show: false }, lineStyle: { color: INK[400], width: 1, type: "solid" }, data: [horizontal ? { xAxis: referenceLine.value } : { yAxis: referenceLine.value }] } } : {}),
     }],
   };

@@ -7,6 +7,7 @@ import { QueuePager, useStepBackWhenEmpty } from "./QueuePager";
 import { useReviewerAccess } from "./useReviewerAccess";
 import { reviewFlags, unitPublishable, type CooperativeQuote, type CooperativeSource } from "../services/cooperative";
 import { EmptyState, ErrorState, LoadingState } from "./State";
+import { linkableUrl } from "../services/sourceLinks";
 
 const COPY = defineCopy({
   en: {
@@ -114,7 +115,7 @@ export function QueueRow({ row, busy, onReview }: { row: CooperativeQuote; busy:
     {row.hold_reason && row.held_at && <p role="note">{t.heldSince(format.timestamp(row.held_at))} <span lang="en">{row.hold_reason}</span>.
       {row.auto_reject_at ? <> {t.autoReject(format.timestamp(row.auto_reject_at))}</> : null}</p>}
     {row.validation_message && <p role="note" lang="en">{row.validation_message}</p>}
-    <details className="review-evidence"><summary>{t.evidence}</summary><p><a href={row.source_url} target="_blank" rel="noreferrer">{t.source}</a>{t.fetched(format.timestamp(row.fetched_at), row.source_published_at ?? t.notSupplied)}{row.source_record_id ? t.record(row.source_record_id) : ""}{row.ingest_mode ? t.mode(row.ingest_mode) : ""}</p><pre>{row.raw_record}</pre></details>
+    <details className="review-evidence"><summary>{t.evidence}</summary><p>{linkableUrl(row.source_url) ? <a href={linkableUrl(row.source_url)} target="_blank" rel="noreferrer">{t.source}</a> : t.source}{t.fetched(format.timestamp(row.fetched_at), row.source_published_at ?? t.notSupplied)}{row.source_record_id ? t.record(row.source_record_id) : ""}{row.ingest_mode ? t.mode(row.ingest_mode) : ""}</p><pre>{row.raw_record}</pre></details>
   </div><div className="review-actions"><button className="approve-button" disabled={busy || row.status !== "pending"} title={publishable ? undefined : t.archiveNote} onClick={() => onReview("approve")}>{publishable ? t.verify : t.accept}</button>
     <button className="reject-button" disabled={busy} onClick={() => onReview("reject")}>{t.reject}</button></div></article>;
 }

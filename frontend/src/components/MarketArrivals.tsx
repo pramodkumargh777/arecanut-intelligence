@@ -12,6 +12,7 @@ import { placeName } from "../services/places";
 import type { RecentArrivals, RecentMarketArrivals } from "../services/supply";
 import { LineSeriesChart } from "./InsightCharts";
 import { ErrorState, SkeletonRows } from "./State";
+import { linkableUrl } from "../services/sourceLinks";
 
 /**
  * Market arrivals from the daily APMC reports (KRAMA): the latest day at one town's APMC, the busiest markets this week,
@@ -269,7 +270,7 @@ export function ArrivalsLeaders({ town, limit = 6 }: { town?: MarketPlace; limit
       </ol>
       <footer className="arrivals-leaders-foot">
         <span>{copy.stateWeek(qtl(data.state.week_quintals))}{change !== null && <> · {copy.vsLastWeek(change)}</>}</span>
-        <a className="rate-source" href={data.source.url} target="_blank" rel="noreferrer">KRAMA<ExternalLink size={14} aria-hidden="true" /></a>
+        {linkableUrl(data.source.url) ? <a className="rate-source" href={linkableUrl(data.source.url)} target="_blank" rel="noreferrer">KRAMA<ExternalLink size={14} aria-hidden="true" /></a> : <span className="rate-source">KRAMA</span>}
       </footer>
     </div>
   </section>;
