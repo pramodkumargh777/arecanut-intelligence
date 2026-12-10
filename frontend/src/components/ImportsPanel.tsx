@@ -4,6 +4,7 @@ import { api } from "../services/api";
 import { defineCopy, useCopy, useLanguage } from "../services/language";
 import type { Trade } from "../services/modules";
 import { linkableUrl } from "../services/sourceLinks";
+import { Flag, hasFlag } from "./Flag";
 
 const COPY = defineCopy({
   en: {
@@ -113,7 +114,7 @@ export function ImportsPanel() {
       <p className="imports-sources-title">{t.top} ({latest.period})</p>
       <ul className="imports-partners">
         {top.map((row, index) => <li key={row.partner} className={`imports-tone-${index + 1}`}>
-          <span className="imports-partner-name">{country(row.partner)}</span>
+          <span className={`imports-partner-name${hasFlag(row.partner) ? " has-flag" : ""}`}><Flag country={row.partner} />{country(row.partner)}</span>
           <strong>{tonnes(row.quantity_tonnes!)} {t.tonnes}</strong>
           <small>{share(row.quantity_tonnes!).toFixed(0)}%</small>
         </li>)}
