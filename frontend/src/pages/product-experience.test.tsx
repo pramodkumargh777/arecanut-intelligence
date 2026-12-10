@@ -446,9 +446,15 @@ describe("market experience", () => {
       trade("2024-25", "Bangladesh", 12155), trade("2024-25", "Indonesia", 11590), trade("2024-25", "Sri Lanka", 8354), trade("2024-25", "UAE", 390), trade("2024-25", "Bhutan", null),
     ], attempts: [] });
     const html = render(<ImportsPanel />);
-    expect(html).toContain("42,174");
-    expect(html).toContain("+7% on 2023-24");
-    expect(html).toContain("Bangladesh 12,155 · Indonesia 11,590 · Sri Lanka 8,354");
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("42,174 tonnes in 2024-25 +7% on 2023-24");
+    // Each year on one axis, with its change on the year before (the first year has none).
+    expect(text).toContain("39k 39,443 tonnes");
+    expect(text).toContain("42k 42,174 tonnes");
+    expect(html).toContain('class="imports-yoy">+7% YoY');
+    // The three largest sources in order, with their share of the total; the rest are "Others".
+    expect(text).toContain("Largest sources (2024-25) Bangladesh 12,155 tonnes 29% Indonesia 11,590 tonnes 27% Sri Lanka 8,354 tonnes 20%");
+    expect(text).toContain("Others 24%");
     expect(html).toContain('href="https://dasd.example/imports.pdf"');
   });
 
