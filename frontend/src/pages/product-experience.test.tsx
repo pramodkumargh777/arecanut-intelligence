@@ -52,7 +52,7 @@ import { balancedColumns, MarketIndexPage, MarketPage } from "./MarketPage";
 import { MARKET_PLACES, marketBySlug, marketRedirects, marketSlugAliases, townSearch } from "../services/markets";
 import { freshestApmcRates } from "../services/apmcRates";
 import { addPrice, buildTownHistory, monthRange, type DailyPrices } from "../services/townHistory";
-import { isDatedTitle, marketSeo, seoPage, snippetFrom, withSnippet } from "../services/seo-pages";
+import { datasetJsonLd, isWrittenForPath, marketSeo, seoPage, snippetFrom, webPageJsonLd, withSnippet } from "../services/seo-pages";
 
 const state = vi.hoisted(() => ({
   cooperative: [] as object[],
@@ -1332,9 +1332,15 @@ describe("town pages", () => {
     expect(shown.kn.description).not.toContain("ಬೆಟ್ಟೆ");
     expect(shown.en.description).toContain("Rashi, Chali and more");
     expect(shown.en.description).not.toContain("Bette");
-    // A dated written title is still recognised, so the app keeps it.
+    // Title stays evergreen so slower crawls never display a stale date; description carries the fresh dated rate.
     const dated = withSnippet(shown, snippetFrom([{ name: "ರಾಶಿ", date: "2026-12-03", price: 40464 }], 2, "2026-12-03"));
-    expect(isDatedTitle(dated.kn.title, marketSeo(sagara).kn)).toBe(true);
+    expect(dated.kn.title).toBe(marketSeo(sagara).kn.title);
+    expect(dated.kn.description.startsWith("3 ಡಿಸೆಂಬರ್ ಧಾರಣೆ: ರಾಶಿ ₹40,464.")).toBe(true);
+    expect(isWrittenForPath({ path: "/market/sagara", canonicalPath: "/market/sagara" }, "/market/sagara")).toBe(true);
+    expect(isWrittenForPath({ path: "/market/sagara/", canonicalPath: "/market/sagara" }, "/market/sagara/")).toBe(true);
+    expect(isWrittenForPath({ path: "/market/sagara", canonicalPath: "/" }, "/market/sagara")).toBe(false);
+    expect(searchablePath("/market/sagara/")).toBe(true);
+    expect(searchablePath("/variety/rashi/")).toBe(true);
   });
 
   it("serves private client-only pages through the noindex shell, and nothing else", () => {
@@ -1344,7 +1350,7 @@ describe("town pages", () => {
     expect(rules.every(([from]) => !from.includes("*"))).toBe(true);
   });
 
-  it("dates search snippets with the newest rates, and only when they are fresh", () => {
+  it("keeps titles evergreen while dating fresh meta descriptions, emitting WebPage/Dataset JSON-LD, and blocking UI chrome from snippets", () => {
     const home = seoPage("/")!;
     const rows = [
       { name: "ರಾಶಿ", date: "2026-11-19", price: 52400 }, { name: "ರಾಶಿ", date: "2026-11-18", price: 51000 }, // a day older: not quoted under the 19 Nov date
@@ -1352,19 +1358,32 @@ describe("town pages", () => {
       { name: "ಚಾಲಿ", date: "2026-11-19", price: 46000 }, { name: "ಬೆಟ್ಟೆ", date: "2026-11-19", price: 50000 },
     ];
     const dated = withSnippet(home, snippetFrom(rows, 2, "2026-11-19"));
-    expect(dated.kn.title).toBe("ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ 19 ನವೆಂಬರ್ · Arecanut price today | ಅಡಿಕೆ ನಾಡಿ");
+    expect(dated.kn.title).toBe(home.kn.title);
     expect(dated.kn.description).toMatch(/^19 ನವೆಂಬರ್ ಧಾರಣೆ: ರಾಶಿ ₹52,400, ಚಾಲಿ ₹46,000\. ಇಂದಿನ/);
     expect(dated.en).toEqual(home.en);
-    expect(isDatedTitle(dated.kn.title, home.kn)).toBe(true);
-    expect(isDatedTitle(home.kn.title, home.kn)).toBe(false);
-    expect(isDatedTitle(seoPage("/prices")!.kn.title, home.kn)).toBe(false);
-    // Rates a week old keep the plain title rather than a stale date.
+    // Rates a week old keep the plain description.
     expect(withSnippet(home, snippetFrom(rows, 2, "2026-11-27"))).toBe(home);
     expect(withSnippet(home, snippetFrom([], 2, "2026-11-19"))).toBe(home);
     const rashi = seoPage("/variety/rashi")!;
     const variety = withSnippet(rashi, snippetFrom(rows.slice(0, 2).map((row) => ({ ...row, name: "" })), 1, "2026-11-20"));
+    expect(variety.kn.title).toBe(rashi.kn.title);
     expect(variety.kn.description.startsWith("19 ನವೆಂಬರ್ ಧಾರಣೆ: ₹52,400. ")).toBe(true);
-    expect(isDatedTitle(variety.kn.title, rashi.kn)).toBe(true);
+
+    // Structured data: WebPage carries dateModified when verified; Dataset satisfies Google's >=50 char description rule.
+    const webPage = webPageJsonLd("https://adikenaadi.com", seoPage("/market/shivamogga")!, "2026-12-11");
+    expect(webPage).toMatchObject({ "@type": "WebPage", dateModified: "2026-12-11", url: "https://adikenaadi.com/market/shivamogga" });
+    expect(webPageJsonLd("https://adikenaadi.com", seoPage("/analytics")!)).not.toHaveProperty("dateModified");
+    const dataset = datasetJsonLd("https://adikenaadi.com", seoPage("/analytics")!, { dateModified: "2026-12-11" });
+    expect(dataset["@type"]).toBe("Dataset");
+    expect(dataset.description.length).toBeGreaterThanOrEqual(50);
+    expect(dataset.dateModified).toBe("2026-12-11");
+
+    // UI jump links and filter bars carry data-nosnippet and whitespace separators so Google never scrapes "MAMCOSTSSTMS".
+    const homeHtmlRendered = render(<HomePage />);
+    expect(homeHtmlRendered).toContain('<div class="home-filters" data-nosnippet=""');
+    expect(homeHtmlRendered).toContain('<nav class="home-sections" data-nosnippet=""');
+    const navMatch = /<nav class="home-sections"[^>]*>([\s\S]*?)<\/nav>/.exec(homeHtmlRendered)?.[1] ?? "";
+    expect(navMatch.replace(/<[^>]+>/g, "")).toBe("MAMCOS TSS TMS Sirsi TUMCOS APMC");
   });
 });
 

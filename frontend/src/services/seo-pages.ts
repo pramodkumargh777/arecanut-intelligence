@@ -170,9 +170,14 @@ export const SEO_PAGES: SeoPage[] = [
   },
 ];
 
+export const cleanPath = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path || "/");
+
 /** Each variety has its own address, so a search for "Rashi arecanut price" can land on that variety's rates. */
 export const varietyPath = (key: string) => `/variety/${key}`;
-export const varietyFromPath = (path: string) => path.startsWith("/variety/") ? VARIETIES.find((variety) => varietyPath(variety.key) === path) : undefined;
+export const varietyFromPath = (path: string) => {
+  const clean = cleanPath(path);
+  return clean.startsWith("/variety/") ? VARIETIES.find((variety) => varietyPath(variety.key) === clean) : undefined;
+};
 
 /** The main branch of each cooperative, for descriptions that must stay short enough for a results page. */
 const SOURCE_MAIN_BRANCH = { mamcos: "ಮ್ಯಾಮ್ಕೋಸ್ ಶಿವಮೊಗ್ಗ", tss: "ಟಿಎಸ್‌ಎಸ್ ಶಿರಸಿ", tms: "ಟಿಎಂಎಸ್ ಶಿರಸಿ" };
@@ -280,9 +285,10 @@ function townDescription(lead: string, grades: string[]) {
 }
 
 /*
- * Dated search snippets. A grower searching "ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ" picks the result that shows today's date and price, so the
- * build (refreshed after each morning and evening collection) writes the newest rate date into the Kannada title and
- * leads the description with those rates. The visible page is unchanged; only the head of the written HTML differs.
+ * Dated search snippets. A grower searching "ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ" picks the result that shows recent rates, while a
+ * hardcoded past date in <title> ("7 ಡಿಸೆಂಬರ್") makes a slower-crawled page look stale across weekends or crawl gaps.
+ * The build keeps <title> evergreen (saving ~12 characters of SERP headline width) and leads the meta description with
+ * the newest reporting date and prices when fresh, paired with WebPage/Dataset dateModified JSON-LD.
  */
 
 const KN_MONTHS = ["ಜನವರಿ", "ಫೆಬ್ರವರಿ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂಬರ್", "ಅಕ್ಟೋಬರ್", "ನವೆಂಬರ್", "ಡಿಸೆಂಬರ್"];
@@ -295,7 +301,7 @@ export const knDate = (date: string) => `${Number(date.slice(8, 10))} ${KN_MONTH
  * the newest date, 27 Nov 2026).
  */
 const SNIPPET_WINDOW_DAYS = 0;
-/** A snippet is written only when its date is this recent at build time; otherwise the page keeps its plain title. */
+/** A snippet is written only when its date is this recent at build time; otherwise the page keeps its plain description. */
 const SNIPPET_MAX_AGE_DAYS = 4;
 
 export type SnippetRow = { name: string; date: string; price: number | null };
@@ -321,28 +327,68 @@ export function snippetFrom(rows: SnippetRow[], limit = 2, today = new Date().to
 
 const rupee = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 
-/** The page with the snippet's date in its Kannada title and its rates leading the Kannada description. */
+/** Keeps the title evergreen and leads the Kannada description with the snippet's reporting date and prices. */
 export function withSnippet(page: SeoPage, snippet: Snippet | null): SeoPage {
   if (!snippet?.prices.length) return page;
   const date = knDate(snippet.date);
-  const split = page.kn.title.indexOf(" · ");
-  const title = split < 0 ? `${page.kn.title} ${date}` : `${page.kn.title.slice(0, split)} ${date}${page.kn.title.slice(split)}`;
   const rates = snippet.prices.map(({ name, low, high }) => `${name ? `${name} ` : ""}${rupee(low)}${high > low ? `–${rupee(high)}` : ""}`).join(", ");
-  return { ...page, kn: { title, description: `${date} ಧಾರಣೆ: ${rates}. ${page.kn.description}` } };
+  return { ...page, kn: { title: page.kn.title, description: `${date} ಧಾರಣೆ: ${rates}. ${page.kn.description}` } };
 }
 
-/** Whether a title is the dated form of a page's Kannada title, as withSnippet writes it. */
-export function isDatedTitle(title: string, kn: SeoText) {
-  const split = kn.title.indexOf(" · ");
-  const [head, rest] = split < 0 ? [kn.title, ""] : [kn.title.slice(0, split), kn.title.slice(split)];
-  return title !== kn.title && title.startsWith(`${head} `) && title.endsWith(rest)
-    && KN_MONTHS.some((month) => title.slice(head.length, title.length - rest.length).endsWith(` ${month}`));
+/** Whether the initial HTML's head was written specifically for `pathname` (as opposed to a dev/fallback shell). */
+export function isWrittenForPath(written: { path: string; canonicalPath: string } | null, pathname: string): boolean {
+  if (!written || !written.canonicalPath) return false;
+  const target = cleanPath(pathname);
+  return cleanPath(written.path) === target && cleanPath(written.canonicalPath) === target;
+}
+
+/** schema.org WebPage with optional verified reporting date as dateModified. */
+export function webPageJsonLd(siteUrl: string, page: SeoPage, dateModified?: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: page.kn.title,
+    description: page.kn.description,
+    url: `${siteUrl}${page.path}`,
+    inLanguage: ["kn", "en"],
+    isPartOf: { "@type": "WebSite", name: "ಅಡಿಕೆ ನಾಡಿ", url: `${siteUrl}/` },
+    ...(dateModified ? { dateModified } : {}),
+  };
+}
+
+/** schema.org Dataset for verified price, arrival and historical series routes (description >= 50 chars per Google guidelines). */
+export function datasetJsonLd(
+  siteUrl: string,
+  page: SeoPage,
+  options: { dateModified?: string; temporalCoverage?: string; variableMeasured?: string } = {},
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    name: `${page.label.kn} · ${page.label.en} — ಅಡಿಕೆ ನಾಡಿ (Areca Pulse)`,
+    description: `${page.kn.description} ${page.en.description}`.trim(),
+    url: `${siteUrl}${page.path}`,
+    inLanguage: ["kn", "en"],
+    isAccessibleForFree: true,
+    keywords: ["arecanut price", "adike rate", "ಅಡಿಕೆ ಧಾರಣೆ", "ಅಡಿಕೆ ರೇಟ್", "Karnataka APMC", "MAMCOS", "TSS"],
+    creator: {
+      "@type": "Organization",
+      name: "ಅಡಿಕೆ ನಾಡಿ",
+      alternateName: ["Adike Naadi", "Areca Pulse"],
+      url: `${siteUrl}/`,
+    },
+    spatialCoverage: { "@type": "Place", name: "Karnataka, India" },
+    variableMeasured: options.variableMeasured ?? "Arecanut market price (INR per quintal)",
+    ...(options.temporalCoverage ? { temporalCoverage: options.temporalCoverage } : {}),
+    ...(options.dateModified ? { dateModified: options.dateModified } : {}),
+  };
 }
 
 export function seoPage(path: string): SeoPage | undefined {
-  const variety = varietyFromPath(path);
+  const clean = cleanPath(path);
+  const variety = varietyFromPath(clean);
   if (variety) return varietySeo(variety);
-  const place = marketFromPath(path);
+  const place = marketFromPath(clean);
   if (place) return marketSeo(place);
-  return path === MARKETS_PATH ? MARKETS_SEO : SEO_PAGES.find((page) => page.path === path);
+  return clean === MARKETS_PATH ? MARKETS_SEO : SEO_PAGES.find((page) => page.path === clean);
 }

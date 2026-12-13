@@ -1,5 +1,5 @@
 import { calendarTodayIST } from "../../../shared/dates";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../services/api";
@@ -101,7 +101,7 @@ export function IntelligenceNavigation({ current }: { current: string }) {
   // No inspection report has been published yet, so the tab appears with the first one. Its page stays reachable by link.
   const inspections = useQuery({ queryKey: ["quality-records-count"], queryFn: () => api.qualityInspections() });
   const visible = domains.filter((domain) => domain !== "quality" || current === "quality" || Boolean(inspections.data?.data.length));
-  return <nav className="module-navigation" aria-label={t.modules}>{visible.map((domain) => <Link key={domain} to={`/intelligence/${domain}`} aria-current={current === domain ? "page" : undefined}>{t.tabs[domain]}</Link>)}</nav>;
+  return <nav className="module-navigation" data-nosnippet="" aria-label={t.modules}>{visible.map((domain, idx) => <Fragment key={domain}>{idx > 0 ? " " : ""}<Link to={`/intelligence/${domain}`} aria-current={current === domain ? "page" : undefined}>{t.tabs[domain]}</Link></Fragment>)}</nav>;
 }
 const number = (value: number | null, missing: string) => value === null ? missing : value.toLocaleString("en-IN", { maximumFractionDigits: 3 });
 function EvidenceCell({ row }: { row: Evidence }) {

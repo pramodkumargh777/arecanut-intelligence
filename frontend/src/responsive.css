@@ -376,7 +376,7 @@
   .home-hero > * { min-width: 0; max-width: 100%; }
   /* Clipping for the ellipsis also clips vertically, and Kannada conjuncts (ನ್ನೆ in ನಿನ್ನೆ) reach well below the
      baseline, so the line is given room for them: a taller line box, and a little padding inside the clip. */
-  .home-hero .home-date-pill { max-width: 100%; padding: 0; border: 0; background: none; box-shadow: none; gap: 5px; font-size: 12px; white-space: nowrap; overflow: hidden; line-height: 1.8; }
+  :is(.home-hero, .home-heading) .home-date-pill { max-width: 100%; padding: 0; border: 0; background: none; box-shadow: none; gap: 5px; font-size: 12px; white-space: nowrap; overflow: hidden; line-height: 1.8; }
   .home-date-pill > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-block: 2px; }
   /* One dropdown beside its label instead of the picture pills, which would take two rows. */
   .home-variety { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 4px 0 2px; }
@@ -604,8 +604,9 @@
   .topbar .language-toggle button { padding-inline: 10px; font-size: 12.5px; }
 
   .home-hero { gap: 8px; }
-  .home-hero .home-date-pill { align-self: flex-start; max-width: 100%; padding: 3px 10px 3px 8px; border: 1px solid var(--line); border-radius: 999px;
+  :is(.home-hero, .home-heading) .home-date-pill { align-self: flex-start; max-width: 100%; padding: 3px 10px 3px 8px; border: 1px solid var(--line); border-radius: 999px;
     background: var(--surface); font-size: 12px; line-height: 1.7; }
+  .home-heading .market-date-pill { margin-top: 8px; }
   .home-hero .home-follow-link { display: none; }
   .home-follow-inline { display: flex; }
 

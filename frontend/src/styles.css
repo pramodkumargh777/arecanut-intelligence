@@ -1028,8 +1028,9 @@ th.numeric .sort-button span { order: -1; }
 .home-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; padding-bottom: 4px; }
 .home-hero h1 { font-size: var(--text-page-title); font-weight: 650; line-height: 1.3; letter-spacing: -.025em; margin: 0 0 8px; color: var(--ink); }
 .home-hero p { max-width: 660px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
-/* Scoped to .home-hero so it outranks ".home-hero p" without !important. */
-.home-hero .home-date-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 13px; }
+/* Scoped to .home-hero / .home-heading so it outranks their "p" rules without !important. */
+:is(.home-hero, .home-heading) .home-date-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 13px; }
+.home-heading .market-date-pill { margin-top: 10px; }
 .home-date-pill strong { color: var(--ink); font-weight: 600; }
 .home-date-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--subtle); }
 .home-date-pill-old .home-date-dot { background: #d97706; box-shadow: 0 0 0 3px var(--warn-bg); }

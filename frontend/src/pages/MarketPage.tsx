@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ExternalLink, MapPin, Search } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { calendarDateToTime, calendarTodayIST, DAY_MS, formatCalendarDate, formatPeriodKannada } from "../../../shared/dates";
 import { DEFAULT_COMMODITY } from "../../../shared/commodities";
@@ -61,6 +61,7 @@ const COPY = defineCopy({
     noTown: (text: string) => `"${text}" ಹೆಸರಿನ ಊರು ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ.`,
     showAll: (count: number) => `ಎಲ್ಲ ${count} ತಳಿಗಳನ್ನು ತೋರಿಸಿ`, showFewer: "ಕಡಿಮೆ ತೋರಿಸಿ",
     saveTown: "ಇದು ನನ್ನ ಊರು", savedTown: "ನನ್ನ ಊರು", savedTownHint: "ಮುಖಪುಟದಲ್ಲಿ ಈ ಊರಿನ ದರ ಮೊದಲು ಕಾಣುತ್ತದೆ. ಮತ್ತೆ ಒತ್ತಿದರೆ ತೆಗೆಯುತ್ತದೆ.",
+    latestReport: "ಇತ್ತೀಚಿನ ವರದಿ",
   },
   en: {
     title: (place: string) => `${place} arecanut rates`,
@@ -95,6 +96,7 @@ const COPY = defineCopy({
     noTown: (text: string) => `No town in the list matches "${text}".`,
     showAll: (count: number) => `Show all ${count} varieties`, showFewer: "Show fewer",
     saveTown: "Set as my town", savedTown: "My town", savedTownHint: "The home page shows this town's rate first. Tap again to remove.",
+    latestReport: "Latest report",
   },
 });
 
@@ -201,6 +203,7 @@ export function MarketPage() {
     ...apmcLines.map((line) => ({ ...line, source: "APMC" })),
   ];
   const newest = allLines.reduce<string | null>((latest, line) => !latest || line.date > latest ? line.date : latest, null);
+  const newestAge = newest ? ageDays(newest, today) : null;
 
   return <div className="page-stack home market-page" lang={language}>
     <section className="home-heading">
@@ -208,7 +211,11 @@ export function MarketPage() {
       <Link className="market-back" to={MARKETS_PATH}><ArrowLeft size={16} aria-hidden="true" />{copy.allTowns}</Link>
       <h1>{copy.title(name)}</h1>
       <p>{copy.intro(district)}</p>
-      <div className="market-actions">
+      {newest && <p className={`home-date-pill market-date-pill${newestAge !== null && newestAge > 2 ? " home-date-pill-old" : ""}`}>
+        <span className="home-date-dot" aria-hidden="true" />
+        <span>{copy.latestReport}: <time dateTime={newest}><strong>{dateText(newest, language)}</strong></time> · {ageText(newestAge ?? 0, language)}</span>
+      </p>}
+      <div className="market-actions" data-nosnippet="">
       <button type="button" className={`my-town-save${myTown?.slug === place.slug ? " is-saved" : ""}`} aria-pressed={myTown?.slug === place.slug}
         title={copy.savedTownHint} onClick={() => setMyTown(myTown?.slug === place.slug ? null : place.slug)}>
         {myTown?.slug === place.slug ? <Check size={16} aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}
@@ -325,7 +332,7 @@ export function MarketIndexPage() {
       </Link>}
     </section>
     {/* Narrows the list as the reader types, under any spelling ("tumkur"); Enter opens the best match. */}
-    <form className="market-find" role="search" onSubmit={(event) => { event.preventDefault(); if (best) navigate(marketPath(best.slug)); }}>
+    <form className="market-find" data-nosnippet="" role="search" onSubmit={(event) => { event.preventDefault(); if (best) navigate(marketPath(best.slug)); }}>
       <label className="market-find-field"><Search size={18} aria-hidden="true" /><span className="sr-only">{copy.findLabel}</span>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.findPlaceholder} autoComplete="off" enterKeyHint="go" /></label>
       <p className="market-find-status" aria-live="polite">{typed ? (towns.length ? copy.townCount(towns.length) : copy.noTown(typed)) : ""}</p>
@@ -344,7 +351,7 @@ export function MarketIndexPage() {
             const mine = myTown?.slug === place.slug;
             return <li key={place.slug}><Link to={marketPath(place.slug)} className={mine ? "is-mine" : undefined} aria-current={mine ? "true" : undefined}>
               <span className="market-row-name"><strong>{placeLabel(place, language)}</strong>{mine && <span className="market-row-mine">{copy.mine}</span>}</span>
-              <span className="market-row-sources" lang="en">{sources.map((source) => <span key={source} data-source={source.toLowerCase()}>{source}</span>)}</span>
+              <span className="market-row-sources" lang="en">{sources.map((source, idx) => <Fragment key={source}>{idx > 0 ? " " : ""}<span data-source={source.toLowerCase()}>{source}</span></Fragment>)}</span>
               <ArrowRight size={16} aria-hidden="true" />
             </Link></li>;
           })}</ul>
