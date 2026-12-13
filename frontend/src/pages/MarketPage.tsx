@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ExternalLink, MapPin, Search } from "lucide-react";
-import { Fragment, useState } from "react";
+import { type CSSProperties, Fragment, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { calendarDateToTime, calendarTodayIST, DAY_MS, formatCalendarDate, formatPeriodKannada } from "../../../shared/dates";
 import { DEFAULT_COMMODITY } from "../../../shared/commodities";
@@ -118,23 +118,50 @@ function latestApmcRows<T extends { variety_name: string; grade?: string | null;
 
 type Line = { key: string; name: string; to?: string; label?: string; date: string; price: number | null; minimum: number | null; maximum: number | null };
 
+/** Matches the `rate-row-out` animation in styles.css. */
+const COLLAPSE_MS = 150;
+type CardState = "open" | "closing";
+
+function useCardStates(resetKey?: string) {
+  const [cards, setCards] = useState<Record<string, CardState>>({});
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current.clear();
+    setCards({});
+  }, [resetKey]);
+  useEffect(() => { const pending = timers.current; return () => pending.forEach(clearTimeout); }, []);
+  const set = (key: string, state: CardState | undefined) => setCards(({ [key]: _, ...rest }) => state ? { ...rest, [key]: state } : rest);
+  function toggle(key: string) {
+    clearTimeout(timers.current.get(key));
+    timers.current.delete(key);
+    if (cards[key] !== "open") return set(key, "open");
+    set(key, "closing");
+    timers.current.set(key, setTimeout(() => { timers.current.delete(key); set(key, undefined); }, COLLAPSE_MS));
+  }
+  return { cards, toggle };
+}
+
 /**
  * A source's rates: the first three varieties in catalogue order (Rashi, Chali, Sippe gotu, …), the rest one tap away
  * under "Show all", so every card opens the same short height whichever source it is.
  */
-function RateLines({ lines, today, language }: { lines: Line[]; today: string; language: Language }) {
-  const [open, setOpen] = useState(false);
+function RateLines({ lines, today, language, state, onToggle }: {
+  lines: Line[]; today: string; language: Language; state?: CardState; onToggle: () => void;
+}) {
   const copy = COPY[language];
-  const shown = open ? lines : lines.slice(0, CARD_VARIETIES);
-  return <>{rateList(shown, today, language)}
-    {lines.length > CARD_VARIETIES && <button type="button" className="rate-more-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-      {open ? copy.showFewer : copy.showAll(lines.length)}<ChevronDown size={16} aria-hidden="true" /></button>}</>;
+  const expanded = Boolean(state);
+  const shown = expanded ? lines : lines.slice(0, CARD_VARIETIES);
+  return <>{rateList(shown, today, language, state)}
+    {lines.length > CARD_VARIETIES && <button type="button" className="rate-more-toggle" aria-expanded={state === "open"} onClick={onToggle}>
+      {state === "open" ? copy.showFewer : copy.showAll(lines.length)}<ChevronDown size={16} aria-hidden="true" /></button>}</>;
 }
 
-function rateList(lines: Line[], today: string, language: Language) {
-  return <ul className="rate-list">{lines.map((line) => {
+function rateList(lines: Line[], today: string, language: Language, state?: CardState) {
+  return <ul className="rate-list">{lines.map((line, index) => {
     const age = ageDays(line.date, today);
-    return <li className="rate-row" key={line.key}>
+    const reveal = index < CARD_VARIETIES ? undefined : state === "closing" ? "out" : "in";
+    return <li className={`rate-row${reveal ? ` rate-row-${reveal}` : ""}`} key={line.key}>
       <div className="rate-place">
         <strong>{line.to ? <Link to={line.to} className="market-variety-link">{line.name}</Link> : line.name}</strong>
         <span className="rate-meta"><span className={`rate-date${age > 2 ? " rate-date-old" : ""}`}>{dateText(line.date, language)} <span className="rate-age">{ageText(age, language)}</span></span>
@@ -158,6 +185,7 @@ function coopLines(source: CooperativeSource, rows: CooperativeQuote[], language
 export function MarketPage() {
   const { slug } = useParams();
   const place = marketBySlug(slug);
+  const { cards, toggle } = useCardStates(place?.slug);
   const myTown = useMyTown();
   const { language } = useLanguage();
   const copy = COPY[language];
@@ -231,32 +259,43 @@ export function MarketPage() {
     {/* How busy the town's APMC is: the latest day's arrivals, before the rates a grower checks next. */}
     <TownArrivals place={place} />
 
-    {/* Cards stretch to one height, so their "All rates" footers sit on one line however many varieties each lists. */}
-    <div className="rate-grid rate-grid-even">
-      {sources.map((source, index) => {
-        const query = coop[index];
-        const names = COOPERATIVE_NAMES[source];
-        const rows = query?.data?.data ?? [];
-        const basis = source === "tss" || source === "tms" ? copy.tssBasis : source === "tumcos" ? copy.tumcosBasis : copy.coopBasis;
-        // Not .rate-card-coop: that hides the card header on phones, where home-page rows name their source instead.
-        // Rows here do not, so the header ("MAMCOS · Sagara branch") is the source and must show on every screen.
-        return <section className="rate-card" data-source={source} key={source} aria-labelledby={`market-${source}`}>
-          <header className="rate-card-head">
-            <div><h2 id={`market-${source}`} className="market-card-title">{copy.branch(language === "kn" ? names.kn : names.en, name)}</h2><span className="rate-card-basis">{basis}</span></div>
-            {linkableUrl(rows[0]?.source_url) && <a className="rate-source" href={linkableUrl(rows[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
-          </header>
-          {query?.isPending ? <SkeletonRows label={copy.loading} rows={3} /> : query?.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void query.refetch()} />
-            : rows.length ? <RateLines lines={coopLines(source, rows, language, copy.unstated)} today={today} language={language} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
-          <footer className="rate-card-foot"><Link to={`/prices?feed=${source}`}>{copy.allRates} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
-        </section>;
-      })}
-      {place.apmc && <section className="rate-card" data-source="apmc" aria-labelledby="market-apmc">
-        <header className="rate-card-head"><div><h2 id="market-apmc" className="market-card-title">{copy.apmc(name)}</h2><span className="rate-card-basis">{withKrama ? copy.apmcBasisKrama : copy.apmcBasis}</span></div></header>
-        {apmc.isPending ? <SkeletonRows label={copy.loading} rows={2} /> : apmc.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void apmc.refetch()} />
-          : apmcLines.length ? <RateLines lines={apmcLines} today={today} language={language} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
-        <footer className="rate-card-foot"><Link to="/prices?feed=official">{copy.allRates} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
-      </section>}
-    </div>
+    {/* Collapsed cards stretch to one height so their "All rates" footers sit level. Expanding a card breaks it out
+        to full width in a 2/3-column variety grid while the remaining compact cards pair up without blank side space;
+        a single-source town (or the lone remaining unexpanded card) also uses the multi-column layout across its row. */}
+    {(() => {
+      const cardKeys = [...sources, ...(place.apmc ? ["apmc" as const] : [])];
+      const hasExpanded = cardKeys.some((key) => Boolean(cards[key]));
+      const unexpandedCount = cardKeys.filter((key) => !cards[key]).length;
+      const isWideCard = (key: string) => Boolean(cards[key]) || unexpandedCount === 1;
+      return <div
+        className={`rate-grid rate-grid-even${hasExpanded ? " rate-grid-expanded" : ""}`}
+        style={hasExpanded ? ({ "--rate-others": Math.max(1, unexpandedCount) } as CSSProperties) : undefined}
+      >
+        {sources.map((source, index) => {
+          const query = coop[index];
+          const names = COOPERATIVE_NAMES[source];
+          const rows = query?.data?.data ?? [];
+          const basis = source === "tss" || source === "tms" ? copy.tssBasis : source === "tumcos" ? copy.tumcosBasis : copy.coopBasis;
+          // Not .rate-card-coop: that hides the card header on phones, where home-page rows name their source instead.
+          // Rows here do not, so the header ("MAMCOS · Sagara branch") is the source and must show on every screen.
+          return <section className={`rate-card${isWideCard(source) ? " rate-card-wide" : ""}`} data-source={source} key={source} aria-labelledby={`market-${source}`}>
+            <header className="rate-card-head">
+              <div><h2 id={`market-${source}`} className="market-card-title">{copy.branch(language === "kn" ? names.kn : names.en, name)}</h2><span className="rate-card-basis">{basis}</span></div>
+              {linkableUrl(rows[0]?.source_url) && <a className="rate-source" href={linkableUrl(rows[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
+            </header>
+            {query?.isPending ? <SkeletonRows label={copy.loading} rows={3} /> : query?.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void query.refetch()} />
+              : rows.length ? <RateLines lines={coopLines(source, rows, language, copy.unstated)} today={today} language={language} state={cards[source]} onToggle={() => toggle(source)} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
+            <footer className="rate-card-foot"><Link to={`/prices?feed=${source}`}>{copy.allRates} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+          </section>;
+        })}
+        {place.apmc && <section className={`rate-card${isWideCard("apmc") ? " rate-card-wide" : ""}`} data-source="apmc" aria-labelledby="market-apmc">
+          <header className="rate-card-head"><div><h2 id="market-apmc" className="market-card-title">{copy.apmc(name)}</h2><span className="rate-card-basis">{withKrama ? copy.apmcBasisKrama : copy.apmcBasis}</span></div></header>
+          {apmc.isPending ? <SkeletonRows label={copy.loading} rows={2} /> : apmc.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void apmc.refetch()} />
+            : apmcLines.length ? <RateLines lines={apmcLines} today={today} language={language} state={cards.apmc} onToggle={() => toggle("apmc")} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
+          <footer className="rate-card-foot"><Link to="/prices?feed=official">{copy.allRates} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+        </section>}
+      </div>;
+    })()}
 
     {/* The same date in past years, for the APMC varieties shown above (a grower asked for it, Dec 2026). */}
     {place.apmc && apmcLines.length > 0 && (() => {

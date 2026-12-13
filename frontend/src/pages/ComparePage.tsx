@@ -43,6 +43,7 @@ const COPY = defineCopy({
 });
 import { AboutData } from "../components/AboutData";
 import { SourceSlot } from "../components/SourceSlot";
+import { SelectField } from "../components/SelectPopover";
 
 export function ComparePage() {
   const t = useCopy(COPY);
@@ -63,10 +64,10 @@ export function ComparePage() {
   const byPrice = effectiveSort === "modal_price";
   return (
     <div className="page-stack">
-      <section className="page-heading"><div><h1>{t.title}</h1><p>{t.intro}</p></div><div className="compare-heading-tools heading-controls"><SourceSlot /><label className="variety-select"><span>{t.reportedVariety}</span><select value={variety} onChange={(event) => setVariety(event.target.value)}><option value="">{t.selectVariety}</option>{(varieties.data ?? []).map((value) => <option key={value} lang="en">{value}</option>)}</select></label><div className="comparison-count"><strong>{rows.length}</strong><span>{t.markets}</span></div></div></section>
+      <section className="page-heading"><div><h1>{t.title}</h1><p>{t.intro}</p></div><div className="compare-heading-tools heading-controls"><SourceSlot /><SelectField className="variety-select" label={t.reportedVariety} value={variety} placeholder={varieties.data?.length ? t.selectVariety : t.noVarieties} disabled={!varieties.data?.length} onChange={setVariety} options={(varieties.data ?? []).map((value) => ({ value, label: value, lang: "en" }))} /><div className="comparison-count"><strong>{rows.length}</strong><span>{t.markets}</span></div></div></section>
       {rows.length > 0 && <section className="panel chart-panel">
         <div className="panel-heading"><div><h2>{t.rankedTitle}</h2><p>{t.rankedHint(ranked.length, rows.length, variety, format.date(selectedDate))}</p></div>
-          <label className="filter-control"><span>{t.sameDate}</span><select value={selectedDate} onChange={(event) => setComparisonDate(event.target.value)}>{dates.map((date) => <option key={date} value={date}>{format.date(date)}</option>)}</select></label></div>
+          <SelectField label={t.sameDate} value={selectedDate} onChange={setComparisonDate} options={dates.map((date) => ({ value: date, label: format.date(date), keywords: [date] }))} /></div>
         <LazyRangeChart rows={ranked} centralLabel={t.modalPrice} description={t.rankedDescription(variety, format.date(selectedDate))} />
         <div className="chart-foot"><SourceLabel>{t.rankedSource(format.date(selectedDate))}</SourceLabel></div>
       </section>}

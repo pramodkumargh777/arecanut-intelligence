@@ -10,6 +10,7 @@ import { ErrorState, LoadingState } from "../components/State";
 import { calendarTodayIST, calendarDateToTime, DAY_MS } from "../../../shared/dates";
 import { AboutData } from "../components/AboutData";
 import { SourceSlot } from "../components/SourceSlot";
+import { SelectField } from "../components/SelectPopover";
 
 const PriceChart = lazy(() => import("../components/PriceChart").then((module) => ({ default: module.PriceChart })));
 
@@ -127,7 +128,7 @@ export function OverviewPage() {
     <div className="page-stack">
       <section className="page-heading">
         <div><h1>{t.title}</h1><p>{t.intro}</p></div>
-        <div className="heading-controls"><SourceSlot /><label className="variety-select"><span>{t.reportedVariety}</span><select disabled={!varieties.data?.length} value={variety} onChange={(event) => setVariety(event.target.value)}><option value="">{varieties.data?.length ? t.selectVariety : t.noVarieties}</option>{(varieties.data ?? []).map((value) => <option key={value} lang="en">{value}</option>)}</select></label>
+        <div className="heading-controls"><SourceSlot /><SelectField className="variety-select" label={t.reportedVariety} disabled={!varieties.data?.length} value={variety} placeholder={varieties.data?.length ? t.selectVariety : t.noVarieties} onChange={setVariety} options={(varieties.data ?? []).map((value) => ({ value, label: value, lang: "en" }))} />
 </div>
         <div className="updated-chip"><CalendarDays size={14} /> {t.latestReport} <b>{niceDate(data.latest_reporting_date)}</b></div>
       </section>

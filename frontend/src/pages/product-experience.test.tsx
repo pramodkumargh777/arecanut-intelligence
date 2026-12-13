@@ -16,6 +16,7 @@ import { ForecastShowcase } from "../components/ForecastShowcase";
 import { PriceOutlook } from "../components/PriceOutlook";
 import { HoldOutcomeChart } from "../components/HoldOutcomeChart";
 import { RollingNumber } from "../components/RollingNumber";
+import { matchesSelectOption, SelectField, SelectPopover } from "../components/SelectPopover";
 import { filterTownPlaces, TownPicker, townSearchHint } from "../components/TownPicker";
 import { buildVarietySections, matchesVarietyQuery, VarietyPicker, varietySecondaryHint } from "../components/VarietyPicker";
 import { resetMyTownMemory, setMyTown } from "../services/myTown";
@@ -505,13 +506,44 @@ describe("market experience", () => {
     expect(eventsBetween("2025-01-01", "2025-12-31").map((event) => event.date)).toEqual(["2025-10-15"]);
   });
 
-  it("lets Monthly trends pick a year from a dropdown instead of the browser's month input", () => {
+  it("lets Monthly trends pick a year from a themed popover instead of the browser's month input", () => {
     const html = render(<HistoricalAnalyticsPage />, "/monthly-trends");
     expect(html).not.toContain('type="month"');
+    expect(html).not.toContain("<select");
     const from = html.slice(html.indexOf('aria-label="From month"'));
-    expect(from).toMatch(/aria-label="From month: year"><option value="20\d\d"/);
-    expect(from).toContain('<option value="2021" selected="">2021</option>');
-    expect(from).toContain('<option value="2010">2010</option>');
+    expect(from).toMatch(/aria-label="From month: year"[^>]*aria-haspopup="dialog"/);
+    expect(from).toContain('<span id=');
+    expect(from).toContain('class="select-trigger-text">2021</span>');
+
+    // Options < 8 omit the search box; options >= 8 automatically include a combobox search box.
+    const compactOpen = render(
+      <SelectField
+        label="Source"
+        value="mamcos"
+        onChange={() => undefined}
+        defaultOpen
+        options={[
+          { value: "mamcos", label: "Cooperative branch averages", sourceBadge: { key: "mamcos", text: "MAMCOS" } },
+          { value: "tss", label: "Tender averages", sourceBadge: { key: "tss", text: "TSS" } },
+        ]}
+      />,
+    );
+    expect(compactOpen).not.toContain('role="combobox"');
+    expect(compactOpen).toContain('<span data-source="mamcos">MAMCOS</span>');
+
+    const searchableOpen = render(
+      <SelectPopover
+        ariaLabel="From month: year"
+        value="2021"
+        onChange={() => undefined}
+        defaultOpen
+        options={Array.from({ length: 17 }, (_, idx) => ({ value: String(2026 - idx), label: String(2026 - idx) }))}
+      />,
+    );
+    expect(searchableOpen).toContain('role="combobox"');
+    expect(searchableOpen).toMatch(/role="option"[^>]*aria-selected="true"[^>]*>[\s\S]*?<span class="variety-option-name">2021<\/span>/);
+    expect(searchableOpen).toContain('<span class="variety-option-name">2010</span>');
+    expect(matchesSelectOption({ value: "sagara", label: "Sagar APMC", keywords: ["Shivamogga"] }, "Markets", "shivamogga sagar")).toBe(true);
   });
 
   it("offers a menu collapse button that starts expanded", () => {
@@ -1083,6 +1115,19 @@ describe("town pages", () => {
     state.branch = [ready({ data: [] })];
     state.official = ready({ data: [] });
     expect(renderTown("sirsi")).toContain("No published rate in the last 45 days.");
+  });
+
+  it("uses multi-column wide card layout for single-source towns while keeping multi-source towns compact when collapsed", () => {
+    state.branch = [ready({ data: [{ ...cooperativeQuote("mamcos-rashi", "SRINGERI", "RASHI"), id: "sr-rashi" }] })];
+    state.official = ready({ data: [{ ...quote, id: "puttur-rashi", market_name: "Puttur APMC" }] });
+    // Single-source cooperative town (Sringeri) and single-source APMC town (Puttur) get .rate-card-wide across the full row.
+    expect(renderTown("sringeri")).toContain('class="rate-card rate-card-wide" data-source="mamcos"');
+    expect(renderTown("puttur")).toContain('class="rate-card rate-card-wide" data-source="apmc"');
+    // Multi-source town (Sirsi: TSS + TMS + APMC) stays 3-across compact until a card is expanded.
+    state.branch = [ready({ data: [] }), ready({ data: [] })];
+    const sirsi = renderTown("sirsi");
+    expect(sirsi).not.toContain("rate-card-wide");
+    expect(sirsi).not.toContain("rate-grid-expanded");
   });
 
   it("shows the same date in past years for the town's APMC, one row per year, with the week's average when the day is missing", async () => {

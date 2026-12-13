@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../services/api";
 import { EmptyState, ErrorState, LoadingState } from "../components/State";
+import { SelectField } from "../components/SelectPopover";
 import { usePhone } from "../components/usePhone";
 import { arrivalRows, type Advisory, type ForecastGate, type Granularity, type Growth, type ProductionEstimate, type SupplySource } from "../services/supply";
 import { defineCopy, useCopy, useFormat } from "../services/language";
@@ -214,8 +215,12 @@ function ProductionSection() {
   const compare = Boolean(data?.comparison_geography && data.comparison_geography !== geography);
   return <section className="panel table-panel" aria-labelledby="supply-production">
     <div className="panel-heading"><div><h2 id="supply-production">{t.production}</h2><p>{t.productionHint}</p></div>
-      <label className="filter-control"><span>{t.geography}</span><select value={geography} onChange={(event) => setGeography(event.target.value)}>
-        {(data?.geographies ?? ["Karnataka", "All India"]).map((value) => <option key={value}>{value}</option>)}</select></label></div>
+      <SelectField
+        label={t.geography}
+        value={geography}
+        onChange={setGeography}
+        options={(data?.geographies ?? ["Karnataka", "All India"]).map((value) => ({ value, label: value }))}
+      /></div>
     {production.isLoading ? <LoadingState /> : production.error ? <ErrorState error={production.error} onRetry={() => void production.refetch()} /> : !data?.current.length ? <EmptyState title={t.noEstimates}>{t.noEstimatesHint(geography)}</EmptyState> : <>
       <Provenance sources={data.sources} period={data.reporting_period ? t.agriculturalYears(periodText(t, data.reporting_period)) : "—"} />
       <div className="table-scroll" tabIndex={0} role="region" aria-label={t.estimatesAria}><table><thead><tr><th>{t.year}</th><th>{headed(t.area(data.unit.area))}</th><th>{headed(t.productionCol(data.unit.production))}</th><th>{headed(t.yieldCol(data.unit.yield))}</th>
@@ -254,8 +259,13 @@ function ArrivalsSection() {
   if (data && !data.sources.length && !rows.length) return null;
   return <section className="panel table-panel" aria-labelledby="supply-arrivals">
     <div className="panel-heading"><div><h2 id="supply-arrivals">{t.arrivals}</h2><p>{t.arrivalsHint}</p></div>
-      <label className="filter-control"><span>{t.period}</span><select value={granularity} onChange={(event) => setGranularity(event.target.value as Granularity)}>
-        {(["daily", "weekly", "monthly", "seasonal"] as const).map((value) => <option key={value} value={value}>{t.granularity[value]}</option>)}</select></label></div>
+      <SelectField
+        label={t.period}
+        value={granularity}
+        searchable={false}
+        onChange={(next) => setGranularity(next as Granularity)}
+        options={(["daily", "weekly", "monthly", "seasonal"] as const).map((value) => ({ value, label: t.granularity[value] }))}
+      /></div>
     {arrivals.isLoading ? <LoadingState /> : arrivals.error ? <ErrorState error={arrivals.error} onRetry={() => void arrivals.refetch()} /> : !data ? null : <>
       <p className="data-disclosure">{t.arrivalsMeta(periodText(t, data.reporting_period), data.requested_range.from, data.requested_range.to, data.sources.length ? data.sources.map((source) => t.imported(source.source_name, format.timestamp(source.imported_at))).join("; ") : t.noneImported, data.unit)}</p>
       {!rows.length ? <EmptyState title={t.noArrivals}>{t.noArrivalsHint}</EmptyState> :
@@ -277,8 +287,12 @@ function WeatherSection({ district, districts, setDistrict }: { district: string
   const phone = usePhone();
   return <section className="panel table-panel" aria-labelledby="supply-weather">
     <div className="panel-heading"><div><h2 id="supply-weather">{t.weather}</h2><p>{t.weatherHint}</p></div>
-      <label className="filter-control"><span>{t.district}</span><select value={district} onChange={(event) => setDistrict(event.target.value)}>
-        {(districts.length ? districts : [district]).map((value) => <option key={value}>{value}</option>)}</select></label></div>
+      <SelectField
+        label={t.district}
+        value={district}
+        onChange={setDistrict}
+        options={(districts.length ? districts : [district]).map((value) => ({ value, label: value }))}
+      /></div>
     {weather.isLoading ? <LoadingState /> : weather.error ? <ErrorState error={weather.error} onRetry={() => void weather.refetch()} /> : !data ? null : <>
       {/* Phones skip the long data-type and import note; each row still names its data type and date. */}
       <p className="data-disclosure phone-hide">{t.weatherPeriod(periodText(t, data.reporting_period))} {Object.keys(data.data_types).map((key) => `${typeName(t, key)}: ${t.dataTypes[key] ?? data.data_types[key]}`).join(" ")}

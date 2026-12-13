@@ -1,5 +1,6 @@
 import { MONTH_NAMES_EN, MONTH_NAMES_KN } from "../../../shared/dates";
 import { useLanguage } from "../services/language";
+import { SelectPopover } from "./SelectPopover";
 
 /**
  * A calendar month chosen with two dropdowns, month and year. The browser's own month input lets people change the
@@ -16,15 +17,32 @@ export function MonthYearPicker({ label, value, min, max, onChange }: { label: s
   const allowed = (y: number, m: number) => monthKey(y, m) >= min && monthKey(y, m) <= max;
   // Changing the year keeps the month where it can, and otherwise moves to the nearest month that exists.
   const pickYear = (next: number) => onChange(allowed(next, month) ? monthKey(next, month) : monthKey(next, monthKey(next, month) > max ? Number(max.slice(5, 7)) : Number(min.slice(5, 7))));
+  const monthLabel = `${label}: ${language === "kn" ? "ತಿಂಗಳು" : "month"}`;
+  const yearLabel = `${label}: ${language === "kn" ? "ವರ್ಷ" : "year"}`;
   return <div className="filter-control month-year" role="group" aria-label={label}>
     <span>{label}</span>
     <div className="month-year-fields">
-      <select aria-label={`${label}: ${language === "kn" ? "ತಿಂಗಳು" : "month"}`} value={month} onChange={(event) => onChange(monthKey(year, Number(event.target.value)))}>
-        {names.map((name, index) => <option key={name} value={index + 1} disabled={!allowed(year, index + 1)}>{name}</option>)}
-      </select>
-      <select aria-label={`${label}: ${language === "kn" ? "ವರ್ಷ" : "year"}`} value={year} onChange={(event) => pickYear(Number(event.target.value))}>
-        {years.map((option) => <option key={option} value={option}>{option}</option>)}
-      </select>
+      <SelectPopover
+        ariaLabel={monthLabel}
+        sheetTitle={monthLabel}
+        value={String(month)}
+        searchable={false}
+        minWidth={170}
+        onChange={(next) => onChange(monthKey(year, Number(next)))}
+        options={names.map((name, index) => ({
+          value: String(index + 1),
+          label: name,
+          disabled: !allowed(year, index + 1),
+        }))}
+      />
+      <SelectPopover
+        ariaLabel={yearLabel}
+        sheetTitle={yearLabel}
+        value={String(year)}
+        minWidth={150}
+        onChange={(next) => pickYear(Number(next))}
+        options={years.map((option) => ({ value: String(option), label: String(option) }))}
+      />
     </div>
   </div>;
 }

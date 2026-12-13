@@ -1,4 +1,5 @@
 import { MarketSearch } from "../components/MarketSearch";
+import { SelectField } from "../components/SelectPopover";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -238,11 +239,33 @@ export function MarketDataPage({ official }: { official: ReactNode }) {
   const feed = requestedFeed || feeds[0] || "";
   const supported = (feeds as string[]).includes(feed);
   const name = commodity ? commodityName(code, commodity, language) : t.selectedCommodity;
-  const sourceSelect = <label className="filter-control source-control" data-nosnippet="" aria-label={t.sourceBar}><span>{c.source}</span>
-    <select value={supported ? feed : ""} onChange={(event) => {
-      setParams(withParams(withoutFilters(params, ["variety"]), { feed: event.target.value }));
-    }}><option value="" disabled>{t.selectSource}</option>{feeds.map((value) => <option key={value} value={value}>{t.feeds[value]}{capabilityStatus(commodity, feedCapability[value]) === "unpublished" ? ` · ${t.unpublished}` : ""}</option>)}</select>
-  </label>;
+  const feedBadge: Record<MarketFeed, { key: string; text: string }> = {
+    mamcos: { key: "mamcos", text: "MAMCOS" },
+    tss: { key: "tss", text: "TSS" },
+    tms: { key: "tms", text: "TMS" },
+    tumcos: { key: "tumcos", text: "TUMCOS" },
+    official: { key: "apmc", text: "APMC" },
+  };
+  const sourceSelect = (
+    <SelectField
+      className="filter-control source-control"
+      dataNoSnippet
+      label={c.source}
+      ariaLabel={t.sourceBar}
+      value={supported ? feed : ""}
+      placeholder={t.selectSource}
+      searchable={false}
+      minWidth={260}
+      onChange={(next) => setParams(withParams(withoutFilters(params, ["variety"]), { feed: next }))}
+      options={feeds.map((value) => ({
+        value,
+        label: t.feeds[value].split(" · ")[1] ?? t.feeds[value],
+        hint: capabilityStatus(commodity, feedCapability[value]) === "unpublished" ? t.unpublished : undefined,
+        sourceBadge: feedBadge[value],
+        keywords: [t.feeds[value]],
+      }))}
+    />
+  );
   return <SourceControl.Provider value={sourceSelect}>
     {!supported ? <div className="page-stack"><div className="heading-controls"><SourceSlot /></div><ErrorState error={new Error(t.unsupported(name, feeds.map((value) => t.feeds[value].split(" · ")[0]).join(", ")))} /></div>
       : feed === "official" ? official : <CooperativeMarketPage key={`${location.pathname}:${feed}:${commodity?.code}`} source={feed as CooperativeSource} />}
@@ -437,9 +460,14 @@ function CooperativeMarketPage({ source }: { source: CooperativeSource }) {
     <section className="page-heading"><div><h1>{mode.title(commodityDef ? commodityName(code, commodityDef, language) : t.marketFallback)}</h1><p className="page-intro">{mode.description}</p>
       <p className="page-meta">{t.meta(sourceName, TENDER_SOURCES.includes(source))}</p></div>
       <div className="heading-controls"><SourceSlot />
-      <label className="filter-control"><span>{t.exactReportedVariety}</span><select value={data?.variety ?? ""} disabled={!data?.varieties.length} onChange={(event) => {
-        update({ variety: event.target.value, date: null });
-      }}>{!data?.varieties.length && <option>{t.noVarieties}</option>}{data?.varieties.map((variety) => <option key={variety} lang="en">{variety}</option>)}</select></label></div>
+      <SelectField
+        label={t.exactReportedVariety}
+        value={data?.variety ?? ""}
+        disabled={!data?.varieties.length}
+        placeholder={t.noVarieties}
+        onChange={(next) => update({ variety: next, date: null })}
+        options={(data?.varieties ?? []).map((variety) => ({ value: variety, label: variety, lang: "en" }))}
+      /></div>
     </section>
     {location.pathname === "/overview" && <IntelligenceScorecard feed={source} variety={selected} />}
     {query.isPending ? <LoadingState label={t.loadingQuotes} /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : !rows.length ? <EmptyState title={t.emptyTitle}>
@@ -483,7 +511,7 @@ function CooperativeMarketPage({ source }: { source: CooperativeSource }) {
         <article className="snapshot-card"><div className="card-kicker">{t.dispersion}</div><div className="snapshot-value">{rupees(dispersion)}</div><p>{t.dispersionHint}</p></article>
       </section>}
       {(location.pathname === "/overview" || location.pathname === "/analytics") && <section className="panel"><div className="panel-heading"><div><h2>{t.historyTitle(sourceName, singleLocation)}</h2><p className="phone-hide">{singleLocation ? t.historySingleHint : t.historyHint(series.length, coverage)}</p></div>
-        {singleLocation && <label className="filter-control"><span>{t.chartLocation}</span><select value={selectedChartBranch} onChange={(event) => setChartBranch(event.target.value)}>{branches.map((value) => <option key={value}>{value}</option>)}</select></label>}</div>
+        {singleLocation && <SelectField label={t.chartLocation} value={selectedChartBranch} onChange={setChartBranch} options={branches.map((value) => ({ value, label: value }))} />}</div>
         {singleLocation ? <div className="monthly-details"><Suspense fallback={<LoadingState />}><PriceChart label={t.chartSingleLabel(sourceName, selectedChartBranch, data?.variety ?? "")} quotePoints={quotePoints} /></Suspense></div>
           : !series.length ? <EmptyState title={t.insufficientCoverage} /> : <div className="monthly-details"><Suspense fallback={<LoadingState />}><PriceChart label={t.chartBenchmarkLabel(sourceName)} averagePoints={series} showStats={location.pathname !== "/analytics"} /></Suspense>
           <details><summary>{t.constituents}</summary>{series.map((point) => <p key={point.reporting_date}>{dateText(point.reporting_date)}: {point.branches.join(", ")}</p>)}</details></div>}
@@ -499,19 +527,33 @@ function CooperativeMarketPage({ source }: { source: CooperativeSource }) {
         <p className="panel-note chart-wide phone-hide">{t.seasonalNote} <Link to="/monthly-trends">{t.historyLink}</Link> {t.seasonalBasis}</p>
       </section>}
       {location.pathname === "/prices" && <section className="filter-bar">
-        <label className="filter-control"><span>{c.branch}</span><select value={branch} onChange={(event) => update({ branch: event.target.value })}><option value="">{c.allBranches}</option>{(data?.branches ?? [...new Set(rows.map((row) => row.branch))].sort()).map((value) => <option key={value}>{value}</option>)}</select></label>
+        <SelectField
+          label={c.branch}
+          value={branch}
+          onChange={(next) => update({ branch: next })}
+          options={[
+            { value: "", label: c.allBranches },
+            ...(data?.branches ?? [...new Set(rows.map((row) => row.branch))].sort()).map((value) => ({ value, label: value })),
+          ]}
+        />
         <label className="filter-control"><span>{t.searchBranch}</span><MarketSearch feeds={[source]} ariaLabel={t.searchBranch} value={searchDraft} placeholder={t.searchExample} onChange={setSearchDraft}
           onSelect={(suggestion) => { setSearchDraft(""); update({ branch: suggestion.name, search: null }); }} /></label>
         <button className="button-secondary" onClick={() => setParams(withoutFilters(params), { replace: true })}>{c.resetFilters}</button>
         <details className="advanced-filters">
         <summary>{c.moreFilters}{from || to ? ` · ${c.active}` : ""}</summary>
         <div className="advanced-filter-fields">
-        <label className="filter-control"><span>{c.reportingPeriod}</span><select value={preset} onChange={(event) => applyPreset(event.target.value as DatePreset)}>{DATE_PRESETS.map((option) => <option key={option.value} value={option.value}>{c.datePresets[option.value]}</option>)}</select></label>
+        <SelectField
+          label={c.reportingPeriod}
+          value={preset}
+          searchable={false}
+          onChange={(next) => applyPreset(next as DatePreset)}
+          options={DATE_PRESETS.map((option) => ({ value: option.value, label: c.datePresets[option.value] }))}
+        />
         <label className="filter-control"><span>{c.from}</span><input type="date" value={from} max={to || undefined} onChange={(event) => update({ from: event.target.value, period: "custom" })} /></label>
         <label className="filter-control"><span>{c.to}</span><input type="date" value={to} min={from || undefined} onChange={(event) => update({ to: event.target.value, period: "custom" })} /></label>
         </div></details>
       </section>}
-      {isCompare && <section className="filter-bar"><label className="filter-control"><span>{t.sameDate}</span><select value={selectedDate} onChange={(event) => update({ date: event.target.value })}>{dates.map((date) => <option key={date} value={date}>{format.date(date)}</option>)}</select></label><span>{t.rankedNote(comparedBranches, data?.branches.length ?? 0)}</span></section>}
+      {isCompare && <section className="filter-bar"><SelectField label={t.sameDate} value={selectedDate} onChange={(next) => update({ date: next })} options={dates.map((date) => ({ value: date, label: format.date(date), keywords: [date] }))} /><span>{t.rankedNote(comparedBranches, data?.branches.length ?? 0)}</span></section>}
       {isCompare && <section className="panel chart-panel"><div className="panel-heading"><div><h2>{t.rankedTitle}</h2><p>{t.rankedHint(format.date(selectedDate), data?.variety ?? "")}</p></div></div>
         {!ranked.length ? <EmptyState title={t.noRanked} /> : <LazyRangeChart rows={ranked.map((row) => ({ label: row.label, detail: row.detail, minimum: row.minimum, central: row.central, maximum: row.maximum }))} centralLabel={c.reportedAverage} description={t.rankedDescription(sourceName, data?.variety ?? "", format.date(selectedDate))} />}
         <div className="chart-foot"><SourceLabel>{sourceName} · {t.cooperativeAverages} · {format.date(selectedDate)}</SourceLabel></div>

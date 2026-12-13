@@ -11,6 +11,7 @@ import { useChartPalette } from "../components/chartPalette";
 import { useTheme } from "../services/theme";
 import { AboutData } from "../components/AboutData";
 import { ForecastShowcase } from "../components/ForecastShowcase";
+import { SelectField } from "../components/SelectPopover";
 import type { ModelEvaluation } from "../services/forecasting";
 
 const num = (value: number | null | undefined, digits = 0) => value == null ? "—" : value.toLocaleString("en-IN", { maximumFractionDigits: digits });
@@ -184,8 +185,28 @@ export function ForecastEvaluationPage() {
         </tbody></table></div></section>
 
       <section className="filter-bar">
-        <label className="filter-control"><span>{t.horizon}</span><select value={horizon} onChange={(event) => { setHorizon(event.target.value); resetPaging(); }}><option value="">{t.all}</option>{(meta?.config?.horizons ?? [1, 2, 3]).map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-        <label className="filter-control"><span>{t.evaluationStatusFilter}</span><select value={status} onChange={(event) => { setStatus(event.target.value); resetPaging(); }}><option value="">{t.all}</option><option value="candidate">{t.status.candidate}</option><option value="reference">{t.status.reference}</option><option value="not_better_than_baseline">{t.status.not_better_than_baseline}</option></select></label>
+        <SelectField
+          label={t.horizon}
+          value={horizon}
+          searchable={false}
+          onChange={(next) => { setHorizon(next); resetPaging(); }}
+          options={[
+            { value: "", label: t.all },
+            ...(meta?.config?.horizons ?? [1, 2, 3]).map((value) => ({ value: String(value), label: String(value) })),
+          ]}
+        />
+        <SelectField
+          label={t.evaluationStatusFilter}
+          value={status}
+          searchable={false}
+          onChange={(next) => { setStatus(next); resetPaging(); }}
+          options={[
+            { value: "", label: t.all },
+            { value: "candidate", label: t.status.candidate },
+            { value: "reference", label: t.status.reference },
+            { value: "not_better_than_baseline", label: t.status.not_better_than_baseline },
+          ]}
+        />
       </section>
 
       <section className="panel table-panel"><div className="panel-heading"><div><h2>{t.pooled}</h2><p>{t.pooledHint}</p></div></div>

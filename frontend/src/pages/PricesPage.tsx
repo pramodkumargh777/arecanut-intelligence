@@ -1,4 +1,5 @@
 import { MarketSearch } from "../components/MarketSearch";
+import { SelectField } from "../components/SelectPopover";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, RotateCcw } from "lucide-react";
@@ -181,15 +182,44 @@ export function PricesPage() {
       <section className="filter-bar">
         <label className="filter-control"><span>{t.searchLabel}</span><MarketSearch feeds={["official"]} ariaLabel={t.searchLabel} value={searchDraft} placeholder={t.searchExample} onChange={setSearchDraft}
           onSelect={(suggestion) => { setSearchDraft(""); update({ market: suggestion.marketId ?? null, search: null }); }} /></label>
-        <label className="filter-control"><span>{c.market}</span><select value={marketId} onChange={(event) => update({ market: event.target.value })}><option value="">{c.allMarkets}</option>{(markets.data ?? []).filter((market) => !district || market.district === district).map((market) => <option key={market.id} value={market.id}>{market.name}</option>)}</select></label>
+        <SelectField
+          label={c.market}
+          value={marketId}
+          onChange={(next) => update({ market: next })}
+          options={[
+            { value: "", label: c.allMarkets },
+            ...(markets.data ?? []).filter((market) => !district || market.district === district).map((market) => ({
+              value: market.id,
+              label: market.name,
+              hint: !district ? market.district : undefined,
+              keywords: [market.district],
+            })),
+          ]}
+        />
         <label className="filter-control"><span>{t.varietyExact}</span><input type="search" list="price-variety-options" value={variety} onChange={(event) => update({ variety: event.target.value })} placeholder={t.varietyPlaceholder} /><datalist id="price-variety-options">{(varietyOptions.data ?? []).map((value) => <option key={value} value={value} />)}</datalist></label>
         <button className="button-secondary clear-filters" disabled={!hasFilters} aria-label={t.clearAll} title={t.clearAll} onClick={clearFilters}><RotateCcw size={16} /> {c.reset}</button>
         <details className="advanced-filters">
         <summary>{c.moreFilters}{district || grade || from || to ? ` · ${c.active}` : ""}</summary>
         <div className="advanced-filter-fields">
-        <label className="filter-control"><span>{c.district}</span><select value={district} onChange={(event) => update({ district: event.target.value, market: null })}><option value="">{c.allDistricts}</option>{districts.map((value) => <option key={value}>{value}</option>)}</select></label>
-        <label className="filter-control"><span>{c.grade}</span><select value={grade} onChange={(event) => update({ grade: event.target.value })}><option value="">{c.allGrades}</option>{grades.map((option) => <option key={option.id} value={option.label}>{option.label}</option>)}</select></label>
-        <label className="filter-control"><span>{c.reportingPeriod}</span><select value={preset} onChange={(event) => applyPreset(event.target.value as DatePreset)}>{DATE_PRESETS.map((option) => <option key={option.value} value={option.value}>{c.datePresets[option.value]}</option>)}</select></label>
+        <SelectField
+          label={c.district}
+          value={district}
+          onChange={(next) => update({ district: next, market: null })}
+          options={[{ value: "", label: c.allDistricts }, ...districts.map((value) => ({ value, label: value }))]}
+        />
+        <SelectField
+          label={c.grade}
+          value={grade}
+          onChange={(next) => update({ grade: next })}
+          options={[{ value: "", label: c.allGrades }, ...grades.map((option) => ({ value: option.label, label: option.label }))]}
+        />
+        <SelectField
+          label={c.reportingPeriod}
+          value={preset}
+          searchable={false}
+          onChange={(next) => applyPreset(next as DatePreset)}
+          options={DATE_PRESETS.map((option) => ({ value: option.value, label: c.datePresets[option.value] }))}
+        />
         <label className="filter-control"><span>{c.from}</span><input type="date" value={from} max={to || undefined} onChange={(event) => update({ from: event.target.value, period: "custom" })} /></label>
         <label className="filter-control"><span>{c.to}</span><input type="date" value={to} min={from || undefined} onChange={(event) => update({ to: event.target.value, period: "custom" })} /></label>
         </div></details>

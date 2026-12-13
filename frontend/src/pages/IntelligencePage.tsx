@@ -10,6 +10,7 @@ import { defaultGeography } from "../services/intelligence";
 import { defineCopy, useCopy, useFormat } from "../services/language";
 import { COMMON } from "../services/commonCopy";
 import { AboutData } from "../components/AboutData";
+import { SelectField } from "../components/SelectPopover";
 import { ExportButton } from "../components/ExportButton";
 import { exportableUrl, linkableUrl } from "../services/sourceLinks";
 const domains = ["production", "weather", "trade", "policy", "news", "quality"] as const;
@@ -161,8 +162,21 @@ export function IntelligencePage() {
         <article className="snapshot-card snapshot-row"><div className="card-kicker">{t.sourceCoverage}</div><div className="snapshot-value">{domain === "weather" ? t.sirsi : domain === "production" ? geography || t.indiaWide : t.india}</div><p>{t.coverageHint[coverageKey]}</p></article>
       </section>
       {(periods.length > 0 || places.length > 0) && <section className="filter-bar">
-        <label className="filter-control"><span>{t.reportingYear}</span><select value={period} onChange={(event) => setPeriod(event.target.value)}><option value="">{t.allYears}</option>{periods.map((value) => <option key={value}>{value}</option>)}</select></label>
-        <label className="filter-control"><span>{domain === "trade" ? t.partner : t.geography}</span><select value={geography} onChange={(event) => setGeography(event.target.value)}><option value="">{t.allAvailable}</option>{[...new Set([...places, ...(domain === "production" ? ["Karnataka"] : [])])].sort().map((value) => <option key={value}>{value}</option>)}</select></label>
+        <SelectField
+          label={t.reportingYear}
+          value={period}
+          onChange={setPeriod}
+          options={[{ value: "", label: t.allYears }, ...periods.map((value) => ({ value, label: value }))]}
+        />
+        <SelectField
+          label={domain === "trade" ? t.partner : t.geography}
+          value={geography}
+          onChange={setGeography}
+          options={[
+            { value: "", label: t.allAvailable },
+            ...[...new Set([...places, ...(domain === "production" ? ["Karnataka"] : [])])].sort().map((value) => ({ value, label: value })),
+          ]}
+        />
         <button className="button-secondary" onClick={() => { setPeriod(""); setGeography(defaultGeography(domain)); }}>{c.resetFilters}</button>
       </section>}
       <section className="panel table-panel"><div className="panel-heading"><div><h2>{t.records}</h2><p className="phone-hide">{t.displayed(filtered.length)} · {domain === "production" || domain === "trade" ? t.yearLabels : t.independent}</p></div><ExportButton label={t.exportDomain(t.tabs[domain as Domain] ?? domain)} disabled={!filtered.length} onClick={exportRows} /></div>
