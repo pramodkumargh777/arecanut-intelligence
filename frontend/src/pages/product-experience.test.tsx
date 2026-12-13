@@ -16,6 +16,9 @@ import { ForecastShowcase } from "../components/ForecastShowcase";
 import { PriceOutlook } from "../components/PriceOutlook";
 import { HoldOutcomeChart } from "../components/HoldOutcomeChart";
 import { RollingNumber } from "../components/RollingNumber";
+import { filterTownPlaces, TownPicker, townSearchHint } from "../components/TownPicker";
+import { buildVarietySections, matchesVarietyQuery, VarietyPicker, varietySecondaryHint } from "../components/VarietyPicker";
+import { resetMyTownMemory, setMyTown } from "../services/myTown";
 import type { ModelEvaluation } from "../services/forecasting";
 import { TSS_VARIETIES } from "../../../shared/tss-varieties";
 import { Answer, AssistantPage, followUps, PriceDates, rateLabel } from "./AssistantPage";
@@ -422,21 +425,54 @@ describe("market experience", () => {
     expect(html).toContain("All rights reserved.");
   });
 
-  it("offers Rashi, Chali and Sippe gotu as picture pills and every other variety under More varieties", () => {
+  it("offers Rashi, Chali and Sippe gotu as picture pills and a custom combobox popover for More varieties", () => {
     const html = render(<HomePage />);
-    const cards = html.slice(html.indexOf('class="variety-cards"'));
+    const cards = html.slice(html.indexOf('class="variety-cards"'), html.indexOf('class="variety-phone"'));
     expect(cards).toContain('aria-labelledby="home-variety-label"');
     expect([...cards.matchAll(/class="variety-card-name">([^<]+)</g)].map((match) => match[1])).toEqual(["Rashi", "Chali", "Sippe gotu"]);
     expect(cards).toMatch(/aria-pressed="true"><span class="variety-card-photo"><img src="[^"]*rashi[^"]*\.webp"/);
-    expect(cards).toContain('<option value="new-rashi">New Rashi</option>');
-    expect(cards).toContain('<option value="bette">Bette</option>');
+    expect(cards).not.toContain("<select");
+    expect(cards).toContain('class="variety-more-face" aria-label="More varieties" aria-haspopup="dialog" aria-expanded="false"');
+
+    const openHtml = render(<VarietyPicker mode="more" selected={VARIETIES[0]} onSelect={() => undefined} moreLabel="More varieties" labelledBy="home-variety-label" defaultOpen />);
+    expect(openHtml).toContain('role="combobox"');
+    expect(openHtml).toContain('role="listbox"');
+    expect([...openHtml.matchAll(/class="variety-section-head"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]))
+      .toEqual(["Rashi types", "Chali types", "Bette and gotu", "Other grades", "Fresh (undried)"]);
+    expect(openHtml).toContain('<span class="variety-option-name">New Rashi</span>');
+    expect(openHtml).toContain('<span class="variety-option-name">Bette</span>');
+    expect(openHtml).toContain('<span data-source="mamcos">MAMCOS</span>');
   });
 
-  it("gives phones one variety dropdown that starts on Rashi", () => {
+  it("gives phones one custom variety picker that starts on Rashi and pins everyday varieties first", () => {
     const html = render(<HomePage />);
-    const phone = html.slice(html.indexOf('class="variety-phone"'));
-    expect(phone).toContain('aria-labelledby="home-variety-label"');
-    expect(phone).toMatch(/<optgroup label="Everyday varieties"><option value="rashi" selected="">Rashi<\/option><option value="chali">Chali<\/option><option value="sippe-gotu">Sippe gotu<\/option><\/optgroup>/);
+    const phone = html.slice(html.indexOf('class="variety-phone"'), html.indexOf('class="home-variety home-town"'));
+    expect(phone).toContain('aria-labelledby="home-variety-label');
+    expect(phone).toContain('<span id=');
+    expect(phone).toContain('class="variety-phone-name">Rashi</span>');
+    expect(phone).not.toContain("<select");
+
+    const openPhone = render(<VarietyPicker mode="all" selected={VARIETIES[0]} onSelect={() => undefined} moreLabel="More varieties" labelledBy="home-variety-label" defaultOpen />);
+    expect(openPhone).toContain("Everyday varieties");
+    expect(openPhone).toMatch(/role="option"[^>]*aria-selected="true"[^>]*>[\s\S]*?<span class="variety-option-name">Rashi<\/span>/);
+  });
+
+  it("filters varieties across Kannada, English, cooperative trade codes and category buckets", () => {
+    const kempuGotu = VARIETIES.find((item) => item.key === "kempu-gotu")!;
+    const secondChali = VARIETIES.find((item) => item.key === "second-chali")!;
+    const gorabalu = VARIETIES.find((item) => item.key === "gorabalu")!;
+    expect(matchesVarietyQuery(kempuGotu, "kg")).toBe(true);
+    expect(matchesVarietyQuery(kempuGotu, "ಕೆಂ")).toBe(true);
+    expect(matchesVarietyQuery(secondChali, "11 chali")).toBe(true);
+    expect(matchesVarietyQuery(gorabalu, "mamcos")).toBe(true);
+    expect(varietySecondaryHint(kempuGotu, "kn", "")).toBe("K.G.");
+    expect(varietySecondaryHint(gorabalu, "kn", "gorabalu")).toBe("Gorabalu");
+
+    const betteOnly = buildVarietySections({ mode: "more", language: "kn", query: "", bucket: "bette" });
+    expect(betteOnly.map((section) => section.key)).toEqual(["bette"]);
+    // Typing in "more" mode also surfaces matching everyday varieties so search is never incomplete.
+    const searched = buildVarietySections({ mode: "more", language: "en", query: "rashi", bucket: "bette" });
+    expect(searched.flatMap((section) => section.items.map((item) => item.key))).toContain("rashi");
   });
 
   it("summarises yearly imports from the published total, with the change and largest sources", () => {
@@ -872,21 +908,65 @@ describe("my town", () => {
     ready({ latest_by_branch: [], data: [] }), ready({ latest_by_branch: [], data: [] }),
   ];
   beforeEach(() => {
+    resetMyTownMemory();
     state.markets = ready([{ id: "thir", name: "APMC THIRTHAHALLI", district: "Shivamogga", state: "Karnataka" }]);
     state.townApmc = ready({ data: [] });
   });
 
-  it("offers a town filter that starts on all towns, leaving the page as it was", () => {
+  it("offers a searchable town popover that starts on all towns, leaving the page as it was", () => {
     state.cooperative = rashiSources([mamcos("SHIVAMOGGA", 0, 46000)]);
     state.official = ready({ data: [siddapur] });
     const html = homeAt("/");
-    expect(html).toContain('<option value="" selected="">All towns</option>');
-    expect(html).toContain('<optgroup label="Uttara Kannada">');
+    expect(html).toContain('id="home-town"');
+    expect(html).toContain('class="town-pill-name">All towns</span>');
+    expect(html).not.toContain('<select id="home-town"');
     expect(html).toContain("Rashi at a glance");
     expect(html).toContain('id="rates-tss"');
     expect(html).toContain("Siddapur APMC");
     expect(html).not.toContain("town-pill-active");
     expect(html).not.toContain('class="town-clear"');
+
+    const openHtml = render(
+      <TownPicker
+        selected={undefined}
+        onSelect={() => undefined}
+        allTownsLabel="All towns"
+        clearAriaLabel={(name) => `Clear ${name}`}
+        townStatus={{
+          shivamogga: { activeCoops: ["mamcos"], supportedCoops: ["mamcos"], hasApmc: true, noDataForVariety: false },
+          sringeri: { activeCoops: [], supportedCoops: [], hasApmc: false, noDataForVariety: true },
+        }}
+        defaultOpen
+      />,
+    );
+    expect(openHtml).toContain('role="combobox"');
+    expect(openHtml).toContain("Uttara Kannada district");
+    expect(openHtml).toContain('class="town-live-dot"');
+    expect(openHtml).toMatch(/id="[^"]*sringeri"[^>]*class="[^"]*is-quiet"[\s\S]*?<span class="town-no-rate">No rate<\/span>/);
+  });
+
+  it("remembers recently selected towns at the top even after clearing back to all towns, and searches aliases", () => {
+    setMyTown("sagara");
+    setMyTown("sirsi");
+    setMyTown(null); // Clearing back to "All towns" keeps recent history intact.
+    state.language = "kn";
+    const openKn = render(
+      <TownPicker
+        selected={undefined}
+        onSelect={() => undefined}
+        allTownsLabel="ಎಲ್ಲ ಊರುಗಳು"
+        clearAriaLabel={(name) => `${name} ತೆರವು`}
+        defaultOpen
+      />,
+    );
+    expect(openKn).toContain("ಇತ್ತೀಚಿನ / ನಿಮ್ಮ ಊರು");
+    const recentSlice = openKn.slice(openKn.indexOf("ಇತ್ತೀಚಿನ / ನಿಮ್ಮ ಊರು"), openKn.indexOf("ಶಿವಮೊಗ್ಗ ಜಿಲ್ಲೆ"));
+    expect(recentSlice.indexOf("ಶಿರಸಿ")).toBeGreaterThan(-1);
+    expect(recentSlice.indexOf("ಸಾಗರ")).toBeGreaterThan(recentSlice.indexOf("ಶಿರಸಿ"));
+
+    expect(filterTownPlaces("shimoga").bestSlug).toBe("shivamogga");
+    expect(filterTownPlaces("tumkur").bestSlug).toBe("tumakuru");
+    expect(townSearchHint(marketBySlug("madikeri")!, "kn", "mercara")).toBe("Mercara");
   });
 
   it("narrows every card to the chosen town: its branch, its APMC under the same variety, and plain-word changes", () => {
@@ -894,7 +974,7 @@ describe("my town", () => {
     state.townApmc = ready({ data: [apmcRow("Rashi", 0, 47500), apmcRow("New Variety", 0, 33000), apmcRow("Rashi", 1, 47000)] });
     const html = homeAt("/?town=thirthahalli");
     expect(html).toContain("town-pill-active");
-    expect(html).toContain('<option value="thirthahalli" selected="">Thirthahalli</option>');
+    expect(html).toContain('class="town-pill-name">Thirthahalli</span>');
     expect(html).toContain('aria-label="Clear Thirthahalli and show all towns"');
     const strip = html.slice(html.indexOf('class="glance"'), html.indexOf("</section>", html.indexOf('class="glance"')));
     expect(strip).toContain("Rashi in Thirthahalli");

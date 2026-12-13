@@ -582,10 +582,14 @@
   .rate-card .rate-card-note-top { padding: 10px 14px; border-top: 0; }
 }
 
-/* Touch screens wider than a phone (tablets, touch laptops): the filter pills and the way back get a finger-sized
-   height; mouse users keep the compact 34px pills. */
+/* Touch screens wider than a phone (tablets, touch laptops): the filter pills and option rows get a finger-sized
+   height; mouse users keep the compact 34px pills and 38px rows. */
 @media (pointer: coarse) and (min-width: 641px) {
   .variety-card, .variety-more-face, .town-pill-face, .town-clear { height: 42px; }
+  .variety-option { min-height: 44px; padding-block: 8px; }
+  .variety-bucket-pill { height: 32px; padding-inline: 10px; font-size: 13px; }
+  .variety-search-box { height: 42px; }
+  .variety-search-box input { font-size: 16px; }
 }
 
 /* ---- Phone home, first screen ------------------------------------------------------------------------------------
@@ -607,11 +611,25 @@
 
   .home-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .home-filters .home-variety-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .variety-phone select, .town-pill-face, .town-clear { height: 44px; }
-  .variety-phone select { padding-left: 12px; font-size: 15px; }
+  .variety-phone-trigger, .town-pill-face, .town-clear { height: 44px; border-radius: 12px; }
+  .variety-phone-trigger { padding: 0 10px 0 12px; font-size: 15px; }
   .town-pill-face { padding: 0 10px 0 12px; font-size: 15px; }
   .town-clear { width: 44px; }
   /* A chosen town needs the room for its name beside the ✕; the filled pill reads as a choice without its arrow. */
   .home-filters:has(.town-pill-active) { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); }
   .town-pill-active .town-pill-face svg:last-child { display: none; }
+
+  /* Mobile variety sheet: finger-sized rows (44px), 16px search text (no iOS zoom), clear group headers. */
+  .variety-popover-top { padding: 8px 14px 10px; gap: 10px; }
+  .variety-search-box { height: 42px; padding: 0 10px 0 12px; border-radius: 12px; }
+  .variety-search-box input { font-size: 16px; }
+  .variety-search-clear { width: 28px; height: 28px; }
+  .variety-buckets { gap: 6px; margin-inline: -14px; padding: 2px 14px; scroll-padding-inline: 14px; }
+  .variety-bucket-pill { height: 34px; padding: 0 12px; font-size: 13.5px; }
+  .variety-section-head { padding: 8px 14px 7px 14px; font-size: 13px; }
+  .variety-section-items { padding: 4px 8px; gap: 2px; }
+  .variety-option { min-height: 44px; padding: 8px 10px 8px 14px; border-radius: 10px; scroll-margin-top: 42px; }
+  .variety-option-name { font-size: 15px; }
+  .variety-option-hint { font-size: 12.5px; }
+  .variety-option-sources span { font-size: 10.5px; padding: 1px 6px; }
 }

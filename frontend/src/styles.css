@@ -804,22 +804,107 @@ th.numeric .sort-button span { order: -1; }
 .variety-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .variety-card[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: #fff; }
 .variety-card[aria-pressed="true"] .variety-card-name { font-weight: 600; }
-/* "More varieties" is one more pill in the row; it fills in when one of its varieties is chosen. The real select lies
-   invisibly over the face, which is only as wide as its own label (a select is as wide as its longest option). */
+/* "More varieties" is a themed combobox popover beside the everyday picture pills; it highlights when one of its
+   varieties is chosen. Phones get a single full-width trigger (.variety-phone) that opens a sheet with all varieties. */
 .variety-more { position: relative; display: inline-flex; }
-.variety-more-face { display: inline-flex; align-items: center; height: 34px; padding: 0 30px 0 14px; border: 1px solid var(--control-line); border-radius: 999px; color: var(--ink-2); font-size: 14px; line-height: 1.3; white-space: nowrap; cursor: pointer;
-  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23525f57' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
-.variety-more select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
-.variety-more:hover .variety-more-face { border-color: var(--brand-leaf); }
-.variety-more:focus-within .variety-more-face { outline: 2px solid var(--ink); outline-offset: 2px; }
-.variety-more-active .variety-more-face { border-style: solid; border-color: var(--brand); background-color: var(--brand); color: #fff; font-weight: 600;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-.variety-more-active select option, .variety-more-active select optgroup { color: var(--ink); background: var(--surface); font-weight: 400; }
-/* Phones only (see responsive.css): one dropdown in place of the picture pills. */
+.variety-more-face { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 14px; border: 1px solid var(--control-line); border-radius: 999px;
+  background: var(--surface); color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; cursor: pointer; }
+.variety-more-face:hover { border-color: var(--brand-leaf); background: var(--brand-tint); color: var(--ink); }
+.variety-more-face:active, .variety-phone-trigger:active { transform: scale(.98); }
+.variety-more-face:focus-visible, .variety-phone-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.variety-more-active .variety-more-face { border-color: var(--brand); background-color: var(--brand); color: #fff; font-weight: 600; }
+.variety-trigger-chevron { flex: none; color: var(--muted); transition: transform .18s ease, color .15s ease; }
+.variety-more-active .variety-trigger-chevron { color: currentColor; }
+:is(.variety-more-face, .variety-phone-trigger)[aria-expanded="true"] .variety-trigger-chevron { transform: rotate(180deg); color: var(--brand); }
+.variety-more-active .variety-more-face[aria-expanded="true"] .variety-trigger-chevron { color: currentColor; }
+
+/* Phones only (see responsive.css): one button in place of the picture pills. */
 .variety-phone { display: none; min-width: 0; }
-.variety-phone select { appearance: none; width: 100%; height: 46px; padding: 0 38px 0 14px; border: 1px solid var(--control-line); border-radius: 12px; color: var(--ink); font-size: 16px; font-weight: 600; cursor: pointer;
-  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23525f57' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 15px center; }
-.variety-phone select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.variety-phone-trigger { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 46px; padding: 0 12px 0 12px;
+  border: 1px solid var(--control-line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.variety-phone-trigger .variety-card-photo { width: 22px; height: 22px; }
+.variety-phone-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+
+/* Custom variety combobox popover (desktop/tablet) and bottom sheet (mobile). */
+.variety-scrim { position: fixed; inset: 0; z-index: 49; background: rgb(7 17 13 / 44%); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); animation: fade-in .16s ease-out; }
+.variety-popover { position: fixed; z-index: 50; display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid var(--card-line); border-radius: var(--radius); background: var(--surface); color: var(--ink);
+  box-shadow: var(--card-edge), var(--shadow-lift); outline: 1px solid transparent; transform-origin: top left; animation: variety-pop .15s cubic-bezier(.2, .8, .2, 1); }
+.variety-popover.is-flipped { transform-origin: bottom left; }
+.variety-popover.is-sheet { inset: auto 0 0 0; width: auto; border-radius: 20px 20px 0 0; border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px); transform-origin: bottom center; animation: variety-sheet .2s cubic-bezier(.2, .8, .2, 1); }
+.variety-popover.is-sheet.is-keyboard { border-radius: 16px; border-bottom: 1px solid var(--card-line); padding-bottom: 0; animation: none; }
+
+.variety-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 6px 16px; flex: none; }
+.variety-sheet-head strong { font-size: 16px; font-weight: 650; line-height: 1.35; color: var(--ink); }
+.variety-sheet-close { width: 36px; min-height: 36px; border-radius: 999px; color: var(--muted); }
+
+.variety-popover-top { flex: none; display: grid; gap: 8px; padding: 10px 10px 8px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.variety-search-box { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 11px;
+  border: 1px solid var(--control-line); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--surface-2) 65%, var(--surface)); color: var(--muted); }
+.variety-search-box:focus-within { border-color: var(--brand-leaf); background: var(--surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-leaf) 22%, transparent); }
+.variety-search-box input { flex: 1 1 auto; width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 14px; line-height: 1.4; }
+.variety-search-clear { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); flex: none; }
+.variety-search-clear:hover { background: var(--brand-tint); color: var(--ink); }
+
+/* Quick category bucket pills inside the popover. */
+.variety-buckets { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding: 1px 1px 2px; scroll-padding-inline: 2px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.variety-buckets::-webkit-scrollbar { display: none; }
+.variety-buckets.has-fade-right:not(.has-fade-left) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.variety-buckets.has-fade-left:not(.has-fade-right) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
+.variety-buckets.has-fade-left.has-fade-right { -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.variety-bucket-pill { flex: none; scroll-snap-align: start; height: 27px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface-2); color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 550; line-height: 1.3; white-space: nowrap; cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease; }
+.variety-bucket-pill:hover:not([aria-pressed="true"]) { border-color: var(--brand-leaf); background: var(--brand-tint); color: var(--brand); }
+.variety-bucket-pill[aria-pressed="true"] { border-color: color-mix(in srgb, var(--brand-leaf) 65%, transparent);
+  background: color-mix(in srgb, var(--brand-leaf) 16%, var(--surface)); color: var(--brand); font-weight: 650; }
+.variety-bucket-pill:focus-visible { outline: 2px solid var(--brand-leaf); outline-offset: 1px; }
+
+/* Scrollable grouped list with top/bottom scroll-shadow affordances. */
+.variety-list-frame { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.variety-list-frame::before, .variety-list-frame::after { content: ""; position: absolute; left: 0; right: 0; height: 18px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .15s ease; }
+.variety-list-frame::before { top: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 88%, transparent), transparent); }
+.variety-list-frame::after { bottom: 0; height: 32px; background: linear-gradient(0deg, var(--surface) 22%, transparent); }
+.variety-list-frame.has-scroll-top::before { opacity: 1; }
+.variety-list-frame.has-scroll-bottom::after { opacity: 1; }
+.variety-scroll-hint { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 4; pointer-events: none;
+  display: grid; place-items: center; width: 26px; height: 16px; border-radius: 999px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 92%, var(--surface-2)); color: var(--muted); box-shadow: var(--shadow); }
+
+.variety-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 10px; }
+.variety-section + .variety-section { border-top: 1px solid var(--line); }
+.variety-section-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 12px 6px 12px; border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  background: color-mix(in srgb, var(--surface-2) 94%, var(--surface)); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  color: var(--ink); font-size: 12.5px; font-weight: 700; line-height: 1.4; letter-spacing: .01em; }
+.variety-section-count { flex: none; padding: 0 7px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+  color: var(--muted); font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.5; }
+.variety-section-items { display: grid; gap: 1px; padding: 4px 6px; }
+
+.variety-option { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 6px 10px 6px 14px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  scroll-margin-top: 38px; scroll-margin-bottom: 28px; transition: background-color .1s ease, color .1s ease; }
+.variety-option.is-active, .variety-option:hover { background: var(--brand-tint); }
+.variety-option.is-selected { background: color-mix(in srgb, var(--brand-leaf) 15%, var(--surface)); color: var(--brand);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-leaf) 35%, transparent); }
+.variety-option.is-selected.is-active { background: color-mix(in srgb, var(--brand-leaf) 22%, var(--surface)); }
+.variety-option-lead { display: grid; place-items: center; width: 20px; height: 20px; flex: none; color: var(--brand); }
+.variety-option-thumb { width: 20px; height: 20px; object-fit: contain; filter: drop-shadow(0 1px 1px rgb(40 22 10 / 22%)); }
+.variety-option-main { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.variety-option-name { font-size: 14px; font-weight: 500; line-height: 1.4; color: inherit; }
+.variety-option.is-selected .variety-option-name { font-weight: 650; }
+.variety-option-hint { font-size: 11.5px; font-weight: 500; color: var(--muted); line-height: 1.3; white-space: nowrap; }
+.variety-option-sources { flex: none; margin-left: auto; }
+.variety-option-sources span { font-size: 10px; padding: 1px 5px; line-height: 1.5; }
+
+.variety-empty { display: grid; justify-items: center; gap: 10px; padding: 26px 16px; text-align: center; color: var(--muted); }
+.variety-empty p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.variety-reset-btn { min-height: 34px; padding: 0 14px; font-size: 13px; }
+
+@keyframes variety-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes variety-sheet { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 /* Price cards share the width instead of one narrow centred column. */
 /* WhatsApp Channel invitation beside the report date: the date pill's quiet twin (surface, thin border, normal ink),
    with the WhatsApp mark as its only colour, so the top of the page stays calm and the footer's green panel (report a
@@ -1096,7 +1181,7 @@ th.numeric .sort-button span { order: -1; }
 :root[data-theme="dark"] .button-primary,
 :root[data-theme="dark"] .approve-button,
 :root[data-theme="dark"] .language-toggle button[aria-pressed="true"] { color: #10251a; }
-:root[data-theme="dark"] .variety-more-face, :root[data-theme="dark"] .variety-phone select, :root[data-theme="dark"] .fx-select select {
+:root[data-theme="dark"] .fx-select select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b3c2b5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 :root[data-theme="dark"] .hold-up,
@@ -1147,8 +1232,9 @@ th.numeric .sort-button span { order: -1; }
 @keyframes pop-in { from { transform: scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   /* !important: a reader's request for no motion outranks every animation, including later ones in responsive.css. */
-  .rate-row-updated, .rate-row-in, .rate-row-out, .skeleton-bar, .rate-share-done svg, .mobile-scrim, .about-data[open] > .about-data-body, .market-suggestions,
+  .rate-row-updated, .rate-row-in, .rate-row-out, .skeleton-bar, .rate-share-done svg, .mobile-scrim, .variety-scrim, .variety-popover, .about-data[open] > .about-data-body, .market-suggestions,
   .hold-costs[open] > .hold-costs-body, .hold-fold[open] > summary ~ *, .fx-technical[open] > summary ~ *, .phone-fold[open] > summary ~ * { animation: none !important; }
+  .variety-trigger-chevron { transition: none !important; }
   /* Without the fade, the changed row is still marked, just without movement. */
   .rate-row-updated { background-color: var(--brand-tint); }
   .rate-row-out { opacity: 0; }
@@ -1911,22 +1997,44 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .label-short { display: none; }
 .coverage-date-sub { display: none; }
 
-/* Town filter (home page): a pill beside the variety pills, filled like a chosen variety once a town is picked. The
-   dropdown itself sits invisibly over the pill, so the face can carry an icon and a chevron and still open natively. */
+/* Town filter (home page): a searchable combobox pill beside the variety pills, filled once a town is picked. */
 .home-filters { display: grid; gap: 12px; }
 .town-pill { position: relative; display: inline-flex; min-width: 0; }
 .town-pill-face { display: inline-flex; align-items: center; gap: 7px; min-width: 0; height: 34px; padding: 0 12px 0 11px; border: 1px solid var(--line-strong); border-radius: 999px;
-  background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; transition: border-color .12s ease, background-color .12s ease; }
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; line-height: 1.3; text-align: left; white-space: nowrap; cursor: pointer;
+  transition: border-color .12s ease, background-color .12s ease, transform .1s ease; }
+.town-pill-face:active { transform: scale(.98); }
+.town-pill-face:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .town-pill-face svg { flex: none; }
 .town-pill-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .town-controls { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .town-pill-face svg:first-child { color: var(--brand); }
 .town-pill-face svg:last-child { color: var(--muted); }
-.town-pill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .town-pill:hover:not(.town-pill-active) .town-pill-face { border-color: var(--brand-leaf); background: var(--brand-tint); }
-.town-pill:focus-within .town-pill-face { outline: 2px solid var(--ink); outline-offset: 2px; }
 .town-pill-active .town-pill-face { border-color: var(--brand); background: var(--brand); color: #fff; font-weight: 600; }
 .town-pill-active .town-pill-face svg { color: inherit; }
+.town-pill-face[aria-expanded="true"] .variety-trigger-chevron { transform: rotate(180deg); color: var(--brand); }
+.town-pill-active .town-pill-face[aria-expanded="true"] .variety-trigger-chevron { color: currentColor; }
+
+/* Town popover district bands, recent section, and live market indicators. */
+.town-all-section { padding: 4px 6px; }
+.town-all-option .variety-option-lead { color: var(--brand); }
+.town-district-head { background: color-mix(in srgb, var(--brand-tint) 68%, var(--surface-2));
+  box-shadow: inset 3px 0 0 var(--brand-leaf); color: var(--brand); padding: 7px 12px 6px 13px; }
+:root[data-theme="dark"] .town-district-head { background: color-mix(in srgb, var(--brand-tint) 48%, var(--surface-2)); }
+@media (min-width: 641px) {
+  .town-district-head:not(.is-recent):not(:lang(kn)) { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+}
+.town-district-head.is-recent { background: color-mix(in srgb, var(--surface-2) 94%, var(--surface)); box-shadow: none; color: var(--ink-2); }
+.town-head-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.town-head-title svg { flex: none; color: var(--brand-leaf); }
+.town-option { padding-left: 16px; }
+.town-live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-leaf);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-leaf) 24%, transparent); align-self: center; flex: none; }
+.town-option.is-quiet { color: var(--muted); }
+.town-option.is-quiet .variety-option-name { color: var(--muted); font-weight: 450; }
+.town-no-rate { flex: none; margin-left: auto; font-size: 11.5px; color: var(--subtle); white-space: nowrap; }
+.variety-option-sources span.is-muted-source { opacity: .68; }
 .town-clear { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 8px; border: 0; border-radius: 999px; background: none;
   color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .town-clear:hover { color: var(--brand); background: var(--brand-tint); }
