@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, varietyNames, varietySeo, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
+import { datasetJsonLd, MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, varietyNames, varietySeo, webPageJsonLd, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
 import { agmarknetVarietyName } from "./src/services/agmarknetVarieties";
 import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, marketPath, marketRedirects, sortByCatalogue, varietyForLabel, type MarketPlace } from "./src/services/markets";
 import { VARIETIES, VARIETY_GROUPS, type GrowerVariety } from "./src/services/varieties";
@@ -66,7 +66,7 @@ function pageHtml(html: string, siteUrl: string, page: SeoPage, linked: SeoPage[
   html = html.replace(/<!--seo-fallback-->|<noscript><main>[\s\S]*?<\/main><\/noscript>/, "");
   // Page-specific structured data (breadcrumbs, questions): data blocks, which the CSP does not run. "<" is escaped so
   // no text inside can close the script element.
-  const data = structured.map((item) => `<script type="application/ld+json">${JSON.stringify(item).replace(/</g, "\\u003c")}</script>`).join("");
+  const data = structured.map((item) => `<script data-page-ld="" type="application/ld+json">${JSON.stringify(item).replace(/</g, "\\u003c")}</script>`).join("");
   html = html.replace(/<!--page-ld-->[\s\S]*?<!--\/page-ld-->|<\/head>/, (match) => `<!--page-ld-->${data}<!--/page-ld-->${match === "</head>" ? "</head>" : ""}`);
   const block = `<div id="root"><!--static-->${STATIC_STYLE}${body}<!--/static--></div>`;
   return html.replace(/<div id="root">(?:<!--static-->[\s\S]*?<!--\/static-->)?<\/div>/, () => block);
@@ -291,11 +291,13 @@ function yearsHtml(place: MarketPlace, history: TownHistory) {
 /** A town's rates as plain HTML, the same rows the town page shows once it loads. */
 function placeHtml(place: MarketPlace, rows: PlaceRate[], history: TownHistory | null = null, about: AboutEntry | null = null) {
   const lastYear = history ? lastYearTable(history) : null;
+  const newest = rows.length ? newestOf(rows.map((row) => row.date)) : "";
   const body = rows.map((row) => `<tr><td>${escapeHtml(row.source)}</td><td>${escapeHtml(row.name)}</td><td><time datetime="${row.date}">${day(row.date)}</time></td><td>${rupees(row.price)}</td><td>${row.minimum !== null && row.maximum !== null ? `${rupees(row.minimum)} – ${rupees(row.maximum)}` : ""}</td></tr>`).join("");
   return `<main class="static-page">`
     // The older spelling too ("Shimoga"), which AGMARKNET and many searches still use.
     + `<h1>${escapeHtml(place.kn)} ಅಡಿಕೆ ಧಾರಣೆ · ${escapeHtml(place.en)}${place.alias ? ` (${escapeHtml(place.alias)})` : ""} arecanut rates</h1>`
     + `<p>${escapeHtml(place.district.kn)} ಜಿಲ್ಲೆ · ${escapeHtml(place.district.en)} district. ಇತ್ತೀಚಿನ ವರದಿಯಾದ ದರಗಳು, ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ. Latest reported rates, per quintal.</p>`
+    + (newest ? `<p>ಇತ್ತೀಚಿನ ವರದಿ · Latest reported: <time datetime="${newest}">${day(newest)}</time>.</p>` : "")
     + `<table><thead><tr><th>ಮೂಲ · Source</th><th>ತಳಿ · Variety</th><th>ದಿನಾಂಕ · Date</th><th>ದರ · Rate</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${body}</tbody></table>`
     + `<p>ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆ; ಮೂಲಗಳನ್ನು ಒಟ್ಟುಗೂಡಿಸಿಲ್ಲ. Rates as each source publishes them; sources are never combined.</p>`
     + (about ? aboutHtml(about) : "") + (lastYear ? historyHtml(place, lastYear) : "") + (history ? yearsHtml(place, history) : "") + `</main>`;
@@ -508,9 +510,10 @@ function aboutHtml(entry: AboutEntry) {
 /** A variety page as plain HTML: heading, latest rates (when there are any), then what the grade is and who reports it. */
 function varietyHtml(variety: GrowerVariety, rows: Rate[], about: AboutEntry) {
   const name = varietyNames(variety);
+  const newest = rows.length ? newestOf(rows.map((row) => row.reporting_date)) : "";
   return `<main class="static-page"><h1>${escapeHtml(name.kn)} ಧಾರಣೆ · ${escapeHtml(name.en)} price</h1>`
     + (rows.length
-      ? `<h2>ಇತ್ತೀಚಿನ ಧಾರಣೆ · Latest rates</h2><p>ಇತ್ತೀಚಿನ ವರದಿಯಾದ ದರಗಳು, ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ ರೂಪಾಯಿಗಳಲ್ಲಿ. Latest reported rates, in rupees per quintal.</p>`
+      ? `<h2>ಇತ್ತೀಚಿನ ಧಾರಣೆ · Latest rates</h2><p>ಇತ್ತೀಚಿನ ವರದಿ · Latest reported: <time datetime="${newest}">${day(newest)}</time>. ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ ರೂಪಾಯಿಗಳಲ್ಲಿ · in rupees per quintal.</p>`
         + rateTable(rows) + `<p>ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆಯೇ. Rates as each cooperative publishes them.</p>`
       : "")
     + aboutHtml(about) + `</main>`;
@@ -588,7 +591,8 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
   return {
     name: "areca-pulse-seo",
     configResolved(config) { outDir = resolve(config.root, config.build.outDir); root = config.root; },
-    transformIndexHtml: (html) => pageHtml(html.replaceAll("%SITE_URL%", siteUrl), siteUrl, SEO_PAGES[0]),
+    transformIndexHtml: (html) => pageHtml(html.replaceAll("%SITE_URL%", siteUrl), siteUrl, SEO_PAGES[0], [], "",
+      [webPageJsonLd(siteUrl, SEO_PAGES[0]), datasetJsonLd(siteUrl, SEO_PAGES[0])]),
     // One file per public page (prices.html is served at /prices), so each address has its own title and description.
     async closeBundle() {
       if (!outDir) return;
@@ -616,13 +620,24 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       const lastmod = new Map<string, string>();
       const faq: FaqFile = {};
       const about: AboutFile = {};
+      const DATASET_ROUTES: Record<string, { temporalCoverage?: string; variableMeasured?: string }> = {
+        "/": {},
+        "/prices": {},
+        "/overview": {},
+        "/analytics": {},
+        "/compare": {},
+        "/monthly-trends": { temporalCoverage: "2014/.." },
+        "/supply": { variableMeasured: "Arecanut market arrivals (quintals/tonnes), production, and growing-region weather" },
+      };
       const write = (page: SeoPage, content = "", structured: object[] = []) => {
         const file = resolve(outDir, page.path === "/" ? "index.html" : `${page.path.slice(1)}.html`);
+        const modified = lastmod.get(page.path);
         const questions = faq[page.path];
         if (questions?.length) {
           content = content.replace(/<\/main>\s*$/, `${faqHtml(questions)}</main>`);
           structured = [...structured, faqJsonLd(questions)];
         }
+        structured = [webPageJsonLd(siteUrl, page, modified), ...structured];
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, pageHtml(home, siteUrl, page, [...varietyPages, ...MARKET_PAGES], content, structured));
       };
@@ -632,14 +647,23 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       if (allDates.length) lastmod.set("/prices", newestOf(allDates));
       faq["/"] = homeFaq(rates);
       for (const page of SEO_PAGES) {
-        if (page.path === "/") write(withSnippet(page, homeSnippet), homeHtml(page, rates));
-        // The rates page is dated with the same everyday-variety rates as the home page ("ಅಡಿಕೆ ರೇಟ್ ಇಂದು 3 ಡಿಸೆಂಬರ್").
-        // Only the head is dated: the written body keeps the plain description, as before.
-        else if (page.path === "/prices") write(withSnippet(page, homeSnippet), `<main class="static-page"><h1>${escapeHtml(page.label.kn)} · ${escapeHtml(page.label.en)}</h1>`
-          + `<p lang="kn">${escapeHtml(page.kn.description)}</p><p lang="en">${escapeHtml(page.en.description)}</p></main>`);
+        const dsMeta = DATASET_ROUTES[page.path];
+        const ds = dsMeta ? [datasetJsonLd(siteUrl, page, { ...dsMeta, dateModified: lastmod.get(page.path) })] : [];
+        if (page.path === "/") {
+          const homePage = withSnippet(page, homeSnippet);
+          write(homePage, homeHtml(page, rates), [datasetJsonLd(siteUrl, homePage, { dateModified: lastmod.get("/") })]);
+        }
+        // The rates page's description leads with the same everyday-variety rates as the home page when fresh;
+        // the title stays evergreen so slower crawls never display a stale date.
+        else if (page.path === "/prices") {
+          const pricesPage = withSnippet(page, homeSnippet);
+          write(pricesPage, `<main class="static-page"><h1>${escapeHtml(page.label.kn)} · ${escapeHtml(page.label.en)}</h1>`
+            + `<p lang="kn">${escapeHtml(page.kn.description)}</p><p lang="en">${escapeHtml(page.en.description)}</p></main>`,
+            [datasetJsonLd(siteUrl, pricesPage, { dateModified: lastmod.get("/prices") })]);
+        }
         else if (page.path === VARIETY_HUB_PATH) write(page, hubHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH]])]);
         else if (page.path === GUIDE_PATH) write(page, guideHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH], ["ರಾಶಿ ಮತ್ತು ಚಾಲಿ", GUIDE_PATH]])]);
-        else write(page);
+        else write(page, "", ds);
       }
       // Arrivals for the towns' "about" text: one request for every market; without it the sentence is left out.
       let recent: Recent | null = null;
@@ -682,8 +706,15 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         // A town's cooperative rates lead its snippet when fresh; its APMC's named varieties stand in when they are not.
         const quoted = rows.filter((row) => row.short).map((row) => ({ name: row.short, date: row.date, price: row.price, apmc: row.source.startsWith("ಎಪಿಎಂಸಿ") }));
         // The description names only grades this page shows (not the generic "ರಾಶಿ, ಚಾಲಿ, ಬೆಟ್ಟೆ").
-        write(withSnippet(marketSeo(place, townGrades(rows)), snippetFrom(quoted.filter((row) => !row.apmc)) ?? snippetFrom(quoted)), content,
-          [breadcrumbs(siteUrl, [["ಮಾರುಕಟ್ಟೆ", MARKETS_SEO.path], [place.kn, path]])]);
+        const townPage = withSnippet(marketSeo(place, townGrades(rows)), snippetFrom(quoted.filter((row) => !row.apmc)) ?? snippetFrom(quoted));
+        const townStructured: object[] = [breadcrumbs(siteUrl, [["ಮಾರುಕಟ್ಟೆ", MARKETS_SEO.path], [place.kn, path]])];
+        if (rows.length || history) {
+          townStructured.push(datasetJsonLd(siteUrl, townPage, {
+            dateModified: lastmod.get(path),
+            temporalCoverage: history ? `${history.from}/${history.to}` : undefined,
+          }));
+        }
+        write(townPage, content, townStructured);
       }
       if (townDates.length) lastmod.set(MARKETS_SEO.path, newestOf(townDates));
       write(MARKETS_SEO, marketsHtml(), [breadcrumbs(siteUrl, [["ಮಾರುಕಟ್ಟೆ", MARKETS_SEO.path]])]);
@@ -693,8 +724,9 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         // The grade's "about" text is written on every build; its rates and questions only when they were read.
         about[page.path] = varietyAbout(variety, rows);
         faq[page.path] = varietyFaq(variety, rows);
-        write(page, varietyHtml(variety, rows, about[page.path]),
-          [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH], [`${variety.kn} ಧಾರಣೆ`, page.path]])]);
+        const varietyStructured: object[] = [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH], [`${variety.kn} ಧಾರಣೆ`, page.path]])];
+        if (rows.length) varietyStructured.push(datasetJsonLd(siteUrl, page, { dateModified: lastmod.get(page.path) }));
+        write(page, varietyHtml(variety, rows, about[page.path]), varietyStructured);
       });
       writeFileSync(resolve(outDir, FAQ_FILE.slice(1)), JSON.stringify(Object.fromEntries(Object.entries(faq).filter(([, items]) => items.length))));
       writeFileSync(resolve(outDir, ABOUT_FILE.slice(1)), JSON.stringify(about));

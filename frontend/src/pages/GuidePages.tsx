@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { balancedColumns } from "./MarketPage";
@@ -32,7 +33,7 @@ export function VarietyHubPage() {
             const sources = (["mamcos", "tss", "tms"] as const).filter((source) => variety.labels[source]?.length).map((source) => COOPERATIVE_NAMES[source].en);
             return <li key={variety.key}><Link to={varietyPath(variety.key)}>
               <span className="market-row-name"><strong>{language === "kn" ? variety.kn : variety.en}</strong></span>
-              <span className="market-row-sources" lang="en">{sources.map((source) => <span key={source} data-source={source.toLowerCase()}>{source}</span>)}</span>
+              <span className="market-row-sources" lang="en">{sources.map((source, idx) => <Fragment key={source}>{idx > 0 ? " " : ""}<span data-source={source.toLowerCase()}>{source}</span></Fragment>)}</span>
               <ArrowRight size={16} aria-hidden="true" />
             </Link></li>;
           })}</ul>

@@ -238,7 +238,7 @@ export function MarketDataPage({ official }: { official: ReactNode }) {
   const feed = requestedFeed || feeds[0] || "";
   const supported = (feeds as string[]).includes(feed);
   const name = commodity ? commodityName(code, commodity, language) : t.selectedCommodity;
-  const sourceSelect = <label className="filter-control source-control" aria-label={t.sourceBar}><span>{c.source}</span>
+  const sourceSelect = <label className="filter-control source-control" data-nosnippet="" aria-label={t.sourceBar}><span>{c.source}</span>
     <select value={supported ? feed : ""} onChange={(event) => {
       setParams(withParams(withoutFilters(params, ["variety"]), { feed: event.target.value }));
     }}><option value="" disabled>{t.selectSource}</option>{feeds.map((value) => <option key={value} value={value}>{t.feeds[value]}{capabilityStatus(commodity, feedCapability[value]) === "unpublished" ? ` · ${t.unpublished}` : ""}</option>)}</select>

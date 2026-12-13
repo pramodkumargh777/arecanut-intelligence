@@ -4,7 +4,7 @@ import { marketFeeds, routeAvailable } from "../../../shared/commodities";
 import { commodityName, useCommodity } from "../services/commodity";
 import { defineCopy, LanguageToggle, useLanguage } from "../services/language";
 import { BRAND, brandLabel, BrandName } from "../services/brand";
-import { isDatedTitle, seoPage, varietyFromPath } from "../services/seo-pages";
+import { cleanPath, isWrittenForPath, seoPage, varietyFromPath } from "../services/seo-pages";
 import { MARKETS_PATH, marketFromPath, marketPath } from "../services/markets";
 import { useMyTown } from "../services/myTown";
 import { CommodityGate } from "./CommodityGate";
@@ -17,12 +17,19 @@ import appIcon from "../assets/areca-pulse-app-icon.svg";
 import { setTheme, useTheme } from "../services/theme";
 import { Activity, ArrowLeftRight, BookOpenText, Calculator, CalendarRange, ChartNoAxesCombined, ChevronDown, Ellipsis, FlaskConical, Gauge, Hourglass, House, MapPin, Menu, MessageSquareText, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, TableProperties, X } from "lucide-react";
 
-/** The title and description the loaded HTML arrived with, before the app changes them (the build may date them). */
-const WRITTEN_HEAD = typeof document === "undefined" ? null : {
-  path: window.location.pathname,
-  title: document.title,
-  description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
-};
+/** The title, description and structured data the loaded HTML arrived with, before the app changes routes. */
+const WRITTEN_HEAD = typeof document === "undefined" ? null : (() => {
+  const href = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute("href") ?? "";
+  let canonicalPath = "";
+  try { if (href && !href.includes("%SITE_URL%")) canonicalPath = new URL(href, window.location.origin).pathname; } catch { /* ignore */ }
+  return {
+    path: window.location.pathname,
+    canonicalPath,
+    title: document.title,
+    description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
+    pageLds: Array.from(document.querySelectorAll<HTMLScriptElement>("script[data-page-ld]")),
+  };
+})();
 
 /**
  * Grower questions first (today's rate, my town's rate, where it is higher, sell or wait, ask), then the two tables
@@ -78,9 +85,10 @@ const PRIVATE_PAGES = ["/workspace", "/data-quality"];
  * menu). Private pages and addresses that match no page are kept out. Tested against every sitemap address.
  */
 export function searchablePath(pathname: string) {
-  if (PRIVATE_PAGES.includes(pathname)) return false;
-  if (seoPage(pathname)) return true;
-  return navigation.some((item) => item.to === pathname || (item.to === "/intelligence" && pathname.startsWith("/intelligence/")));
+  const clean = cleanPath(pathname);
+  if (PRIVATE_PAGES.includes(clean)) return false;
+  if (seoPage(clean)) return true;
+  return navigation.some((item) => item.to === clean || (item.to === "/intelligence" && clean.startsWith("/intelligence/")));
 }
 
 /** Bottom bar on phones: short words that fit four across on a 360px screen. */
@@ -125,22 +133,23 @@ export function AppShell() {
   const [marketToolsOpen, setMarketToolsOpen] = useState(false);
   const myTown = useMyTown();
   const location = useLocation();
+  const pathname = cleanPath(location.pathname);
   // The assistant's question box sits at the bottom of the screen, where the bar would cover it.
-  const showTabBar = location.pathname !== "/assistant";
+  const showTabBar = pathname !== "/assistant";
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const sidebar = useRef<HTMLElement>(null);
   const mainColumn = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   // A variety page (/variety/rashi) is the rates page at another address.
-  const ratesPage = location.pathname === "/" || Boolean(varietyFromPath(location.pathname));
-  const townPlace = marketFromPath(location.pathname);
-  const currentItem = navigation.find((item) => (item.to === "/" ? ratesPage : item.to === location.pathname) || (item.to === "/intelligence" && location.pathname.startsWith("/intelligence/")));
+  const ratesPage = pathname === "/" || Boolean(varietyFromPath(pathname));
+  const townPlace = marketFromPath(pathname);
+  const currentItem = navigation.find((item) => (item.to === "/" ? ratesPage : item.to === pathname) || (item.to === "/intelligence" && pathname.startsWith("/intelligence/")));
   // Pages outside the menu (town pages reached from search) are named from their search-engine label.
-  const currentPage = currentItem ? (language === "kn" ? currentItem.kn : currentItem.label) : seoPage(location.pathname)?.label[language] ?? copy.notFound;
-  const growerPage = ratesPage || GROWER_PAGES.includes(location.pathname);
+  const currentPage = currentItem ? (language === "kn" ? currentItem.kn : currentItem.label) : seoPage(pathname)?.label[language] ?? copy.notFound;
+  const growerPage = ratesPage || GROWER_PAGES.includes(pathname);
   // The prices page has its own search box, so the top-bar one would be a second control for the same thing.
-  const showTopSearch = location.pathname !== "/prices";
+  const showTopSearch = pathname !== "/prices";
   const marketParams = new URLSearchParams(location.search);
   const marketContext = new URLSearchParams();
   const { code: commodityCode, commodity, catalog } = useCommodity();
@@ -174,18 +183,26 @@ export function AppShell() {
 
   // Search engines read the page after scripts run, so the title, description and canonical address follow the page
   // and the language. Pages without their own search text keep the plain "page · site" title.
-  // The written page's own dated title and description (the day's rates) are kept while the reader is on that page.
+  // A built page's own Kannada title and rate/grade-enriched description are kept while the reader stays on that page.
   useEffect(() => {
-    const seo = seoPage(location.pathname)?.[language];
-    const dated = language === "kn" && seo && WRITTEN_HEAD?.path === location.pathname && isDatedTitle(WRITTEN_HEAD.title, seo) ? WRITTEN_HEAD : null;
-    document.title = dated?.title ?? seo?.title ?? `${currentPage} · ${BRAND[language].name}`;
-    if (seo) document.querySelector('meta[name="description"]')?.setAttribute("content", dated?.description ?? seo.description);
+    const seo = seoPage(pathname)?.[language];
+    const matchesWritten = isWrittenForPath(WRITTEN_HEAD, pathname);
+    const written = language === "kn" && seo && matchesWritten ? WRITTEN_HEAD : null;
+    document.title = (written?.title || seo?.title) ?? `${currentPage} · ${BRAND[language].name}`;
+    if (seo) document.querySelector('meta[name="description"]')?.setAttribute("content", (written?.description || seo.description));
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical) canonical.href = `${new URL(canonical.href).origin}${location.pathname}`;
-  }, [currentPage, language, location.pathname]);
+    if (canonical) canonical.href = `${new URL(canonical.href).origin}${pathname}`;
+    if (WRITTEN_HEAD?.pageLds.length) {
+      if (matchesWritten) {
+        WRITTEN_HEAD.pageLds.forEach((script) => { if (!script.isConnected) document.head.append(script); });
+      } else {
+        WRITTEN_HEAD.pageLds.forEach((script) => script.remove());
+      }
+    }
+  }, [currentPage, language, pathname]);
 
   // Private pages, and addresses that match no page, are kept out of search results.
-  const searchable = searchablePath(location.pathname);
+  const searchable = searchablePath(pathname);
   useEffect(() => {
     let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (searchable) return robots?.remove();
@@ -248,7 +265,7 @@ export function AppShell() {
     <div className={`app-shell${collapsed ? " app-shell-collapsed" : ""}${showTabBar ? " app-shell-tabs" : ""}`}>
       <a className="skip-link" href="#main-content">{copy.skip}</a>
       {menuOpen && <button className="mobile-scrim" tabIndex={-1} aria-label={copy.closeNavigation} onClick={() => setMenuOpen(false)} />}
-      <aside ref={sidebar} id="main-navigation" aria-label={copy.navigation} role={menuOpen ? "dialog" : undefined} aria-modal={menuOpen || undefined} className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
+      <aside ref={sidebar} id="main-navigation" data-nosnippet="" aria-label={copy.navigation} role={menuOpen ? "dialog" : undefined} aria-modal={menuOpen || undefined} className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <BrandLockup />
           <button className="icon-button mobile-close" onClick={() => setMenuOpen(false)} aria-label={copy.closeMenu}><X size={18} /></button>
@@ -286,7 +303,7 @@ export function AppShell() {
         </div>
       </aside>
       <div className="main-column" ref={mainColumn}>
-        <header className={`topbar${location.pathname === "/" ? " topbar-home" : ""}`}>
+        <header data-nosnippet="" className={`topbar${location.pathname === "/" ? " topbar-home" : ""}`}>
           <button ref={menuButton} className="icon-button menu-toggle" onClick={() => setMenuOpen(true)} aria-label={copy.openMenu} aria-expanded={menuOpen} aria-controls="main-navigation"><Menu size={18} /></button>
           {/* Desktop only, at the start of the top bar so it stays in view whatever the menu's height. */}
           <button type="button" className="icon-button sidebar-collapse" onClick={toggleCollapsed} aria-label={collapsed ? copy.expand : copy.collapse} title={collapsed ? copy.expand : copy.collapse} aria-controls="main-navigation">
@@ -323,7 +340,7 @@ export function AppShell() {
         <SiteFooter />
       </div>
       {/* Phones only (CSS): the four places growers go most, always one tap away. The ☰ menu still lists everything. */}
-      {showTabBar && <nav className="tab-bar" aria-label={TAB_COPY[language].label}>
+      {showTabBar && <nav data-nosnippet="" className="tab-bar" aria-label={TAB_COPY[language].label}>
         <NavLink to="/" end className={() => `tab-bar-item${ratesPage ? " active" : ""}`} aria-current={ratesPage ? "page" : undefined}><House size={24} aria-hidden="true" /><span>{TAB_COPY[language].rates}</span></NavLink>
         <NavLink to={myTown ? marketPath(myTown.slug) : MARKETS_PATH} className={() => `tab-bar-item${location.pathname.startsWith(MARKETS_PATH) ? " active" : ""}`}><MapPin size={24} aria-hidden="true" /><span>{TAB_COPY[language].town}</span></NavLink>
         <NavLink to={`/compare${marketSearch}`} className={({ isActive }) => `tab-bar-item${isActive ? " active" : ""}`}><ArrowLeftRight size={24} aria-hidden="true" /><span>{TAB_COPY[language].compare}</span></NavLink>

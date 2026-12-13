@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ExternalLink, Minus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AboutData } from "../components/AboutData";
 import { PageFaq } from "../components/PageFaq";
 import { PageAbout } from "../components/PageAbout";
@@ -615,14 +615,14 @@ export function HomePage() {
           WhatsApp panel is for reporting a wrong rate, so the invitation lives up here, small, where it reads differently. */}
       <div className="home-hero-side">
         {newest && <ReportDatePill newest={newest} old={newestAge !== null && newestAge > 2}>
-          <span>{copy.latestPill}: <strong>{dateText(newest, language)}</strong> · {ageText(newestAge ?? 0, language)}</span></ReportDatePill>}
+          <span>{copy.latestPill}: <time dateTime={newest}><strong>{dateText(newest, language)}</strong></time> · {ageText(newestAge ?? 0, language)}</span></ReportDatePill>}
         <a className="home-follow-link" href={CONTACT.whatsappChannel} target="_blank" rel="noopener noreferrer" aria-label={copy.followAria}>
           <WhatsAppIcon size={16} /><span>{copy.followShort}</span></a>
       </div>
     </section>
 
     {/* Variety and town share one row on wider screens and stack on phones. */}
-    <div className="home-filters">
+    <div className="home-filters" data-nosnippet="">
     <div className="home-variety">
     <div className="home-variety-label" id="home-variety-label">{copy.choose}</div>
     <div className="variety-cards" role="group" aria-labelledby="home-variety-label">
@@ -693,10 +693,10 @@ export function HomePage() {
     <a className="home-follow-inline" href={CONTACT.whatsappChannel} target="_blank" rel="noopener noreferrer" aria-label={copy.followAria}>
       <WhatsAppIcon size={16} /><span>{copy.followShort}</span><ArrowRight size={16} aria-hidden="true" /></a>
 
-    <nav className="home-sections" aria-label={language === "kn" ? "ದರಗಳ ವಿಭಾಗಗಳು" : "Price sections"}>
-      {shownSources.map((source) => <a key={source.key} href={`#rates-${source.key}`}>{source.en}</a>)}
-      {showTumcosCard && <a href="#rates-tumcos">TUMCOS</a>}
-      {(!town || town.apmc) && <a href="#rates-official">APMC</a>}
+    <nav className="home-sections" data-nosnippet="" aria-label={language === "kn" ? "ದರಗಳ ವಿಭಾಗಗಳು" : "Price sections"}>
+      {shownSources.map((source, idx) => <Fragment key={source.key}>{idx > 0 ? " " : ""}<a href={`#rates-${source.key}`}>{source.en}</a></Fragment>)}
+      {showTumcosCard && <>{shownSources.length ? " " : ""}<a href="#rates-tumcos">TUMCOS</a></>}
+      {(!town || town.apmc) && <>{(shownSources.length || showTumcosCard) ? " " : ""}<a href="#rates-official">APMC</a></>}
     </nav>
 
     <section className="home-price-section" aria-labelledby="cooperative-prices-heading">

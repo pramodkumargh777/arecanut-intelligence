@@ -118,7 +118,7 @@ body { background: var(--bg); }
 .module-navigation { border-radius: var(--radius-sm); }
 .module-navigation a[aria-current="page"] { background: var(--card-bg); box-shadow: var(--card-edge), 0 1px 3px rgb(0 0 0 / 12%), inset 0 0 0 1px var(--card-line); }
 /* Filter pills (variety, town, more varieties): a chosen pill is tinted and ringed, not filled solid. */
-.variety-card, .variety-more-face, .town-pill-face, .market-chips a, .home-follow-link, .chat-follow-ups button, .my-town-save, .market-actions .rate-share, .home-hero .home-date-pill {
+.variety-card, .variety-more-face, .town-pill-face, .market-chips a, .home-follow-link, .chat-follow-ups button, .my-town-save, .market-actions .rate-share, :is(.home-hero, .home-heading) .home-date-pill {
   border-color: var(--card-line); background-color: color-mix(in srgb, var(--surface) 85%, transparent); box-shadow: var(--card-edge); }
 .variety-card[aria-pressed="true"], .variety-more-active .variety-more-face, .town-pill-active .town-pill-face, .my-town-save.is-saved {
   border-color: color-mix(in srgb, var(--brand-leaf) 70%, transparent); background-color: color-mix(in srgb, var(--brand-leaf) 16%, var(--surface)); color: var(--brand);
