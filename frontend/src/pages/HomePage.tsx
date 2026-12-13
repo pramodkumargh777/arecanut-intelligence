@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ExternalLink, MapPin, Minus, X } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ExternalLink, Minus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AboutData } from "../components/AboutData";
 import { PageFaq } from "../components/PageFaq";
 import { PageAbout } from "../components/PageAbout";
@@ -22,11 +22,13 @@ import type { CooperativeQuote, CooperativeSource } from "../services/cooperativ
 import { ageText, defineCopy, type Language, useLanguage } from "../services/language";
 import { placeName } from "../services/places";
 import { shareMessage } from "../services/share";
-import { VARIETIES, VARIETY_GROUPS } from "../services/varieties";
+import { VARIETIES } from "../services/varieties";
 import chaliImage from "../assets/varieties/chali.webp";
 import rashiImage from "../assets/varieties/rashi.webp";
 import sippeGotuImage from "../assets/varieties/sippe-gotu.webp";
 import { RollingNumber } from "../components/RollingNumber";
+import { TownPicker, type TownMarketStatus } from "../components/TownPicker";
+import { VarietyPicker } from "../components/VarietyPicker";
 import { WhatsAppIcon } from "../components/WhatsAppIcon";
 import { CONTACT } from "../services/brand";
 import { ArrivalsLeaders } from "../components/MarketArrivals";
@@ -352,16 +354,6 @@ function ReportDatePill({ newest, old, children }: { newest: string; old: boolea
     <span className="home-date-dot" aria-hidden="true" />{children}</p>;
 }
 
-/** Towns grouped by district, in the order the town list shows them. */
-const TOWN_DISTRICTS = [...new Map(MARKET_PLACES.map((place) => [place.district.en, place.district])).values()]
-  .map((district) => ({ district, places: MARKET_PLACES.filter((place) => place.district.en === district.en) }));
-
-function TownOptions({ language }: { language: Language }) {
-  return <>{TOWN_DISTRICTS.map(({ district, places }) => <optgroup key={district.en} label={language === "kn" ? district.kn : district.en}>
-    {places.map((place) => <option key={place.slug} value={place.slug}>{language === "kn" ? place.kn : place.en}</option>)}
-  </optgroup>)}</>;
-}
-
 /** APMC rows are looked for over the same window as the town pages use. */
 const TOWN_APMC_DAYS = 45;
 /** A rate this many days older than today is called out in words instead of being shown as the current price. */
@@ -528,6 +520,40 @@ export function HomePage() {
     })(),
   ];
   const townLoading = Boolean(town) && (queries.some((query) => query.isPending) || (Boolean(town?.apmc) && (markets.isPending || (Boolean(townMarketId) && townApmc.isPending))));
+  const coopPending = queries.some((query) => query.isPending);
+  const coopError = queries.some((query) => query.isError);
+  const coopDataKey = queries.map((query) => query.dataUpdatedAt ?? (query.data ? 1 : 0)).join(",");
+  const townStatus = useMemo(() => {
+    const bySource: Record<CooperativeSource, CooperativeQuote[]> = {
+      mamcos: orderRows(rowsFor("mamcos")).rows,
+      tss: orderRows(rowsFor("tss")).rows,
+      tms: orderRows(rowsFor("tms")).rows,
+      tumcos: orderRows(tumcos).rows,
+    };
+    const map: Record<string, TownMarketStatus> = {};
+    for (const place of MARKET_PLACES) {
+      const supportedCoops: CooperativeSource[] = [];
+      const activeCoops: CooperativeSource[] = [];
+      let hasAnyCoopRow = false;
+      for (const source of ["mamcos", "tss", "tms", "tumcos"] as const) {
+        const branch = place.branches[source];
+        if (!branch) continue;
+        const publishesVariety = source === "tumcos" ? showTumcos : Boolean(variety.labels[source]?.length);
+        if (!publishesVariety) continue;
+        supportedCoops.push(source);
+        const row = bySource[source].find((entry) => entry.branch.toUpperCase() === branch.toUpperCase());
+        if (row && row.average_price !== null) {
+          hasAnyCoopRow = true;
+          if (ageDays(row.reporting_date, today) <= STALE_DAYS) activeCoops.push(source);
+        }
+      }
+      const hasApmc = Boolean(place.apmc);
+      const noDataForVariety = !hasApmc && (supportedCoops.length === 0 || (!coopPending && !coopError && !hasAnyCoopRow));
+      map[place.slug] = { activeCoops, supportedCoops, hasApmc, noDataForVariety };
+    }
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coopDataKey, showTumcos, variety, today, coopPending, coopError]);
   const allDates = [...SOURCES.flatMap((source) => rowsFor(source.key)), ...tumcos].map((row) => row.reporting_date).sort();
   const newest = allDates.at(-1);
   const newestAge = newest ? ageDays(newest, today) : null;
@@ -604,49 +630,23 @@ export function HomePage() {
         <span className="variety-card-photo"><img src={VARIETY_IMAGES[item.key]} alt="" width={480} height={320} loading="lazy" decoding="async" /></span>
         <span className="variety-card-name">{varietyName(item)}</span>
       </button>)}
-      <label className={`variety-more${variety.everyday ? "" : " variety-more-active"}`}>
-        <span className="sr-only">{copy.moreVarieties}</span>
-        <span className="variety-more-face" aria-hidden="true">{variety.everyday ? copy.moreVarieties : varietyName(variety)}</span>
-        <select value={variety.everyday ? "" : variety.key} onChange={(event) => choose(event.target.value)}>
-          <option value="" disabled>{copy.moreVarieties}</option>
-          {VARIETY_GROUPS.map((group) => {
-            const items = VARIETIES.filter((item) => !item.everyday && item.group === group.key);
-            return items.length ? <optgroup key={group.key} label={language === "kn" ? group.kn : group.en}>
-              {items.map((item) => <option key={item.key} value={item.key}>{varietyName(item)}</option>)}
-            </optgroup> : null;
-          })}
-        </select>
-      </label>
+      <VarietyPicker mode="more" selected={variety} onSelect={choose} moreLabel={copy.moreVarieties} labelledBy="home-variety-label" images={VARIETY_IMAGES} />
     </div>
-    {/* Phones get one dropdown instead of the picture pills, which take two rows there. CSS shows one or the other. */}
-    <label className="variety-phone">
-      <select aria-labelledby="home-variety-label" value={variety.key} onChange={(event) => choose(event.target.value)}>
-        <optgroup label={copy.everyday}>{HOME_VARIETIES.map((item) => <option key={item.key} value={item.key}>{varietyName(item)}</option>)}</optgroup>
-        {VARIETY_GROUPS.map((group) => {
-          const items = VARIETIES.filter((item) => !item.everyday && item.group === group.key);
-          return items.length ? <optgroup key={group.key} label={language === "kn" ? group.kn : group.en}>
-            {items.map((item) => <option key={item.key} value={item.key}>{varietyName(item)}</option>)}
-          </optgroup> : null;
-        })}
-      </select>
-    </label>
+    {/* Phones get one picker instead of the picture pills, which take two rows there. CSS shows one or the other. */}
+    <VarietyPicker mode="all" selected={variety} onSelect={choose} moreLabel={copy.moreVarieties} labelledBy="home-variety-label" images={VARIETY_IMAGES} />
     </div>
     {/* The town filter. "All towns" leaves the page as it always was; a town narrows every card below to that town. */}
     <div className="home-variety home-town">
-      <label className="home-variety-label" htmlFor="home-town">{copy.chooseTown}</label>
-      {/* A pill like the variety pills (filled once a town is chosen); the real dropdown sits invisibly on top of it. */}
-      <div className="town-controls">
-      <span className={`town-pill${town ? " town-pill-active" : ""}`}>
-        <span className="town-pill-face" aria-hidden="true"><MapPin size={16} /><span className="town-pill-name">{town ? townName : copy.allTowns}</span><ChevronDown size={14} /></span>
-        <select id="home-town" value={town?.slug ?? ""} onChange={(event) => chooseTown(event.target.value)}>
-          <option value="">{copy.allTowns}</option>
-          <TownOptions language={language} />
-        </select>
-      </span>
-      {/* The way back, in plain sight: the dropdown's own "All towns" option is easy to miss. */}
-      {town && <button type="button" className="town-clear" aria-label={copy.clearTownAria(townName)} onClick={() => chooseTown("")}>
-        <X size={16} aria-hidden="true" /><span className="town-clear-text">{copy.allTowns}</span></button>}
-      </div>
+      <label className="home-variety-label" id="home-town-label" htmlFor="home-town">{copy.chooseTown}</label>
+      <TownPicker
+        selected={town}
+        onSelect={chooseTown}
+        allTownsLabel={copy.allTowns}
+        clearAriaLabel={copy.clearTownAria}
+        labelledBy="home-town-label"
+        triggerId="home-town"
+        townStatus={townStatus}
+      />
     </div>
     </div>
     {variety.note && <p className="home-note home-note-callout">{variety.note[language]}</p>}
