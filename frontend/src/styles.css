@@ -197,7 +197,7 @@ small { font-size: 11px; color: var(--muted); }
 .theme-toggle { flex: none; }
 .commodity-select { display: flex; flex: none; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 /* A fixed width: a select otherwise grows to its longest option, which differs by browser and font. */
-.commodity-select select { width: 172px; max-width: 100%; text-overflow: ellipsis; height: 34px; border: 1px solid var(--control-line); background: var(--surface); border-radius: var(--radius-sm); color: var(--ink); padding: 0 8px; font-size: 13px; }
+.commodity-select select, .commodity-select .select-trigger { width: 172px; max-width: 100%; text-overflow: ellipsis; height: 34px; border: 1px solid var(--control-line); background: var(--surface); border-radius: var(--radius-sm); color: var(--ink); padding: 0 8px; font-size: 13px; }
 .search-field { display: flex; flex: 0 1 auto; align-items: center; gap: 8px; width: clamp(190px, 17vw, 280px); min-width: 0; height: 34px; color: var(--muted); padding: 0 10px; border: 1px solid var(--control-line); background: var(--surface); border-radius: var(--radius-sm); }
 .search-field:focus-within { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .search-field input { border: 0; outline: 0; width: 100%; background: transparent; font-size: 13px; color: var(--ink); }
@@ -618,8 +618,8 @@ td details > summary { font-size: 11.5px; font-weight: 400; color: var(--muted);
 .filter-bar .filter-control { flex: 1 1 170px; max-width: 280px; }
 /* Month and year side by side inside one filter; the month gets the wider share for its name. */
 .month-year-fields { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 6px; }
-.month-year select { width: 100%; height: 34px; border: 1px solid var(--control-line); background: var(--surface); border-radius: var(--radius-sm); color: var(--ink); padding: 0 6px; font-size: 13px; }
-.month-year select:focus-visible { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.month-year select, .month-year .select-trigger { width: 100%; height: 34px; border: 1px solid var(--control-line); background: var(--surface); border-radius: var(--radius-sm); color: var(--ink); padding: 0 8px; font-size: 13px; }
+.month-year select:focus-visible, .month-year .select-trigger:focus-visible { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .advanced-filters { flex: 0 0 auto; min-width: 0; align-self: flex-end; }
 .advanced-filters[open] { flex-basis: 100%; }
 .advanced-filters summary { cursor: pointer; display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 550; }
@@ -628,15 +628,23 @@ td details > summary { font-size: 11.5px; font-weight: 400; color: var(--muted);
 .advanced-filter-fields .filter-control { flex: 1 1 170px; max-width: 280px; }
 .panel .filter-bar { margin-bottom: 14px; padding: 0; border: 0; box-shadow: none; }
 .filter-control, .variety-select { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
-.filter-control input, .filter-control select, .filter-control textarea, .variety-select select, .token-form input { width: 100%; height: 34px; border: 1px solid var(--control-line); background: var(--surface); border-radius: var(--radius-sm); color: var(--ink); padding: 0 9px; font-size: 13px; font-weight: 400; transition: border-color .12s ease; }
+.filter-control input, .filter-control select, .filter-control textarea, .variety-select select, .token-form input, .select-trigger { width: 100%; height: 34px; border: 1px solid var(--control-line); background: var(--surface); border-radius: var(--radius-sm); color: var(--ink); padding: 0 9px; font-size: 13px; font-weight: 400; transition: border-color .12s ease; }
+.select-trigger { display: flex; align-items: center; gap: 7px; min-width: 0; text-align: left; cursor: pointer; }
+.select-trigger:disabled, .select-inline-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.select-trigger-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+.select-trigger-badge { flex: none; }
+.select-trigger-badge span { font-size: 10px; padding: 1px 5px; line-height: 1.45; }
+.select-trigger[aria-expanded="true"] .variety-trigger-chevron, .select-inline-trigger[aria-expanded="true"] .variety-trigger-chevron { transform: rotate(180deg); color: var(--brand); }
+.select-popover-list:focus-visible { outline: none; }
 .filter-control textarea { height: auto; padding: 9px; line-height: 1.5; resize: vertical; }
-.filter-control input:hover, .filter-control select:hover, .filter-control textarea:hover, .variety-select select:hover { border-color: var(--muted); }
+.filter-control input:hover, .filter-control select:hover, .filter-control textarea:hover, .variety-select select:hover, .select-trigger:hover:not(:disabled) { border-color: var(--muted); }
 .filter-control :focus-visible, .variety-select :focus-visible, .token-form :focus-visible { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .variety-select { min-width: 174px; max-width: 100%; }
-.variety-select select { max-width: 260px; }
+.variety-select select, .variety-select .select-trigger { max-width: 260px; }
 .analytics-filters, .compare-heading-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .period-select { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 9px; border: 1px solid var(--control-line); border-radius: var(--radius-sm); color: var(--muted); background: var(--surface); }
 .period-select select { border: 0; background: transparent; color: var(--ink); font-size: 13px; padding: 0 2px; height: 100%; outline: 0; }
+.select-inline-trigger { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 100%; padding: 0 2px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; outline: none; }
 .filter-context { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 13px; }
 .filter-context strong { color: var(--ink); }
 .pagination { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--surface-2); color: var(--muted); font-size: 12.5px; }
@@ -699,7 +707,7 @@ td details > summary { font-size: 11.5px; font-weight: 400; color: var(--muted);
    boxes line up whatever their labels do. */
 .calculator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px 16px; align-items: end; }
 .calculator-grid .filter-control { min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
-.calculator-grid .filter-control span { white-space: normal; line-height: 1.45; }
+.calculator-grid .filter-control > span { white-space: normal; line-height: 1.45; }
 .calculator-wide { grid-column: 1 / -1; }
 .app-error { max-width: 640px; margin: 12vh auto; }
 .app-error h1 { margin: 0; font-size: 20px; }
@@ -886,7 +894,9 @@ th.numeric .sort-button span { order: -1; }
 .variety-option { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 6px 10px 6px 14px;
   border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
   scroll-margin-top: 38px; scroll-margin-bottom: 28px; transition: background-color .1s ease, color .1s ease; }
-.variety-option.is-active, .variety-option:hover { background: var(--brand-tint); }
+.variety-option.is-active, .variety-option:hover:not(:disabled) { background: var(--brand-tint); }
+.variety-option:disabled { opacity: .45; cursor: not-allowed; }
+.select-popover .variety-option-hint { white-space: normal; }
 .variety-option.is-selected { background: color-mix(in srgb, var(--brand-leaf) 15%, var(--surface)); color: var(--brand);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-leaf) 35%, transparent); }
 .variety-option.is-selected.is-active { background: color-mix(in srgb, var(--brand-leaf) 22%, var(--surface)); }
@@ -952,8 +962,8 @@ th.numeric .sort-button span { order: -1; }
 .comparison-row.comparison-quotation { grid-template-columns: minmax(0, 1fr) auto; }
 .hold-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px 16px; align-items: end; }
 .hold-settings { display: grid; gap: 10px; }
-.home .filter-control span { font-size: 14px; }
-.home .filter-control select, .home .filter-control input { min-height: 44px; font-size: 16px; }
+.home .filter-control > span { font-size: 14px; }
+.home .filter-control select, .home .filter-control input, .home .filter-control .select-trigger { min-height: 44px; font-size: 16px; }
 /* Five horizons: three across, then a centered pair on wide screens. */
 .rate-card ul.hold-summary { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 24px; }
 .hold-summary > li { grid-column: span 2; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
@@ -1051,9 +1061,6 @@ th.numeric .sort-button span { order: -1; }
 .home-price-section, .market-page { container: rate-cards / inline-size; }
 .rate-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
 .rate-grid-even { align-items: stretch; }
-/* Town page: once a card is expanded ("Show all varieties"), its neighbours keep their own height rather than
-   stretching into a tall empty box beside it. */
-.market-page .rate-grid-even:has(.rate-more-toggle[aria-expanded="true"]) { align-items: start; }
 @container rate-cards (min-width: 640px) {
   .rate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rate-grid:not(.rate-grid-expanded) > .rate-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -1289,10 +1296,12 @@ td.month-source details[open] { white-space: normal; min-width: 320px; }
 .fx-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .fx-select { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 0 0 14px; border: 1px solid var(--control-line); border-radius: 10px; background: var(--surface-2); }
 .fx-select:focus-within { border-color: var(--brand-leaf); }
-.fx-select span { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.fx-select > span { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .fx-select select { appearance: none; -webkit-appearance: none; width: auto; min-width: 120px; height: 40px; min-height: 0; padding: 0 36px 0 2px; border: 0; border-radius: 0 10px 10px 0; color: var(--ink); font-size: 14px; font-weight: 650; box-shadow: none; outline: none; cursor: pointer;
   /* The browser's own select style adds its own left padding (it differed by browser), so it is replaced by the site's chevron. */
   background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23525f57' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.fx-select .select-inline-trigger { min-width: 120px; height: 40px; padding: 0 12px 0 2px; border-radius: 0 10px 10px 0; font-size: 14px; font-weight: 650; }
+.fx-select .select-inline-trigger .variety-trigger-chevron { margin-left: auto; }
 .fx-segmented { display: inline-flex; height: 42px; padding: 3px; gap: 2px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
 .fx-segmented button { min-height: 0; height: 34px; padding: 0 16px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .fx-segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 14%), inset 0 0 0 1px var(--line); }
@@ -1395,10 +1404,10 @@ td.month-source details[open] { white-space: normal; min-width: 320px; }
   .fx-showcase { --fx-pad: 14px; gap: 12px; }
   .fx-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); }
   .fx-select { width: 100%; }
-  .fx-select select { flex: 1; min-width: 0; }
+  .fx-select select, .fx-select .select-inline-trigger { flex: 1; min-width: 0; }
   /* A lone variety picker sizes to its choice instead of stretching across the screen with empty space after it. */
   .fx-toolbar > .fx-select:only-child { width: auto; max-width: 100%; justify-self: start; }
-  .fx-toolbar > .fx-select:only-child select { flex: 0 1 auto; min-width: 96px; field-sizing: content; }
+  .fx-toolbar > .fx-select:only-child select, .fx-toolbar > .fx-select:only-child .select-inline-trigger { flex: 0 1 auto; min-width: 96px; field-sizing: content; }
   .fx-segmented { height: auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .fx-segmented button { padding: 0 6px; font-size: 13px; }
   .fx-hero { padding: 16px var(--fx-pad) 16px calc(var(--fx-pad) + 4px); border-radius: 16px; }
@@ -2193,15 +2202,19 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
   background: color-mix(in srgb, var(--src) 11%, var(--surface)); color: var(--src); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--src) 30%, transparent); }
 .glance-tile[data-source] .glance-source:hover { box-shadow: inset 0 0 0 1px var(--src); }
 
-/* An expanded (full-width) card lists its branches in columns, reading across: two on a medium screen, three on a wide
-   one, so a dozen branches take four rows instead of a long single column. The rows of the first line drop their top rule. */
+/* An expanded (full-width) card lists its branches or varieties in columns, reading across: two on a medium screen,
+   three on a wide one, so 28 varieties take ~10 rows instead of a long single column. The rows of the first line drop
+   their top rule, and 1- or 2-row wide cards size their columns to match so no trailing slot sits empty. */
 @container rate-card (min-width: 620px) {
   .rate-card-wide .rate-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }
   .rate-card-wide .rate-list > .rate-row:nth-child(-n+2) { border-top: 0; }
+  .rate-card-wide .rate-list:has(> .rate-row:only-child) { grid-template-columns: minmax(0, 1fr); }
 }
 @container rate-card (min-width: 920px) {
   .rate-card-wide .rate-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rate-card-wide .rate-list > .rate-row:nth-child(-n+3) { border-top: 0; }
+  .rate-card-wide .rate-list:has(> .rate-row:only-child) { grid-template-columns: minmax(0, 1fr); }
+  .rate-card-wide .rate-list:has(> .rate-row:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---- Market arrivals (KRAMA daily reports): town strip, home leaders, Sell or wait season card ---------------------- */
@@ -2311,7 +2324,7 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .arrivals-season-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
 .arrivals-season-head > div { flex: 1 1 320px; min-width: 0; }
 .arrivals-scope { flex: none; max-width: 100%; }
-.arrivals-scope select { max-width: min(260px, 60vw); text-overflow: ellipsis; }
+.arrivals-scope select, .arrivals-scope .select-inline-trigger { max-width: min(260px, 60vw); text-overflow: ellipsis; }
 .arrivals-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 16px 0 0; }
 .arrivals-facts > div { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
 .arrivals-facts dt { color: var(--muted); font-size: 12.5px; font-weight: 600; }
@@ -2320,7 +2333,7 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .arrivals-ahead { margin: 14px 0 4px; color: var(--ink-2); font-size: 14px; font-weight: 550; line-height: 1.5; }
 @container arrivals-season (max-width: 480px) {
   .arrivals-scope { width: 100%; }
-  .arrivals-scope select { flex: 1; max-width: none; }
+  .arrivals-scope select, .arrivals-scope .select-inline-trigger { flex: 1; max-width: none; }
   .arrivals-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .arrivals-facts > div { padding: 10px 12px; }
   .arrivals-facts > div:nth-child(3) { grid-column: 1 / -1; }

@@ -12,6 +12,7 @@ import { defineCopy, useCopy, useFormat } from "../services/language";
 import { COMMON } from "../services/commonCopy";
 import { MonthlyRefresh, MonthlySnapshot } from "./MonthlyTrendsPage";
 import { MonthYearPicker } from "../components/MonthYearPicker";
+import { SelectField } from "../components/SelectPopover";
 import { ExportButton } from "../components/ExportButton";
 import { anomalyEvents, type AnomalyEvent } from "../services/anomalies";
 import { exportableUrl, linkableUrl } from "../services/sourceLinks";
@@ -213,9 +214,22 @@ export function HistoricalAnalyticsPage() {
     <section className="filter-bar">
       <MonthYearPicker label={t.fromMonth} min={pickerMin} max={completed()} value={from} onChange={pick(setFrom)} />
       <MonthYearPicker label={t.throughMonth} min={pickerMin} max={completed()} value={to} onChange={pick(setTo)} />
-      <label className="filter-control"><span>{t.monthlyVariety}</span><select value={variety} onChange={(event) => setVariety(event.target.value)}>{[...new Set([variety, ...(data?.varieties ?? [])])].map((value) => <option key={value} lang="en">{value}</option>)}</select></label>
-      <label className="filter-control"><span>{t.series}</span><select value={series} onChange={(event) => choose(event.target.value as "report" | "long")}>
-        <option value="report">{t.seriesReport}</option><option value="long">{t.seriesLong}</option></select></label>
+      <SelectField
+        label={t.monthlyVariety}
+        value={variety}
+        onChange={setVariety}
+        options={[...new Set([variety, ...(data?.varieties ?? [])])].map((value) => ({ value, label: value, lang: "en" }))}
+      />
+      <SelectField
+        label={t.series}
+        value={series}
+        searchable={false}
+        onChange={(next) => choose(next as "report" | "long")}
+        options={[
+          { value: "report", label: t.seriesReport },
+          { value: "long", label: t.seriesLong },
+        ]}
+      />
     </section>
     {!valid ? <ErrorState error={new Error(t.invalid)} /> : query.isLoading ? <LoadingState /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : data && <>
       <section className="snapshot-grid">
@@ -363,10 +377,46 @@ function DailyAggregation() {
   const shown = fromFirstCapture(data?.data ?? []);
   return <section className="panel table-panel"><div className="panel-heading"><div><h2>{t.daily}</h2><p>{t.dailyHint}</p></div></div>
     <div className="filter-bar">
-      <label className="filter-control"><span>{t.dailySource}</span><select value={source} onChange={(event) => { const next = event.target.value === "tss" || event.target.value === "tumcos" ? event.target.value : "mamcos"; setSource(next); setVariety(next === "tss" ? "RASHI" : next === "tumcos" ? "areca" : "RASHI EDI"); setBranch(""); }}><option value="mamcos">MAMCOS</option><option value="tss">TSS</option><option value="tumcos">TUMCOS</option></select></label>
-      <label className="filter-control"><span>{t.dailyVariety}</span><select value={variety} onChange={(event) => setVariety(event.target.value)}>{[...new Set([variety, ...(quotes.data?.varieties ?? [])])].map((value) => <option key={value} lang="en">{value}</option>)}</select></label>
-      <label className="filter-control"><span>{c.branch}</span><select value={selectedBranch} onChange={(event) => setBranch(event.target.value)}>{!branches.length && <option value="">{t.noRecords}</option>}{branches.map((value) => <option key={value}>{value}</option>)}</select></label>
-      <label className="filter-control"><span>{t.aggregation}</span><select value={interval} onChange={(event) => setInterval(event.target.value)}><option value="weekly">{t.weekly}</option><option value="monthly">{t.monthly}</option></select></label>
+      <SelectField
+        label={t.dailySource}
+        value={source}
+        searchable={false}
+        onChange={(val) => {
+          const next = val === "tss" || val === "tumcos" ? val : "mamcos";
+          setSource(next);
+          setVariety(next === "tss" ? "RASHI" : next === "tumcos" ? "areca" : "RASHI EDI");
+          setBranch("");
+        }}
+        options={[
+          { value: "mamcos", label: "MAMCOS", sourceBadge: { key: "mamcos", text: "MAMCOS" } },
+          { value: "tss", label: "TSS", sourceBadge: { key: "tss", text: "TSS" } },
+          { value: "tumcos", label: "TUMCOS", sourceBadge: { key: "tumcos", text: "TUMCOS" } },
+        ]}
+      />
+      <SelectField
+        label={t.dailyVariety}
+        value={variety}
+        onChange={setVariety}
+        options={[...new Set([variety, ...(quotes.data?.varieties ?? [])])].map((value) => ({ value, label: value, lang: "en" }))}
+      />
+      <SelectField
+        label={c.branch}
+        value={selectedBranch}
+        disabled={!branches.length}
+        placeholder={t.noRecords}
+        onChange={setBranch}
+        options={branches.map((value) => ({ value, label: value }))}
+      />
+      <SelectField
+        label={t.aggregation}
+        value={interval}
+        searchable={false}
+        onChange={setInterval}
+        options={[
+          { value: "weekly", label: t.weekly },
+          { value: "monthly", label: t.monthly },
+        ]}
+      />
       <label className="filter-control"><span>{t.fromDay}</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
       <label className="filter-control"><span>{t.throughDay}</span><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
     </div>

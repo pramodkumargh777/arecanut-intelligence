@@ -101,13 +101,13 @@ body { background: var(--bg); }
 .icon-button { border-radius: var(--radius-sm); }
 /* Fields: a recessed well, a brand ring on focus. */
 .filter-control input, .filter-control select, .filter-control textarea, .variety-select select, .token-form input, .month-year select, .commodity-select select,
-.search-field, .period-select, .market-find-field, .fx-select, .variety-phone-trigger {
+.select-trigger, .search-field, .period-select, .market-find-field, .fx-select, .variety-phone-trigger {
   border-color: var(--control-line); border-radius: var(--radius-sm); background-color: color-mix(in srgb, var(--surface) 80%, var(--bg)); }
 :where(:root[data-theme="dark"]) :is(.filter-control input, .filter-control select, .filter-control textarea, .variety-select select, .token-form input, .month-year select,
-  .commodity-select select, .search-field, .period-select, .market-find-field, .fx-select, .variety-phone-trigger) { border-color: var(--line-strong); }
-.search-field:focus-within, .market-find-field:focus-within, .fx-select:focus-within, .assistant-input:focus-within {
+  .commodity-select select, .select-trigger, .search-field, .period-select, .market-find-field, .fx-select, .variety-phone-trigger) { border-color: var(--line-strong); }
+.search-field:focus-within, .market-find-field:focus-within, .fx-select:focus-within, .period-select:focus-within, .assistant-input:focus-within {
   border-color: var(--brand-leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-leaf) 22%, transparent); }
-.filter-control :focus-visible, .variety-select :focus-visible, .token-form :focus-visible, .month-year select:focus-visible {
+.filter-control :focus-visible, .variety-select :focus-visible, .token-form :focus-visible, .month-year select:focus-visible, .select-trigger:focus-visible {
   border-color: var(--brand-leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-leaf) 22%, transparent); }
 .assistant-input { border-color: var(--line-strong); background: var(--card-bg); border-radius: var(--radius-lg); }
 /* Segmented controls: a recessed track, a lifted thumb. */

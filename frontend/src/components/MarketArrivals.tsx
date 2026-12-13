@@ -11,6 +11,7 @@ import { useMyTown } from "../services/myTown";
 import { placeName } from "../services/places";
 import type { RecentArrivals, RecentMarketArrivals } from "../services/supply";
 import { LineSeriesChart } from "./InsightCharts";
+import { SelectField } from "./SelectPopover";
 import { ErrorState, SkeletonRows } from "./State";
 import { linkableUrl } from "../services/sourceLinks";
 
@@ -306,11 +307,22 @@ export function ArrivalSeasonCard() {
   return <section className="rate-card arrivals-season" aria-labelledby="arrivals-season-heading" aria-busy={query.isFetching}>
     <header className="arrivals-season-head">
       <div><h2 id="arrivals-season-heading">{copy.seasonTitle}</h2><p className="rate-caption">{copy.seasonHint}</p></div>
-      <label className="fx-select arrivals-scope" htmlFor={selectId}><span>{copy.scope}</span>
-        <select id={selectId} value={market} onChange={(event) => { setChosen(true); setMarket(event.target.value); }}>
-          <option value="">{copy.allKarnataka}</option>
-          {towns.map((town) => <option key={town.slug} value={town.apmc}>{copy.apmc(language === "kn" ? town.kn : town.en)}</option>)}
-        </select></label>
+      <SelectField
+        id={selectId}
+        className="fx-select arrivals-scope"
+        variant="inline"
+        label={copy.scope}
+        value={market}
+        onChange={(next) => { setChosen(true); setMarket(next); }}
+        options={[
+          { value: "", label: copy.allKarnataka },
+          ...towns.map((town) => ({
+            value: town.apmc!,
+            label: copy.apmc(language === "kn" ? town.kn : town.en),
+            keywords: [town.en, town.kn, town.alias ?? "", town.district.en, town.district.kn],
+          })),
+        ]}
+      />
     </header>
     {query.isPending ? <SkeletonRows label={copy.loading} rows={4} /> : query.isError && !data ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void query.refetch()} />
       : !ready ? <p className="rate-empty">{copy.notEnough}</p> : <>

@@ -6,6 +6,7 @@ import type { Calculation, CalculationInputs, PriceReference } from "../services
 import { EmptyState, ErrorState, LoadingState } from "../components/State";
 import { defineCopy, useCopy, useFormat } from "../services/language";
 import { AboutData } from "../components/AboutData";
+import { SelectField } from "../components/SelectPopover";
 import { useReviewerAccess } from "../components/useReviewerAccess";
 import { linkableUrl } from "../services/sourceLinks";
 
@@ -192,11 +193,22 @@ export function DecisionToolsPage() {
     }}>
       <section className="panel"><div className="panel-heading"><div><h2>{t.priceTitle}</h2><p>{t.priceHint}</p></div></div><div className="calculator-grid">
         <label className="filter-control"><span>{t.scenarioName}</span><input required maxLength={120} value={name} disabled={busy} onChange={(event) => { changed(); setName(event.target.value); }} /></label>
-        <label className="filter-control calculator-wide"><span>{t.sourcePrice}</span><select required value={selection} disabled={busy} onChange={(event) => { changed(); setSelection(event.target.value); }}>
-          <option value="">{t.selectOption}</option>
-          {selection && selection !== "manual" && !options.some((option) => option.key === selection) && <option value={selection}>{t.savedGone}</option>}
-          {options.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}<option value="manual">{t.manualOption}</option>
-        </select></label>
+        <SelectField
+          className="filter-control calculator-wide"
+          label={t.sourcePrice}
+          value={selection}
+          placeholder={t.selectOption}
+          disabled={busy}
+          maxWidth={460}
+          onChange={(next) => { changed(); setSelection(next); }}
+          options={[
+            ...(selection && selection !== "manual" && !options.some((option) => option.key === selection)
+              ? [{ value: selection, label: t.savedGone }]
+              : []),
+            ...options.map((option) => ({ value: option.key, label: option.label })),
+            { value: "manual", label: t.manualOption },
+          ]}
+        />
         {selection === "manual" && <label className="filter-control"><span>{t.yourPrice}</span><input type="number" step="any" min="0.01" max="100000000" required value={manualPrice} disabled={busy} onChange={(event) => { changed(); setManualPrice(event.target.value); }} /></label>}
       </div></section>
       {SECTIONS.map((section) => <section className="panel" key={section}><div className="panel-heading"><div><h2>{t.sections[section].title}</h2><p>{t.sections[section].hint}</p></div></div>

@@ -9,6 +9,7 @@ import { MARKETS_PATH, marketFromPath, marketPath } from "../services/markets";
 import { useMyTown } from "../services/myTown";
 import { CommodityGate } from "./CommodityGate";
 import { MarketSearch } from "./MarketSearch";
+import { SelectField } from "./SelectPopover";
 import { SiteFooter } from "./SiteFooter";
 import type { MarketSuggestion } from "../services/marketSuggestions";
 import brandIcon from "../assets/areca-pulse-icon.svg";
@@ -318,10 +319,19 @@ export function AppShell() {
             <strong>{townPlace ? (language === "kn" ? townPlace.kn : townPlace.en) : currentPage}</strong></div>
           {!growerPage && <button type="button" className="button-secondary market-tools-toggle" aria-expanded={marketToolsOpen} aria-controls="header-market-tools" aria-label={copy.marketTools} onClick={() => setMarketToolsOpen((open) => !open)}><SlidersHorizontal size={16} aria-hidden="true" />{copy.tools}<ChevronDown className="market-tools-chevron" size={16} aria-hidden="true" /></button>}
           {!growerPage && <div id="header-market-tools" className={`topbar-tools${marketToolsOpen ? " topbar-tools-open" : ""}`}>
-            <label className="commodity-select"><span>{copy.commodity}</span><select aria-label={copy.commodity} value={commodity ? commodityCode : ""} onChange={(event) => selectCommodity(event.target.value)}>
-              {!commodity && <option value="" disabled>{copy.unknown(commodityCode)}</option>}
-              {catalog.commodities.map((item) => <option key={item.code} value={item.code}>{commodityName(item.code, item, language)}{item.status === "production" ? "" : ` · ${copy.configured}`}</option>)}
-            </select></label>
+            <SelectField
+              className="commodity-select"
+              label={copy.commodity}
+              value={commodity ? commodityCode : ""}
+              placeholder={!commodity ? copy.unknown(commodityCode) : undefined}
+              searchable={false}
+              onChange={selectCommodity}
+              options={catalog.commodities.map((item) => ({
+                value: item.code,
+                label: commodityName(item.code, item, language),
+                hint: item.status === "production" ? undefined : copy.configured,
+              }))}
+            />
             {showTopSearch && <form role="search" onSubmit={(event) => {
               event.preventDefault();
               const next = new URLSearchParams(marketContext);

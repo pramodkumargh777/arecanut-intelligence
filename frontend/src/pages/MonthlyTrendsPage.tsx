@@ -6,6 +6,7 @@ import { completedMonthIST, MONTH_NAMES_KN, shiftCalendarMonth } from "../../../
 import { defineCopy, useCopy, useFormat, useLanguage } from "../services/language";
 import { COMMON, fetchStatusText } from "../services/commonCopy";
 import { MonthYearPicker } from "../components/MonthYearPicker";
+import { SelectField } from "../components/SelectPopover";
 import { agmarknetVarietyName } from "../services/agmarknetVarieties";
 import { linkableUrl } from "../services/sourceLinks";
 
@@ -135,9 +136,15 @@ export function MonthlySnapshot({ onPick }: { onPick?: (variety: string) => void
   return <section className="panel table-panel">
     <div className="panel-heading"><div><h2>{t.snapshotTitle}{data?.reporting_month ? ` · ${monthLabel(data.reporting_month)}` : ""}</h2>
       <p className="phone-hide">{t.meta} · {t.lastFetched(latestFetch ? format.timestamp(latestFetch) : c.never)}</p></div>
-      <label className="filter-control"><span>{t.reportingMonth}</span><select value={month} onChange={(event) => setMonth(event.target.value)}>
-        <option value="">{t.latestAvailable}</option>{data?.months.map((value) => <option key={value} value={value}>{monthLabel(value)}</option>)}
-      </select></label></div>
+      <SelectField
+        label={t.reportingMonth}
+        value={month}
+        onChange={setMonth}
+        options={[
+          { value: "", label: t.latestAvailable },
+          ...(data?.months.map((value) => ({ value, label: monthLabel(value), keywords: [value] })) ?? []),
+        ]}
+      /></div>
     {query.isLoading ? <LoadingState label={t.loading} /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       : !data?.data.length ? <EmptyState title={t.noObservations}>{t.noObservationsHint}</EmptyState> :
       <div className="variety-month" aria-label={t.tableAria}>

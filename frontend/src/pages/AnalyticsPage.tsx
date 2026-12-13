@@ -8,6 +8,7 @@ import { MonthlyInsights } from "../components/MonthlyInsights";
 import { LazyBarChart } from "../components/LazyCharts";
 import { SourceLabel } from "../components/Scorecard";
 import { SourceSlot } from "../components/SourceSlot";
+import { SelectField, SelectPopover } from "../components/SelectPopover";
 import { crossSectionSpread, quoteSpread } from "../services/insights";
 import { defineCopy, useCopy, useFormat } from "../services/language";
 
@@ -95,17 +96,26 @@ export function AnalyticsPage() {
         <div><h1>{t.title}</h1><p>{t.intro}</p></div>
         <div className="analytics-filters heading-controls">
           <SourceSlot />
-          <label className="variety-select"><span>{t.reportedVariety}</span>
-            <select disabled={!varieties.data?.length} value={variety} onChange={(event) => setVariety(event.target.value)}>
-              <option value="">{varieties.isLoading ? t.loadingVarieties : varieties.data?.length ? t.selectVariety : t.noVarieties}</option>
-              {(varieties.data ?? []).map((value) => <option key={value} lang="en">{value}</option>)}
-            </select>
-          </label>
-          <label className="period-select"><CalendarDays size={16} />
-            <select aria-label={t.period} value={period} onChange={(event) => setPeriod(event.target.value)}>
-              {Object.entries(t.periods).map(([days, label]) => <option key={days} value={days}>{label}</option>)}
-            </select>
-          </label>
+          <SelectField
+            className="variety-select"
+            label={t.reportedVariety}
+            disabled={!varieties.data?.length}
+            value={variety}
+            placeholder={varieties.isLoading ? t.loadingVarieties : varieties.data?.length ? t.selectVariety : t.noVarieties}
+            onChange={setVariety}
+            options={(varieties.data ?? []).map((value) => ({ value, label: value, lang: "en" }))}
+          />
+          <div className="period-select">
+            <CalendarDays size={16} aria-hidden="true" />
+            <SelectPopover
+              variant="inline"
+              ariaLabel={t.period}
+              value={period}
+              searchable={false}
+              onChange={setPeriod}
+              options={Object.entries(t.periods).map(([days, label]) => ({ value: days, label }))}
+            />
+          </div>
         </div>
       </section>
       <section className="metric-grid" aria-label={t.summary}>

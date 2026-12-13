@@ -10,6 +10,7 @@ import { COMMON } from "../services/commonCopy";
 import { EmptyState, ErrorState, LoadingState } from "./State";
 import { LazyBarChart, LazyLineChart } from "./LazyCharts";
 import { SourceLabel, StatusBadge } from "./Scorecard";
+import { SelectField } from "./SelectPopover";
 import { useChartPalette } from "./chartPalette";
 import { useTheme } from "../services/theme";
 
@@ -122,7 +123,12 @@ export function MonthlyInsights() {
   return <section className="page-stack" aria-label={t.title}>
     <div className="section-heading">
       <div><h2>{t.title}</h2><p>{t.hint(data.observed_months, data.expected_months, data.flagged_months, isLongBasis(data))}</p></div>
-      <label className="filter-control"><span>{t.variety}</span><select value={variety} onChange={(event) => setVariety(event.target.value)}>{data.varieties.map((value) => <option key={value} lang="en">{value}</option>)}</select></label>
+      <SelectField
+        label={t.variety}
+        value={variety}
+        onChange={setVariety}
+        options={data.varieties.map((value) => ({ value, label: value, lang: "en" }))}
+      />
     </div>
     {!observed.length ? <EmptyState title={t.noMonths}>{t.notInterpolated}</EmptyState> : <>
       <div className="metric-strip" role="list" aria-label={t.summary}>

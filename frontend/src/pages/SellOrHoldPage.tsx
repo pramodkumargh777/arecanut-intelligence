@@ -5,6 +5,7 @@ import { calendarTodayIST, formatCalendarMonth, formatPeriodKannada, MONTH_NAMES
 import { HOLD_HORIZONS, holdBreakEvenPercent, holdHistory, MIN_HOLD_YEARS, priceContext, type PriceContext, seasonalPattern, stagedSelling } from "../../../shared/hold-history";
 import { ErrorState, LoadingState } from "../components/State";
 import { HoldOutcomeChart } from "../components/HoldOutcomeChart";
+import { SelectField } from "../components/SelectPopover";
 import { SellingPlans, signedPercent } from "../components/SellingPlans";
 import { usePhone } from "../components/usePhone";
 import { api } from "../services/api";
@@ -213,13 +214,32 @@ export function SellOrHoldPage() {
     {/* Every input in one place: what to look at, and the reader's own cost of waiting. */}
     <section className="rate-card hold-settings" aria-label={copy.costsTitle}>
       <div className="hold-controls">
-      <label className="filter-control"><span>{copy.variety}</span><select value={variety} onChange={(event) => setVariety(event.target.value)}>
-        <optgroup label={copy.commonGrades}>{common.map((item) => <option key={item.name} value={item.name}>{language === "kn" ? item.kn : item.name}</option>)}</optgroup>
-        {others.length > 0 && <optgroup label={copy.otherGrades}>{others.map((name) => <option key={name} value={name}>{otherName(name)}</option>)}</optgroup>}
-      </select></label>
-      <label className="filter-control"><span>{copy.month}</span><select value={startMonth} onChange={(event) => setStartMonth(Number(event.target.value))}>
-        {monthNames.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
-      </select></label>
+      <SelectField
+        label={copy.variety}
+        value={variety}
+        onChange={setVariety}
+        groups={[
+          {
+            key: "common",
+            label: copy.commonGrades,
+            options: common.map((item) => ({ value: item.name, label: language === "kn" ? item.kn : item.name, keywords: [item.name, item.kn] })),
+          },
+          ...(others.length > 0
+            ? [{
+                key: "others",
+                label: copy.otherGrades,
+                options: others.map((name) => ({ value: name, label: otherName(name), keywords: [name] })),
+              }]
+            : []),
+        ]}
+      />
+      <SelectField
+        label={copy.month}
+        value={String(startMonth)}
+        searchable={false}
+        onChange={(next) => setStartMonth(Number(next))}
+        options={monthNames.map((name, index) => ({ value: String(index + 1), label: name }))}
+      />
       {/* Costs fold away on every screen; the summary line always shows the figures in use. */}
       <details className="hold-costs">
         <summary><span><strong>{copy.costsToggle}</strong><small>{copy.costsNow(interest || "0", weightLoss || "0", storage || "0")}</small></span></summary>

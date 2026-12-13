@@ -5,6 +5,7 @@ import { defineCopy, useCopy, useFormat, useLanguage } from "../services/languag
 import { agmarknetVarietyName } from "../services/agmarknetVarieties";
 import { LazyTrackChart } from "./LazyCharts";
 import { useSlidingPill } from "./useSlidingPill";
+import { SelectField } from "./SelectPopover";
 
 /**
  * The reader-facing half of the forecast evaluation page: one verdict per variety and horizon, a leaderboard against
@@ -155,8 +156,14 @@ export function ForecastShowcase({ evaluations, track, trackModel, predictions, 
 
   return <div className="fx-showcase">
     <div className="fx-toolbar">
-      <label className="fx-select"><span>{t.variety}</span>
-        <select value={variety} onChange={(event) => setVariety(event.target.value)}>{varieties.map((value) => <option key={value} value={value} lang={language}>{agmarknetVarietyName(value, language)}</option>)}</select></label>
+      <SelectField
+        className="fx-select"
+        variant="inline"
+        label={t.variety}
+        value={variety}
+        onChange={setVariety}
+        options={varieties.map((value) => ({ value, label: agmarknetVarietyName(value, language), lang: language, keywords: [value] }))}
+      />
       {/* Up to three horizons get word labels; more get a "Months ahead" label and numbered buttons so six still fit a phone. */}
       <div ref={pill} className={`fx-segmented${horizons.length > 3 ? " is-numeric" : ""}`} role="group" aria-label={t.horizon}>
         {horizons.length > 3 && <span className="fx-segmented-label">{t.monthsAhead}</span>}

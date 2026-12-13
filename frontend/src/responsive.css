@@ -16,7 +16,7 @@
    what is already shown, the "Commodity" caption (the breadcrumb names the commodity) and then the region note. */
 @media (min-width: 1201px) and (max-width: 1599px) {
   .commodity-select > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .commodity-select select { width: 156px; }
+  .commodity-select select, .commodity-select .select-trigger { width: 156px; }
 }
 @media (min-width: 1201px) and (max-width: 1439px) {
   .region-pill { display: none; }
@@ -32,7 +32,7 @@
   .topbar-tools { order: 1; flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
   .topbar-tools form { flex: 1 1 180px; min-width: 0; }
   .search-field { width: 100%; }
-  .commodity-select select { width: 200px; }
+  .commodity-select select, .commodity-select .select-trigger { width: 200px; }
   .site-footer-inner { width: calc(100% - 52px); }
   .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .footer-brand { grid-column: 1 / -1; }
@@ -93,7 +93,7 @@
   /* The breadcrumb and the tools button share the second row; the tools open full width below them. */
   .topbar .market-tools-toggle { display: inline-flex; order: 1; min-height: 36px; padding: 0 11px; font-size: 13px; color: var(--ink-2); }
   .commodity-select { width: 100%; }
-  .commodity-select select { flex: 1; height: 40px; font-size: 16px; }
+  .commodity-select select, .commodity-select .select-trigger { flex: 1; height: 40px; font-size: 16px; }
   .topbar-tools form { width: 100%; }
   .search-field { width: 100%; }
   .search-field input { font-size: 16px; }
@@ -217,7 +217,7 @@
 
   /* Body text and names. */
   .chart-empty strong, .empty-state strong, .footer-tagline, .footer-whatsapp strong, .footer-email strong, .footer-contact a,
-  .home .filter-control span, .home-actions span, .home-heading p, .home-note, .home-section-heading p,
+  .home .filter-control > span, .home-actions span, .home-heading p, .home-note, .home-section-heading p,
   .market-suggestion-name, .page-heading p, .sidebar-caption p, .hold-summary dl > div, .pulse-empty strong { font-size: 15px; }
 
   /* Card titles. */
@@ -349,7 +349,7 @@
   /* Market intelligence filters: the two dropdowns side by side with the reset button under them. */
   .intelligence-page .filter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
   .intelligence-page .filter-bar > .filter-control { min-width: 0; }
-  .intelligence-page .filter-bar select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+  .intelligence-page .filter-bar select, .intelligence-page .filter-bar .select-trigger { min-width: 0; width: 100%; text-overflow: ellipsis; }
   .intelligence-page .filter-bar > button { grid-column: 1 / -1; min-height: 40px; }
 
   /* Price outlook: the variety picker shares the title's row. The word "Variety" is read out but not shown; the chosen
@@ -491,13 +491,13 @@
   .filter-bar { padding: 14px; gap: 12px; }
   .filter-bar .filter-control, .advanced-filter-fields .filter-control { flex: 1 1 100%; max-width: none; }
   .filter-bar > span { padding-top: 0; }
-  .filter-control input, .filter-control select, .variety-select select, .period-select select, .token-form input, .month-year select, .period-select { height: 44px; }
-  .variety-select select, .token-form input, .month-year select { font-size: 16px; }
+  .filter-control input, .filter-control select, .variety-select select, .period-select select, .token-form input, .month-year select, .period-select, .select-trigger { height: 44px; }
+  .variety-select select, .token-form input, .month-year select, .select-trigger, .period-select .select-inline-trigger { font-size: 16px; }
   .variety-select { min-width: 0; width: 100%; }
-  .variety-select select { max-width: none; }
+  .variety-select select, .variety-select .select-trigger { max-width: none; }
   .analytics-filters, .compare-heading-tools { width: 100%; }
   .analytics-filters .variety-select, .compare-heading-tools .variety-select, .analytics-filters .period-select { flex: 1; }
-  .period-select select { width: 100%; }
+  .period-select select, .period-select .select-inline-trigger { width: 100%; }
   .metric-grid { gap: 10px; }
   .metric-card { padding: 16px; }
   .metric-card:last-child { grid-column: 1 / -1; }
