@@ -370,6 +370,11 @@ export function datasetJsonLd(
     url: `${siteUrl}${page.path}`,
     inLanguage: ["kn", "en"],
     isAccessibleForFree: true,
+    license: {
+      "@type": "CreativeWork",
+      name: "Market information for viewing with source attribution; underlying quotations belong to their respective publishers (MAMCOS, TSS, TMS, TUMCOS, AGMARKNET). All rights reserved.",
+      url: `${siteUrl}/#data-terms`,
+    },
     keywords: ["arecanut price", "adike rate", "ಅಡಿಕೆ ಧಾರಣೆ", "ಅಡಿಕೆ ರೇಟ್", "Karnataka APMC", "MAMCOS", "TSS"],
     creator: {
       "@type": "Organization",

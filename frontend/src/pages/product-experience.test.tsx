@@ -1422,6 +1422,10 @@ describe("town pages", () => {
     expect(dataset["@type"]).toBe("Dataset");
     expect(dataset.description.length).toBeGreaterThanOrEqual(50);
     expect(dataset.dateModified).toBe("2026-12-11");
+    expect(dataset.license).toMatchObject({
+      "@type": "CreativeWork",
+      url: "https://adikenaadi.com/#data-terms",
+    });
 
     // UI jump links and filter bars carry data-nosnippet and whitespace separators so Google never scrapes "MAMCOSTSSTMS".
     const homeHtmlRendered = render(<HomePage />);
