@@ -35,6 +35,12 @@ describe("monthly report parsing", () => {
   });
   it("accepts BOM and CRLF, escaped quotes, commas and newlines in quoted CSV fields", () => {
     expect(parseMonthlyReport("\uFEFF" + report.replace(/\n/g, "\r\n"), "2026-10")).toHaveLength(3);
+    // AGMARKNET switched the formula multiplication symbol from ASCII "*" to Unicode "×" in Nov 2026.
+    const unicodeFormulaReport = report.replace(
+      "Weighted Average Price = ∑(arrival quantity * modal price) / ∑arrival quantity",
+      'Weighted Average Price = ∑(arrival quantity × modal price) / ∑arrival quantity\n""',
+    );
+    expect(parseMonthlyReport(unicodeFormulaReport, "2026-10")).toHaveLength(3);
     expect(parseCsv('"a,b","c""d","e\nf"\r\n')).toEqual([["a,b", 'c"d', "e\nf"]]);
     expect(() => parseCsv('"broken')).toThrow("Unterminated");
     expect(() => parseCsv('"closed"bad')).toThrow("Malformed");

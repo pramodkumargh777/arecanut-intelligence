@@ -5,11 +5,11 @@ export const PLACE_NAMES_KN: Record<string, string> = {
   BHADRAVATHI: "ಭದ್ರಾವತಿ", BIRUR: "ಬೀರೂರು", CHANNAGIRI: "ಚನ್ನಗಿರಿ", HOSANAGARA: "ಹೊಸನಗರ", JAYAPURA: "ಜಯಪುರ", KOPPA: "ಕೊಪ್ಪ", SAGARA: "ಸಾಗರ",
   SHIKARIPURA: "ಶಿಕಾರಿಪುರ", SHIVAMOGGA: "ಶಿವಮೊಗ್ಗ", SIDDAPUR: "ಸಿದ್ದಾಪುರ", SIRSI: "ಶಿರಸಿ", SORABA: "ಸೊರಬ", SRINGERI: "ಶೃಂಗೇರಿ",
   TARIKERE: "ತರೀಕೆರೆ", THIRTHAHALLI: "ತೀರ್ಥಹಳ್ಳಿ", TUMAKURU: "ತುಮಕೂರು", YELLAPUR: "ಯಲ್ಲಾಪುರ",
-  TIPTUR: "ತಿಪಟೂರು", HULIYAR: "ಹುಳಿಯಾರು", SIRA: "ಶಿರಾ", TURUVEKERE: "ತುರುವೇಕೆರೆ", MADHUGIRI: "ಮಧುಗಿರಿ", DAVANAGERE: "ದಾವಣಗೆರೆ",
-  HONNALI: "ಹೊನ್ನಾಳಿ", KADUR: "ಕಡೂರು", CHIKKAMAGALURU: "ಚಿಕ್ಕಮಗಳೂರು", MUDIGERE: "ಮೂಡಿಗೆರೆ", CHITRADURGA: "ಚಿತ್ರದುರ್ಗ", HOLALKERE: "ಹೊಳಲ್ಕೆರೆ",
-  HIRIYUR: "ಹಿರಿಯೂರು", ARAKALGUD: "ಅರಕಲಗೂಡು", HOLENARASIPURA: "ಹೊಳೆನರಸೀಪುರ", KUNDAPURA: "ಕುಂದಾಪುರ", KARKALA: "ಕಾರ್ಕಳ", MADIKERI: "ಮಡಿಕೇರಿ",
-  GONIKOPPAL: "ಗೋಣಿಕೊಪ್ಪಲು", SOMWARPET: "ಸೋಮವಾರಪೇಟೆ", PIRIYAPATNA: "ಪಿರಿಯಾಪಟ್ಟಣ", "K.R. NAGAR": "ಕೆ.ಆರ್. ನಗರ", HUNSUR: "ಹುಣಸೂರು",
-  "K.R. PETE": "ಕೆ.ಆರ್. ಪೇಟೆ", CHAMARAJANAGAR: "ಚಾಮರಾಜನಗರ", BYADAGI: "ಬ್ಯಾಡಗಿ",
+  TIPTUR: "ತಿಪಟೂರು", GUBBI: "ಗುಬ್ಬಿ", HULIYAR: "ಹುಳಿಯಾರು", SIRA: "ಶಿರಾ", TURUVEKERE: "ತುರುವೇಕೆರೆ", MADHUGIRI: "ಮಧುಗಿರಿ", DAVANAGERE: "ದಾವಣಗೆರೆ",
+  HONNALI: "ಹೊನ್ನಾಳಿ", KADUR: "ಕಡೂರು", CHIKKAMAGALURU: "ಚಿಕ್ಕಮಗಳೂರು", MUDIGERE: "ಮೂಡಿಗೆರೆ", CHITRADURGA: "ಚಿತ್ರದುರ್ಗ", HOSADURGA: "ಹೊಸದುರ್ಗ", HOLALKERE: "ಹೊಳಲ್ಕೆರೆ",
+  HIRIYUR: "ಹಿರಿಯೂರು", ARASIKERE: "ಅರಸೀಕೆರೆ", ARAKALGUD: "ಅರಕಲಗೂಡು", HOLENARASIPURA: "ಹೊಳೆನರಸೀಪುರ", KUNDAPURA: "ಕುಂದಾಪುರ", KARKALA: "ಕಾರ್ಕಳ", MADIKERI: "ಮಡಿಕೇರಿ",
+  GONIKOPPAL: "ಗೋಣಿಕೊಪ್ಪಲು", SOMWARPET: "ಸೋಮವಾರಪೇಟೆ", MYSURU: "ಮೈಸೂರು", PIRIYAPATNA: "ಪಿರಿಯಾಪಟ್ಟಣ", "K.R. NAGAR": "ಕೆ.ಆರ್. ನಗರ", HUNSUR: "ಹುಣಸೂರು",
+  "K.R. PETE": "ಕೆ.ಆರ್. ಪೇಟೆ", CHAMARAJANAGAR: "ಚಾಮರಾಜನಗರ", HAVERI: "ಹಾವೇರಿ", HANAGAL: "ಹಾನಗಲ್", BYADAGI: "ಬ್ಯಾಡಗಿ",
 };
 
 /**
@@ -23,10 +23,10 @@ const PLACE_ALIASES: Record<string, string[]> = {
   HOSANAGARA: ["hosanagar"], SRINGERI: ["shringeri"], TARIKERE: ["tarikere"], CHANNAGIRI: ["chennagiri"], TUMAKURU: ["tumkur", "tumakur"],
   MANGALURU: ["mangalore"], BANTWAL: ["bantwala"], BELTHANGADY: ["belthangadi", "belthangdi"], SULLIA: ["sulya"],
   TIPTUR: ["tipatur"], HULIYAR: ["huliyaru"], SIRA: ["shira"], TURUVEKERE: ["turvekere"], DAVANAGERE: ["davangere"],
-  CHIKKAMAGALURU: ["chikmagalur", "chikkamagalur"], MUDIGERE: ["moodigere"], HOLENARASIPURA: ["holenarsipura", "holenarasipur"],
+  CHIKKAMAGALURU: ["chikmagalur", "chikkamagalur"], MUDIGERE: ["moodigere"], ARASIKERE: ["arsikere"], HOLENARASIPURA: ["holenarsipura", "holenarasipur"],
   KUNDAPURA: ["kundapur"], KARKALA: ["karkal"], MADIKERI: ["mercara"], GONIKOPPAL: ["gonikappal", "gonikoppalu", "gonikoppa"],
-  SOMWARPET: ["somvarpet", "somavarapete"], PIRIYAPATNA: ["periyapatna", "piriyapattana"], "K.R. NAGAR": ["k.r.nagar", "krishnarajanagara"],
-  "K.R. PETE": ["kr pet", "krishnarajapete"], CHAMARAJANAGAR: ["chamrajnagar", "chamarajanagara"], BYADAGI: ["byadgi"],
+  SOMWARPET: ["somvarpet", "somavarapete"], MYSURU: ["mysore"], PIRIYAPATNA: ["periyapatna", "piriyapattana"], "K.R. NAGAR": ["k.r.nagar", "krishnarajanagara"],
+  "K.R. PETE": ["kr pet", "krishnarajapete"], CHAMARAJANAGAR: ["chamrajnagar", "chamarajanagara"], HANAGAL: ["hangal"], BYADAGI: ["byadgi"],
 };
 
 /** Each other spelling's standard name: SHIMOGA → SHIVAMOGGA, TUMKUR → TUMAKURU. */

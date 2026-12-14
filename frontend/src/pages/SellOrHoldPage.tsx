@@ -9,6 +9,7 @@ import { SelectField } from "../components/SelectPopover";
 import { SellingPlans, signedPercent } from "../components/SellingPlans";
 import { usePhone } from "../components/usePhone";
 import { api } from "../services/api";
+import { agmarknetVarietyName } from "../services/agmarknetVarieties";
 import { isLongBasis, LONG_HISTORY_FROM } from "../services/intelligence";
 import { defineCopy, type Language, useLanguage } from "../services/language";
 import { ArrivalSeasonCard } from "../components/MarketArrivals";
@@ -185,8 +186,8 @@ export function SellOrHoldPage() {
   const hiddenCount = data?.variety_coverage ? data.varieties.length - usable.length : 0;
   const common = COMMON_VARIETIES.filter((item) => !data || usable.includes(item.name) || item.name === variety);
   const others = usable.filter((name) => !COMMON_VARIETIES.some((item) => item.name === name))
-    .sort((a, b) => (OTHER_NAMES[a]?.en ?? a).localeCompare(OTHER_NAMES[b]?.en ?? b));
-  const otherName = (name: string) => OTHER_NAMES[name]?.[language] ?? name;
+    .sort((a, b) => (OTHER_NAMES[a]?.en ?? agmarknetVarietyName(a, "en")).localeCompare(OTHER_NAMES[b]?.en ?? agmarknetVarietyName(b, "en")));
+  const otherName = (name: string) => OTHER_NAMES[name]?.[language] ?? agmarknetVarietyName(name, language);
   const varietyName = language === "kn" ? COMMON_VARIETIES.find((item) => item.name === variety)?.kn ?? otherName(variety) : otherName(variety);
   // One sentence on the usual high and low months, from past years only; it does not depend on the month chosen.
   const season = data ? seasonalPattern(data.points) : null;

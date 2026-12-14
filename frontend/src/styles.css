@@ -1137,6 +1137,7 @@ th.numeric .sort-button span { order: -1; }
 .rate-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 12.5px; color: var(--muted); }
 .rate-date-old { color: var(--warn-ink); }
 .rate-label { font-size: 11.5px; letter-spacing: .02em; color: var(--subtle); }
+.rate-label:lang(kn) { letter-spacing: 0; }
 .rate-top-mark { padding: 1px 8px; border-radius: 999px; background: var(--brand-tint); color: var(--brand); font-size: 11.5px; font-weight: 600; }
 .rate-row-top { position: relative; }
 .rate-row-top::before { content: ""; position: absolute; left: -18px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand-leaf); }

@@ -19,7 +19,7 @@ import { CARD_VARIETIES, COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, MA
 import { varietyPath } from "../services/seo-pages";
 import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE } from "../services/apmcRates";
 import { setMyTown, useMyTown } from "../services/myTown";
-import { apmcCatalogueOrder } from "../services/agmarknetVarieties";
+import { agmarknetVarietyName, apmcCatalogueOrder } from "../services/agmarknetVarieties";
 import { shareMessage } from "../services/share";
 import { NotFoundPage } from "./NotFoundPage";
 import { linkableUrl } from "../services/sourceLinks";
@@ -116,7 +116,7 @@ function latestApmcRows<T extends { variety_name: string; grade?: string | null;
   });
 }
 
-type Line = { key: string; name: string; to?: string; label?: string; date: string; price: number | null; minimum: number | null; maximum: number | null };
+type Line = { key: string; name: string; to?: string; label?: string; labelLang?: string; date: string; price: number | null; minimum: number | null; maximum: number | null };
 
 /** Matches the `rate-row-out` animation in styles.css. */
 const COLLAPSE_MS = 150;
@@ -165,7 +165,7 @@ function rateList(lines: Line[], today: string, language: Language, state?: Card
       <div className="rate-place">
         <strong>{line.to ? <Link to={line.to} className="market-variety-link">{line.name}</Link> : line.name}</strong>
         <span className="rate-meta"><span className={`rate-date${age > 2 ? " rate-date-old" : ""}`}>{dateText(line.date, language)} <span className="rate-age">{ageText(age, language)}</span></span>
-          {line.label && <span className="rate-label" lang="en">{line.label}</span>}</span>
+          {line.label && <span className="rate-label" lang={line.labelLang}>{line.label}</span>}</span>
       </div>
       <div className="rate-price"><strong>{rupees(line.price)}</strong>
         {line.minimum !== null && line.maximum !== null && <span className="rate-sub"><span className="rate-range">{rupees(line.minimum)} – {rupees(line.maximum)}</span></span>}</div>
@@ -177,7 +177,7 @@ function coopLines(source: CooperativeSource, rows: CooperativeQuote[], language
   return sortByCatalogue(source, rows).map((row) => {
     const variety = varietyForLabel(source, row.variety);
     const name = source === "tumcos" ? unstated : variety ? (language === "kn" ? variety.kn : variety.en) : row.variety;
-    return { key: row.id, name, to: variety ? varietyPath(variety.key) : undefined, label: source === "tumcos" ? undefined : row.variety,
+    return { key: row.id, name, to: variety ? varietyPath(variety.key) : undefined, label: source === "tumcos" ? undefined : row.variety, labelLang: "en",
       date: row.reporting_date, price: row.average_price, minimum: row.minimum_price, maximum: row.maximum_price };
   });
 }
@@ -221,11 +221,14 @@ export function MarketPage() {
   const shareLabels = { share: copy.share, opening: copy.shareOpening, shared: copy.shareDone, whatsapp: copy.shareWhatsapp };
   const apmcRates = place.apmc ? apmcCatalogueOrder(freshestApmcRates(latestApmcRows(apmc.data?.data ?? [], place.apmc), krama.data?.rows ?? [], place.apmc)) : [];
   const withKrama = apmcRates.some((row) => row.via === "krama");
-  const apmcLines: Line[] = apmcRates.map((row) => ({
-    key: row.id, name: row.variety_name,
-    label: [row.via === "krama" ? copy.kramaRow : "", row.grade ? `${copy.grade}: ${row.grade}` : ""].filter(Boolean).join(" · ") || undefined,
-    date: row.reporting_date, price: row.modal_price, minimum: row.minimum_price, maximum: row.maximum_price,
-  }));
+  const apmcLines: Line[] = apmcRates.map((row) => {
+    const displayName = agmarknetVarietyName(row.variety_name, language);
+    return {
+      key: row.id, name: displayName,
+      label: [language === "kn" && displayName !== row.variety_name ? row.variety_name : "", row.via === "krama" ? copy.kramaRow : "", row.grade ? `${copy.grade}: ${row.grade}` : ""].filter(Boolean).join(" · ") || undefined,
+      date: row.reporting_date, price: row.modal_price, minimum: row.minimum_price, maximum: row.maximum_price,
+    };
+  });
   const allLines = [
     ...sources.flatMap((source, index) => coopLines(source, coop[index]?.data?.data ?? [], language, copy.unstated).map((line) => ({ ...line, source: COOPERATIVE_NAMES[source][language] }))),
     ...apmcLines.map((line) => ({ ...line, source: "APMC" })),
