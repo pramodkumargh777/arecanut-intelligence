@@ -152,7 +152,7 @@ export function SiteFooter() {
           <ul className="footer-sources">{SOURCES.map((name) => <li key={name}><span lang="en">{name}</span><small>{copy.sourceNotes[name]}</small></li>)}</ul></div>
       </div>
 
-      <p className="footer-disclaimer">{copy.disclaimerShort
+      <p id="data-terms" className="footer-disclaimer">{copy.disclaimerShort
         ? <><span className="label-full">{copy.disclaimer}</span><span className="label-short" aria-hidden="true">{copy.disclaimerShort}</span></>
         : copy.disclaimer}</p>
       <div className="footer-bottom">

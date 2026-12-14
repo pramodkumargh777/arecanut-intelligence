@@ -51,7 +51,8 @@ function pageHtml(html: string, siteUrl: string, page: SeoPage, linked: SeoPage[
   const description = page.kn.description;
   const links = [...SEO_PAGES, ...linked].filter((other) => other.path !== page.path)
     .map((other) => `<li><a href="${other.path}">${escapeHtml(other.label.kn)} · ${escapeHtml(other.label.en)}</a></li>`).join("");
-  const nav = `<nav aria-label="ಪುಟಗಳು · Pages"><ul>${links}</ul></nav>`;
+  const terms = `<p id="data-terms">ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆಯೇ, ವರದಿ ದಿನಾಂಕದೊಂದಿಗೆ. ಎಲ್ಲ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ. Rates as published by each source, with dates; underlying quotations belong to their respective publishers. All rights reserved.</p>`;
+  const nav = `${terms}<nav aria-label="ಪುಟಗಳು · Pages"><ul>${links}</ul></nav>`;
   const body = content
     ? content.replace(/<\/main>\s*$/, `${nav}</main>`)
     : `<main class="static-page"><h1>${escapeHtml(page.label.kn)} · ${escapeHtml(page.label.en)}</h1><p lang="kn">${escapeHtml(page.kn.description)}</p><p lang="en">${escapeHtml(page.en.description)}</p>${nav}</main>`;
