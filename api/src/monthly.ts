@@ -89,7 +89,8 @@ export function parseMonthlyEvidence(text: string, requestedMonth: string): Mont
     if (!row.some(Boolean)) continue;
     if (row[0] === "Note:") { notes = true; continue; }
     if (notes) {
-      if (row.join(",").replace(/\s/g, "") === "WeightedAveragePrice=∑(arrivalquantity*modalprice)/∑arrivalquantity") methodology = true;
+      const formula = row.join(",").replace(/\s/g, "").replaceAll("×", "*");
+      if (formula === "WeightedAveragePrice=∑(arrivalquantity*modalprice)/∑arrivalquantity") methodology = true;
       continue;
     }
     if (row.length !== 6) throw new Error("Unexpected monthly report row width.");

@@ -9,6 +9,8 @@ import { VARIETIES } from "./varieties";
 const KANNADA: Record<string, string> = {
   Rashi: "ರಾಶಿ", Chali: "ಚಾಲಿ", "Hosa Chali": "ಹೊಸ ಚಾಲಿ", "Hale Chali": "ಹಳೆ ಚಾಲಿ", Bette: "ಬೆಟ್ಟೆ", Gorabalu: "ಗೊರಬಲು",
   Bilegotu: "ಬಿಳೇಗೋಟು", Kempugotu: "ಕೆಂಪುಗೋಟು", Saraku: "ಸರಕು", Sippegotu: "ಸಿಪ್ಪೆಗೋಟು", api: "ಅಪಿ", Churu: "ಚೂರು",
+  Kole: "ಕೊಳೆ", Pudi: "ಪುಡಿ", Podi: "ಪುಡಿ", Tattibettee: "ತಟ್ಟಿಬೆಟ್ಟೆ", EDI: "ಇಡಿ", Chippu: "ಚಿಪ್ಪು",
+  Hannadike: "ಹಣ್ಣಡಿಕೆ", Neeradike: "ನೀರಡಿಕೆ", "Arecanut-Husk": "ಅಡಿಕೆ ಸಿಪ್ಪೆ",
 };
 /** English display names where the source's own spelling reads poorly. */
 const ENGLISH: Record<string, string> = { api: "Api" };
@@ -25,6 +27,7 @@ export function agmarknetVarietyName(label: string, language: Language) {
 const APMC_LABELS: Record<string, string[]> = {
   rashi: ["Rashi"], chali: ["Chali"], "new-chali": ["Hosa Chali"], bette: ["Bette"], gorabalu: ["Gorabalu"],
   "bile-gotu": ["Bilegotu"], "kempu-gotu": ["Kempugotu"], "sippe-gotu": ["Sippegotu"], api: ["api"], churu: ["Churu"],
+  kole: ["Kole"],
 };
 
 export const apmcLabelMatches = (varietyKey: string, label: string) =>

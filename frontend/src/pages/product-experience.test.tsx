@@ -1282,7 +1282,8 @@ describe("town pages", () => {
 
   it("treats every spelling of a town as the one town, with one page", () => {
     for (const [spelling, slug] of [["shimoga", "shivamogga"], ["Shivamoga", "shivamogga"], ["tumkur", "tumakuru"], ["tumakur", "tumakuru"], ["sagar", "sagara"], ["sulya", "sullia"],
-      ["davangere", "davanagere"], ["turvekere", "turuvekere"], ["byadgi", "byadagi"], ["mercara", "madikeri"], ["kr-pet", "kr-pete"], ["periyapatna", "piriyapatna"]]) {
+      ["davangere", "davanagere"], ["turvekere", "turuvekere"], ["byadgi", "byadagi"], ["hangal", "hanagal"], ["arsikere", "arasikere"], ["mysore", "mysuru"],
+      ["mercara", "madikeri"], ["kr-pet", "kr-pete"], ["periyapatna", "piriyapatna"]]) {
       expect(marketBySlug(spelling)?.slug, spelling).toBe(slug);
     }
     expect(marketRedirects()).toEqual(expect.arrayContaining([
@@ -1529,9 +1530,22 @@ describe("AGMARKNET variety names", () => {
     const { agmarknetVarietyName } = await import("../services/agmarknetVarieties");
     expect(agmarknetVarietyName("Rashi", "kn")).toBe("ರಾಶಿ");
     expect(agmarknetVarietyName("Sippegotu", "kn")).toBe("ಸಿಪ್ಪೆಗೋಟು");
+    expect(agmarknetVarietyName("Kole", "kn")).toBe("ಕೊಳೆ");
+    expect(agmarknetVarietyName("Pudi", "kn")).toBe("ಪುಡಿ");
+    expect(agmarknetVarietyName("Tattibettee", "kn")).toBe("ತಟ್ಟಿಬೆಟ್ಟೆ");
+    expect(agmarknetVarietyName("EDI", "kn")).toBe("ಇಡಿ");
+    expect(agmarknetVarietyName("Chippu", "kn")).toBe("ಚಿಪ್ಪು");
+    expect(agmarknetVarietyName("Hannadike", "kn")).toBe("ಹಣ್ಣಡಿಕೆ");
     expect(agmarknetVarietyName("Cqca", "kn")).toBe("Cqca");
     expect(agmarknetVarietyName("api", "en")).toBe("Api");
     expect(agmarknetVarietyName("Rashi", "en")).toBe("Rashi");
+
+    // Kannada town pages show the established Kannada name on APMC rows and keep the raw source label underneath.
+    state.language = "kn";
+    state.official = ready({ data: [{ ...quote, id: "hng-1", market_name: "Hanagal APMC", variety_name: "Tattibettee", grade: "Average" }] });
+    const knTown = render(<Routes><Route path="/market/:slug" element={<MarketPage />} /></Routes>, "/market/hanagal");
+    expect(knTown).toContain("<strong>ತಟ್ಟಿಬೆಟ್ಟೆ</strong>");
+    expect(knTown).toContain('<span class="rate-label">Tattibettee · ದರ್ಜೆ: Average</span>');
   });
 });
 
