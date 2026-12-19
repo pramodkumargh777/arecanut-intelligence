@@ -53,7 +53,7 @@ import { balancedColumns, MarketIndexPage, MarketPage } from "./MarketPage";
 import { MARKET_PLACES, marketBySlug, marketRedirects, marketSlugAliases, townSearch } from "../services/markets";
 import { freshestApmcRates } from "../services/apmcRates";
 import { addPrice, buildTownHistory, monthRange, type DailyPrices } from "../services/townHistory";
-import { datasetJsonLd, isWrittenForPath, marketSeo, seoPage, snippetFrom, webPageJsonLd, withSnippet } from "../services/seo-pages";
+import { datasetJsonLd, isWrittenForPath, marketSeo, seoPage, snippetFrom, varietyBySlug, varietyRedirects, webPageJsonLd, withSnippet } from "../services/seo-pages";
 
 const state = vi.hoisted(() => ({
   cooperative: [] as object[],
@@ -1275,7 +1275,19 @@ describe("town pages", () => {
     expect(seoPage("/market/shivamogga")?.kn.title).toContain("Shivamogga (Shimoga) adike rate today");
     expect(seoPage("/market/tumakuru")?.kn.title).toContain("Tumakuru (Tumkur) adike rate today");
     expect(seoPage("/variety/chali")?.kn.title).toContain("Chali adike rate today");
+    expect(seoPage("/variety/rashi")?.kn.title).toContain("Rashi (Kempu adike) rate today");
     expect(seoPage("/variety/rashi")?.kn.description).toContain("ಕೆಂಪು ಅಡಿಕೆ");
+    expect(seoPage("/variety/fresh-green")?.kn.title).toBe("ಹಸಿರು ಅಡಿಕೆ (ಹಸಿ ಅಡಿಕೆ) ರೇಟ್ ಇಂದು · Hasi adike (Fresh green) rate today");
+    expect(seoPage("/variety/fresh-green")?.kn.description).toMatch(/ಟಿಎಸ್‌ಎಸ್ ಶಿರಸಿ, ಟಿಎಂಎಸ್ ಶಿರಸಿ/);
+    expect(varietyBySlug("hasi-adike")?.key).toBe("fresh-green");
+    expect(varietyBySlug("raw-arecanut")?.key).toBe("fresh-green");
+    expect(varietyBySlug("kempu-adike")?.key).toBe("rashi");
+    expect(varietyRedirects()).toEqual(expect.arrayContaining([
+      "/variety/hasi-adike /variety/fresh-green 301",
+      "/variety/raw-arecanut /variety/fresh-green 301",
+      "/variety/kempu-adike /variety/rashi 301",
+    ]));
+    expect(matchesVarietyQuery(VARIETIES.find((item) => item.key === "fresh-green")!, "hasi adike")).toBe(true);
     expect(seoPage("/market")?.path).toBe("/market");
     expect(new Set(MARKET_PLACES.map((place) => place.slug)).size).toBe(MARKET_PLACES.length);
   });

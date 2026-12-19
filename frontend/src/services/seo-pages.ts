@@ -199,14 +199,31 @@ export const varietyNames = (variety: GrowerVariety) => ({
 });
 
 /**
- * Other names growers search a variety by (Search Console: "kempu adike rate today"). Red, boiled arecanut is
- * "kempu adike" in Malnad, and Rashi is its main grade.
+ * Other names growers search a variety by (Search Console: "kempu adike rate today", "hasi adike rate today").
+ * Red, boiled arecanut is "kempu adike" in Malnad, and undried green/raw nut is "hasi adike" (ಹಸಿ ಅಡಿಕೆ).
  */
-const VARIETY_SEARCH_NAMES: Record<string, { kn: string; en: string }> = {
-  rashi: { kn: "ಕೆಂಪು ಅಡಿಕೆ", en: "kempu adike" },
-  // Undried arecanut is ಹಸಿ ಅಡಿಕೆ (FRESH_NOTE); growers search "ಹಸಿ ಅಡಿಕೆ ರೇಟ್", "hasi adike rate today".
-  "fresh-green": { kn: "ಹಸಿ ಅಡಿಕೆ", en: "hasi adike" },
+export const VARIETY_SEARCH_NAMES: Record<string, { kn: string; en: string; leadEn?: boolean }> = {
+  rashi: { kn: "ಕೆಂಪು ಅಡಿಕೆ", en: "Kempu adike" },
+  "fresh-green": { kn: "ಹಸಿ ಅಡಿಕೆ", en: "Hasi adike", leadEn: true },
 };
+
+/** Common search slugs that redirect (301 + SPA) to the canonical variety page, just as /market/shimoga -> /market/shivamogga. */
+const VARIETY_SLUG_ALIASES: Record<string, string> = {
+  "hasi-adike": "fresh-green",
+  "raw-arecanut": "fresh-green",
+  "kempu-adike": "rashi",
+  "bili-adike": "chali",
+};
+
+export function varietyBySlug(slug: string | undefined): GrowerVariety | undefined {
+  const key = slug?.toLowerCase();
+  if (!key) return undefined;
+  const target = VARIETY_SLUG_ALIASES[key] ?? key;
+  return VARIETIES.find((variety) => variety.key === target);
+}
+
+export const varietyRedirects = () =>
+  Object.entries(VARIETY_SLUG_ALIASES).map(([alias, target]) => `${varietyPath(alias)} ${varietyPath(target)} 301`);
 
 /**
  * A variety's page. `shown` names the cooperatives whose rates the written page carries, so its description never names
@@ -214,9 +231,15 @@ const VARIETY_SEARCH_NAMES: Record<string, { kn: string; en: string }> = {
  */
 export function varietySeo(variety: GrowerVariety, shown?: readonly string[]): SeoPage {
   const name = varietyNames(variety);
-  // Growers search "chali adike rate today", so titles use their words; names already saying areca stay as they are.
+  // Growers search "chali adike rate today" and "hasi adike rate today", so titles carry both the grade and common trade alias.
   const adike = /areca/i.test(variety.en) ? variety.en : `${variety.en} adike`;
   const also = VARIETY_SEARCH_NAMES[variety.key];
+  const knTitleName = also?.kn && variety.key === "fresh-green" ? `${name.kn} (${also.kn})` : name.kn;
+  const enTitleName = also?.en
+    ? also.leadEn
+      ? `${also.en} (${variety.en.replace(/\s*areca(?:nut)?$/i, "")})`
+      : `${variety.en} (${also.en})`
+    : adike;
   // Array.isArray: pages are also built with VARIETIES.map(varietySeo), which passes an index here.
   const only = Array.isArray(shown) ? shown : undefined;
   const sources = (["mamcos", "tss", "tms"] as const).filter((source) => variety.labels[source]?.length && (!only || only.includes(source)));
@@ -226,10 +249,10 @@ export function varietySeo(variety: GrowerVariety, shown?: readonly string[]): S
     // No "| ಅಡಿಕೆ ನಾಡಿ": Kannada letters are wide, and the brand is already in og:site_name.
     // Most searches say ರೇಟ್ ("ಸಿಪ್ಪೆ ಅಡಿಕೆ ರೇಟ್"; 73% of Search Console impressions, 4 Dec 2026), so the title does;
     // the description says ಧಾರಣೆ, so both words are on the page. The visible heading keeps ಧಾರಣೆ.
-    kn: { title: `${name.kn} ರೇಟ್ ಇಂದು · ${adike} rate today`,
+    kn: { title: `${knTitleName} ರೇಟ್ ಇಂದು · ${enTitleName} rate today`,
       description: `${name.kn}${also ? ` (${also.kn})` : ""} ಇಂದಿನ ಧಾರಣೆ: ${sources.map((source) => SOURCE_MAIN_BRANCH[source]).join(", ")} ಶಾಖೆವಾರು ದರ, ದಿನಾಂಕ ಮತ್ತು ಮೂಲದೊಂದಿಗೆ.` },
-    en: { title: `${adike} rate today: ${name.en} price at ${listOf(sources.map((source) => source.toUpperCase()), "en")} | Areca Pulse`,
-      description: `Latest ${name.en}${also ? ` (${also.en})` : ""} rates per quintal at ${where("en")}, by branch, each with its date and source.` },
+    en: { title: `${enTitleName} rate today: ${name.en} price at ${listOf(sources.map((source) => source.toUpperCase()), "en")} | Areca Pulse`,
+      description: `Latest ${name.en}${also ? ` (${also.en.toLowerCase()})` : ""} rates per quintal at ${where("en")}, by branch, each with its date and source.` },
   };
 }
 
