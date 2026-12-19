@@ -99,7 +99,9 @@ export function matchesVarietyQuery(item: GrowerVariety, rawQuery: string): bool
     ...sources.map((source) => SOURCE_KN[source] ?? ""),
     group?.kn ?? "",
     group?.en ?? "",
-    item.group === "fresh" ? "undried raw ಹಸಿ ಒಣಗಿಸದ" : "",
+    item.group === "fresh" ? "hasi adike undried raw ಹಸಿ ಒಣಗಿಸದ" : "",
+    item.group === "rashi" ? "kempu adike red ಕೆಂಪು" : "",
+    item.group === "chali" ? "bili adike white ಬಿಳಿ" : "",
   ];
   const hayNorm = normalizeText(parts.join(" "));
   const hayCompact = compactText(parts.join(" "));

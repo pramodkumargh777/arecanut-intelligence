@@ -56,7 +56,8 @@ const COPY = defineCopy({
     flags: null as Record<string, string> | null,
     calendar: "Calendar history and rolling statistics", calendarHint: "Rolling windows are unavailable if any required month is missing. Prices and rolling means: INR/quintal.",
     exportHistory: "Export history CSV", tableAria: "Monthly historical analytics", tableCaption: "One row per calendar month; coverage and source attempt status retained",
-    month: "Month", weighted: "Weighted price", mean3: "3-month mean", mean12: "12-month mean", yoyPercent: "YoY %", volPercent: "Volatility %", sourceFreshness: "Source / freshness",
+    month: "Month", weighted: "Weighted price", weightedShort: "Price", mean3: "3-month mean", mean3Short: "3m mean",
+    mean12: "12-month mean", mean12Short: "12m mean", yoyPercent: "YoY %", yoyShort: "YoY %", volPercent: "Volatility %", volShort: "Vol %", sourceFreshness: "Source / freshness",
     sourceOnce: (fetched: string) => `Latest month first · each month's own source report is one tap away under Source · latest fetch ${fetched}`, sourceColumn: "Source",
     status: { observed: "observed", price_missing: "price missing", variety_missing: "variety missing", report_missing: "report missing" } as Record<string, string>,
     flagged: "Flagged for source review; value retained", refreshFailed: (message: string) => `Latest refresh failed: ${message}`, recheckFailed: "A later re-check of this month did not complete; the price shown is from its last successful report.",
@@ -127,7 +128,8 @@ const COPY = defineCopy({
     },
     calendar: "ಕ್ಯಾಲೆಂಡರ್ ಇತಿಹಾಸ ಮತ್ತು ಚಲಿಸುವ ಸರಾಸರಿಗಳು", calendarHint: "ಅಗತ್ಯವಿರುವ ಯಾವುದೇ ತಿಂಗಳು ಇಲ್ಲದಿದ್ದರೆ ಚಲಿಸುವ ಸರಾಸರಿ ಲಭ್ಯವಿಲ್ಲ. ದರಗಳು ಮತ್ತು ಸರಾಸರಿಗಳು: ₹/ಕ್ವಿಂಟಾಲ್.",
     exportHistory: "ಇತಿಹಾಸ CSV ಡೌನ್‌ಲೋಡ್", tableAria: "ತಿಂಗಳ ಐತಿಹಾಸಿಕ ವಿಶ್ಲೇಷಣೆ", tableCaption: "ಪ್ರತಿ ಕ್ಯಾಲೆಂಡರ್ ತಿಂಗಳಿಗೆ ಒಂದು ಸಾಲು; ವ್ಯಾಪ್ತಿ ಮತ್ತು ಸಂಗ್ರಹದ ಸ್ಥಿತಿ ಉಳಿಸಲಾಗಿದೆ",
-    month: "ತಿಂಗಳು", weighted: "ತೂಕದ ಸರಾಸರಿ ದರ", mean3: "3 ತಿಂಗಳ ಸರಾಸರಿ", mean12: "12 ತಿಂಗಳ ಸರಾಸರಿ", yoyPercent: "ವಾರ್ಷಿಕ ಬದಲಾವಣೆ %", volPercent: "ಏರಿಳಿತ %", sourceFreshness: "ಮೂಲ / ಕೊನೆಯ ನವೀಕರಣ",
+    month: "ತಿಂಗಳು", weighted: "ತೂಕದ ಸರಾಸರಿ ದರ", weightedShort: "ದರ", mean3: "3 ತಿಂಗಳ ಸರಾಸರಿ", mean3Short: "3 ತಿಂ. ಸರಾಸರಿ",
+    mean12: "12 ತಿಂಗಳ ಸರಾಸರಿ", mean12Short: "12 ತಿಂ. ಸರಾಸರಿ", yoyPercent: "ವಾರ್ಷಿಕ ಬದಲಾವಣೆ %", yoyShort: "ವಾರ್ಷಿಕ %", volPercent: "ಏರಿಳಿತ %", volShort: "ಏರಿಳಿತ %", sourceFreshness: "ಮೂಲ / ಕೊನೆಯ ನವೀಕರಣ",
     sourceOnce: (fetched: string) => `ಇತ್ತೀಚಿನ ತಿಂಗಳು ಮೊದಲು · ಪ್ರತಿ ತಿಂಗಳ ಮೂಲ ವರದಿ "ಮೂಲ" ಕಾಲಮ್‌ನಲ್ಲಿ · ಕೊನೆಯ ಸಂಗ್ರಹ ${fetched}`, sourceColumn: "ಮೂಲ",
     status: { observed: "ದಾಖಲಾಗಿದೆ", price_missing: "ದರ ಇಲ್ಲ", variety_missing: "ತಳಿ ಇಲ್ಲ", report_missing: "ವರದಿ ಇಲ್ಲ" },
     flagged: "ಮೂಲ ಪರಿಶೀಲನೆಗೆ ಗುರುತಿಸಲಾಗಿದೆ; ಮೌಲ್ಯ ಉಳಿಸಲಾಗಿದೆ", refreshFailed: (message: string) => `ಇತ್ತೀಚಿನ ನವೀಕರಣ ವಿಫಲ: ${message}`, recheckFailed: "ಈ ತಿಂಗಳ ಮರುಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ; ತೋರಿಸಿದ ದರ ಕೊನೆಯ ಯಶಸ್ವಿ ವರದಿಯದು.",
@@ -276,7 +278,7 @@ export function HistoricalAnalyticsPage() {
           const fetched = data.points.reduce((latest, row) => row.fetched_at && row.fetched_at > latest ? row.fetched_at : latest, "");
           return <p className="rate-caption month-history-source">{t.sourceOnce(fetched ? format.date(calendarTodayIST(new Date(fetched))) : t.notFetched)}</p>;
         })()}
-        <div className="table-scroll table-tall" tabIndex={0} role="region" aria-label={t.tableAria}><table className="month-history"><caption className="sr-only">{t.tableCaption}</caption><thead><tr><th>{t.month}</th><th className="numeric">{t.weighted}</th><th className="numeric">{t.yoyPercent}</th><th className="numeric">{t.mean3}</th><th className="numeric">{t.mean12}</th><th className="numeric">{t.volPercent}</th><th>{t.sourceColumn}</th></tr></thead><tbody>
+        <div className="table-scroll table-tall" tabIndex={0} role="region" aria-label={t.tableAria}><table className="month-history"><caption className="sr-only">{t.tableCaption}</caption><thead><tr><th>{t.month}</th><th className="numeric">{dual(t.weighted, t.weightedShort)}</th><th className="numeric">{dual(t.yoyPercent, t.yoyShort)}</th><th className="numeric">{dual(t.mean3, t.mean3Short)}</th><th className="numeric">{dual(t.mean12, t.mean12Short)}</th><th className="numeric">{dual(t.volPercent, t.volShort)}</th><th>{t.sourceColumn}</th></tr></thead><tbody>
           {/* Latest month first. A month's status shows only when it is not a normal report; the source is one link per row. */}
           {[...data.points].reverse().map((row) => <tr key={row.reporting_month}>
             <td>{format.month(row.reporting_month)}{row.status !== "observed" && <span className="month-status-tag">{t.status[row.status] ?? row.status.replace(/_/g, " ")}</span>}{row.review_flags.length > 0 && <span className="status-flag" role="note" title={t.flagged}>{t.flaggedShort}<span className="sr-only"> — {t.flagged}</span></span>}{row.latest_attempt?.status === "failed" && <span className="month-recheck" role="note" title={`${t.recheckFailed} (${row.latest_attempt.error_message ?? ""})`}>!<span className="sr-only"> — {t.recheckFailed}</span></span>}</td>

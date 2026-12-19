@@ -6,7 +6,7 @@ export type VarietyGroup = "rashi" | "chali" | "bette" | "other" | "fresh";
  * A grower's name for a variety and the exact label each cooperative publishes it under. Labels are matched exactly,
  * never fuzzily, and stay visible on every row so a reader can check the mapping. A TSS label must also be on the
  * importer's allowlist (TSS_VARIETIES in api/src/tss.ts) to be captured. TMS labels were matched to TSS grades by name and
- * checked against same-week Sirsi prices; TMS grades with no clear counterpart (SIPPE CHALI, HASI ADIKE) are left out.
+ * checked against same-week Sirsi prices; TMS grades with no clear counterpart (SIPPE CHALI, SIPPE CHALI ||, KOLE ADIKE) are left out.
  */
 export type GrowerVariety = {
   key: string; en: string; kn: string; group: VarietyGroup;
@@ -55,7 +55,7 @@ export const VARIETIES: GrowerVariety[] = [
   { key: "churu", en: "Churu", kn: "ಚೂರು", group: "other", labels: { tss: ["CHURU"], tms: ["CHOORU"] } },
   // Fresh, undried nut. Each is its own TSS lot, never merged with another fresh grade or a dried one.
   { key: "fresh-red", en: "Fresh red arecanut", kn: "ಗೋಟು ಅಡಿಕೆ", group: "fresh", labels: { tss: ["FRESH RED ARECANUT"], tms: ["GOTU ADIKE"] }, note: FRESH_NOTE },
-  { key: "fresh-green", en: "Fresh green arecanut", kn: "ಹಸಿರು ಅಡಿಕೆ", group: "fresh", labels: { tss: ["FRESH GREEN ARECANUT"] }, note: FRESH_NOTE },
+  { key: "fresh-green", en: "Fresh green arecanut", kn: "ಹಸಿರು ಅಡಿಕೆ", group: "fresh", labels: { tss: ["FRESH GREEN ARECANUT"], tms: ["HASI ADIKE"] }, note: FRESH_NOTE },
   { key: "green-raw", en: "Green raw areca", kn: "ಹಸಿರು ಹಸಿ ಅಡಿಕೆ", group: "fresh", labels: { tss: ["GREEN RAW ARECA"] }, note: FRESH_NOTE },
   { key: "fresh-sippe", en: "Fresh sippe areca", kn: "ಹಸಿ ಅಡಿಕೆ(ಸಿಪ್ಪೆ ಅಡಿಕೆ)", group: "fresh", labels: { tss: ["FRESH SIPPE ARECA"] }, note: FRESH_NOTE },
   { key: "fresh-kole", en: "Fresh kole", kn: "ಹಸಿ ಕೊಳೆ", group: "fresh", labels: { tss: ["FRESH KOLE RAW"] }, note: FRESH_NOTE },

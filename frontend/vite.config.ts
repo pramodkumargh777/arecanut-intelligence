@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { datasetJsonLd, MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, varietyNames, varietySeo, webPageJsonLd, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
+import { datasetJsonLd, MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, VARIETY_SEARCH_NAMES, varietyNames, varietyRedirects, varietySeo, webPageJsonLd, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
 import { agmarknetVarietyName } from "./src/services/agmarknetVarieties";
 import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, marketPath, marketRedirects, sortByCatalogue, varietyForLabel, type MarketPlace } from "./src/services/markets";
 import { VARIETIES, VARIETY_GROUPS, type GrowerVariety } from "./src/services/varieties";
@@ -104,6 +104,11 @@ const SOURCE_NAMES = { mamcos: "ಮ್ಯಾಮ್ಕೋಸ್ · MAMCOS", tss: 
 const rupees = (value: number | null) => value === null ? "" : `₹${Math.round(value).toLocaleString("en-IN")}`;
 const dayText = (date: string) => day(date);
 const day = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const knFullDay = (date: string) => {
+  const [year, month, d] = date.split("-").map(Number);
+  return `${d} ${MONTH_NAMES_KN[month - 1]} ${year}`;
+};
+const bilingualDay = (date: string) => `${knFullDay(date)} · ${day(date)}`;
 
 /** A table of rates: cooperative, branch, date, average and range, as the rates screen shows them once it loads. */
 function rateTable(rows: Rate[]) {
@@ -112,7 +117,7 @@ function rateTable(rows: Rate[]) {
     // MAMCOS prints its branches in capitals; a reader searches for "Shivamogga".
     const branch = row.branch === row.branch.toUpperCase() ? row.branch.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase()) : row.branch;
     const range = row.minimum_price !== null && row.maximum_price !== null ? `${rupees(row.minimum_price)} – ${rupees(row.maximum_price)}` : "";
-    return `<tr><td>${SOURCE_NAMES[row.source]}</td><td>${escapeHtml(place ? `${place} · ${branch}` : branch)}</td><td><time datetime="${row.reporting_date}">${day(row.reporting_date)}</time></td><td>${rupees(row.average_price)}</td><td>${range}</td></tr>`;
+    return `<tr><td>${SOURCE_NAMES[row.source]}</td><td>${escapeHtml(place ? `${place} · ${branch}` : branch)}</td><td><time datetime="${row.reporting_date}">${bilingualDay(row.reporting_date)}</time></td><td>${rupees(row.average_price)}</td><td>${range}</td></tr>`;
   }).join("");
   return `<table><thead><tr><th>ಸಂಘ · Cooperative</th><th>ಶಾಖೆ · Branch</th><th>ದಿನಾಂಕ · Date</th><th>ಸರಾಸರಿ · Average</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${body}</tbody></table>`;
 }
@@ -173,7 +178,9 @@ async function placeRates(apiUrl: string, place: MarketPlace) {
       if (reply.ok) krama = ((await reply.json()) as ArrivalDays).rows ?? [];
     } catch { /* AGMARKNET's rates stand */ }
     for (const row of freshestApmcRates(latest, krama, place.apmc)) {
-      rows.push({ source: row.via ? "ಎಪಿಎಂಸಿ · APMC (KRAMA)" : "ಎಪಿಎಂಸಿ · APMC", name: row.grade ? `${row.variety_name} (${row.grade})` : row.variety_name, short: apmcSnippetName(row.variety_name),
+      const short = apmcSnippetName(row.variety_name);
+      const enName = row.grade ? `${row.variety_name} (${row.grade})` : row.variety_name;
+      rows.push({ source: row.via ? "ಎಪಿಎಂಸಿ · APMC (KRAMA)" : "ಎಪಿಎಂಸಿ · APMC", name: short ? `${short} · ${enName}` : enName, short,
         date: row.reporting_date, price: row.modal_price, minimum: row.minimum_price, maximum: row.maximum_price });
     }
   }
@@ -293,12 +300,12 @@ function yearsHtml(place: MarketPlace, history: TownHistory) {
 function placeHtml(place: MarketPlace, rows: PlaceRate[], history: TownHistory | null = null, about: AboutEntry | null = null) {
   const lastYear = history ? lastYearTable(history) : null;
   const newest = rows.length ? newestOf(rows.map((row) => row.date)) : "";
-  const body = rows.map((row) => `<tr><td>${escapeHtml(row.source)}</td><td>${escapeHtml(row.name)}</td><td><time datetime="${row.date}">${day(row.date)}</time></td><td>${rupees(row.price)}</td><td>${row.minimum !== null && row.maximum !== null ? `${rupees(row.minimum)} – ${rupees(row.maximum)}` : ""}</td></tr>`).join("");
+  const body = rows.map((row) => `<tr><td>${escapeHtml(row.source)}</td><td>${escapeHtml(row.name)}</td><td><time datetime="${row.date}">${bilingualDay(row.date)}</time></td><td>${rupees(row.price)}</td><td>${row.minimum !== null && row.maximum !== null ? `${rupees(row.minimum)} – ${rupees(row.maximum)}` : ""}</td></tr>`).join("");
   return `<main class="static-page">`
     // The older spelling too ("Shimoga"), which AGMARKNET and many searches still use.
     + `<h1>${escapeHtml(place.kn)} ಅಡಿಕೆ ಧಾರಣೆ · ${escapeHtml(place.en)}${place.alias ? ` (${escapeHtml(place.alias)})` : ""} arecanut rates</h1>`
     + `<p>${escapeHtml(place.district.kn)} ಜಿಲ್ಲೆ · ${escapeHtml(place.district.en)} district. ಇತ್ತೀಚಿನ ವರದಿಯಾದ ದರಗಳು, ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ. Latest reported rates, per quintal.</p>`
-    + (newest ? `<p>ಇತ್ತೀಚಿನ ವರದಿ · Latest reported: <time datetime="${newest}">${day(newest)}</time>.</p>` : "")
+    + (newest ? `<p>ಇತ್ತೀಚಿನ ವರದಿ · Latest reported: <time datetime="${newest}">${bilingualDay(newest)}</time>.</p>` : "")
     + `<table><thead><tr><th>ಮೂಲ · Source</th><th>ತಳಿ · Variety</th><th>ದಿನಾಂಕ · Date</th><th>ದರ · Rate</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${body}</tbody></table>`
     + `<p>ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆ; ಮೂಲಗಳನ್ನು ಒಟ್ಟುಗೂಡಿಸಿಲ್ಲ. Rates as each source publishes them; sources are never combined.</p>`
     + (about ? aboutHtml(about) : "") + (lastYear ? historyHtml(place, lastYear) : "") + (history ? yearsHtml(place, history) : "") + `</main>`;
@@ -460,8 +467,21 @@ function townAbout(place: MarketPlace, rows: PlaceRate[], recent: Recent | null)
       en: `KRAMA (Karnataka's agricultural marketing department) reports ${quintals(market.week_quintals)} quintals of arecanut arriving at ${place.apmc} over ${market.week_days} report days, ${span.en}.${usual.en}`,
     });
   }
-  const links = [...new Set(rows.map((row) => row.key).filter((key): key is string => !!key))].slice(0, 8)
-    .map((key) => VARIETIES.find((variety) => variety.key === key)!).map((variety) => ({ path: varietySeo(variety).path, label: { kn: `${variety.kn} ಧಾರಣೆ`, en: `${variety.en} rate` } }));
+  const hasFreshRow = rows.some((row) => {
+    const matched = row.key ? VARIETIES.find((item) => item.key === row.key) : undefined;
+    return matched?.group === "fresh" || /^(Raw|Hannadike|Neeradike)\b/i.test(row.name);
+  });
+  if (rows.length && !hasFreshRow) {
+    paragraphs.push({
+      kn: `ಈ ಪುಟದ ಮೂಲಗಳು ಇಲ್ಲಿ ಒಣ ಅಡಿಕೆ ದರ್ಜೆಗಳನ್ನು ಪ್ರಕಟಿಸಿವೆ; ಒಣಗಿಸದ ಹಸಿ ಅಡಿಕೆ (Hasi adike) ಟೆಂಡರ್ ದರಗಳಿಗೆ ಹಸಿ ಅಡಿಕೆ ಪುಟ ನೋಡಿ.`,
+      en: `Sources on this page published dried grades here; cooperative undried (Hasi adike / raw arecanut) tender rates are on the Hasi adike page.`,
+    });
+  }
+  const links = [
+    ...[...new Set(rows.map((row) => row.key).filter((key): key is string => !!key))].slice(0, 7)
+      .map((key) => VARIETIES.find((variety) => variety.key === key)!).map((variety) => ({ path: varietySeo(variety).path, label: { kn: `${variety.kn} ಧಾರಣೆ`, en: `${variety.en} rate` } })),
+    ...(rows.length && !hasFreshRow ? [{ path: "/variety/fresh-green", label: { kn: "ಹಸಿರು / ಹಸಿ ಅಡಿಕೆ ಧಾರಣೆ", en: "Hasi adike (fresh green) rate" } }] : []),
+  ];
   return { title: { kn: `${place.kn} ಮಾರುಕಟ್ಟೆ ಬಗ್ಗೆ`, en: `About ${place.en}'s market` }, paragraphs, links };
 }
 
@@ -511,10 +531,13 @@ function aboutHtml(entry: AboutEntry) {
 /** A variety page as plain HTML: heading, latest rates (when there are any), then what the grade is and who reports it. */
 function varietyHtml(variety: GrowerVariety, rows: Rate[], about: AboutEntry) {
   const name = varietyNames(variety);
+  const also = VARIETY_SEARCH_NAMES[variety.key];
+  const knHead = also?.kn && !name.kn.includes(also.kn) ? `${name.kn} (${also.kn})` : name.kn;
+  const enHead = also?.en ? `${name.en} (${also.en})` : name.en;
   const newest = rows.length ? newestOf(rows.map((row) => row.reporting_date)) : "";
-  return `<main class="static-page"><h1>${escapeHtml(name.kn)} ಧಾರಣೆ · ${escapeHtml(name.en)} price</h1>`
+  return `<main class="static-page"><h1>${escapeHtml(knHead)} ಧಾರಣೆ · ${escapeHtml(enHead)} price</h1>`
     + (rows.length
-      ? `<h2>ಇತ್ತೀಚಿನ ಧಾರಣೆ · Latest rates</h2><p>ಇತ್ತೀಚಿನ ವರದಿ · Latest reported: <time datetime="${newest}">${day(newest)}</time>. ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ ರೂಪಾಯಿಗಳಲ್ಲಿ · in rupees per quintal.</p>`
+      ? `<h2>ಇತ್ತೀಚಿನ ಧಾರಣೆ · Latest rates</h2><p>ಇತ್ತೀಚಿನ ವರದಿ · Latest reported: <time datetime="${newest}">${bilingualDay(newest)}</time>. ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ ರೂಪಾಯಿಗಳಲ್ಲಿ · in rupees per quintal.</p>`
         + rateTable(rows) + `<p>ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆಯೇ. Rates as each cooperative publishes them.</p>`
       : "")
     + aboutHtml(about) + `</main>`;
@@ -732,8 +755,8 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       writeFileSync(resolve(outDir, FAQ_FILE.slice(1)), JSON.stringify(Object.fromEntries(Object.entries(faq).filter(([, items]) => items.length))));
       writeFileSync(resolve(outDir, ABOUT_FILE.slice(1)), JSON.stringify(about));
       writeFileSync(resolve(outDir, "404.html"), notFoundHtml(home, siteUrl));
-      // Shimoga is Shivamogga and Tumkur is Tumakuru: each other spelling's address opens the town's one page.
-      appendFileSync(resolve(outDir, "_redirects"), `\n# Other spellings of a town's name (written by the build from src/services/places.ts).\n${marketRedirects().join("\n")}\n`);
+      // Shimoga is Shivamogga, Tumkur is Tumakuru, and hasi-adike / kempu-adike open their canonical variety page.
+      appendFileSync(resolve(outDir, "_redirects"), `\n# Other spellings of a town's or variety's name (written by the build).\n${[...marketRedirects(), ...varietyRedirects()].join("\n")}\n`);
       // <lastmod> is the newest report date each page shows, not the build date: a rebuild with no new rates changes nothing.
       if (lastmod.size) {
         const entry = (path: string) => `  <url><loc>${siteUrl}${path}</loc>${lastmod.has(path) ? `<lastmod>${lastmod.get(path)}</lastmod>` : ""}</url>`;

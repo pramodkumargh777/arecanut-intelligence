@@ -152,8 +152,8 @@ separate cooperative from TSS (Totagars), also in Sirsi; the two are never merge
   back to 2013 with daily bags, which is not imported.
 - **Schedule.** Both daily runs request today's date. TMS answers with the latest tender day on or before it, so the
   morning run records the previous tender and the evening run that day's.
-- **Grower varieties.** `frontend/src/services/varieties.ts` maps 21 TMS labels to grower names, each checked against
-  same-week TSS Sirsi prices. `SIPPE CHALI`, `SIPPE CHALI ||`, `HASI ADIKE` and `KOLE ADIKE` have no clear TSS
+- **Grower varieties.** `frontend/src/services/varieties.ts` maps 22 TMS labels to grower names, each checked against
+  same-week TSS Sirsi prices. `SIPPE CHALI`, `SIPPE CHALI ||` and `KOLE ADIKE` have no clear TSS
   counterpart and are left unmapped; they still appear under TMS in Explore prices.
 
 ## 8. Outstanding

@@ -7,7 +7,7 @@ import { PageAbout } from "../components/PageAbout";
 import { ShareButton } from "../components/ShareButton";
 import { useChangeFlash } from "../components/useChangeFlash";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { varietyPath } from "../services/seo-pages";
+import { varietyBySlug, varietyPath } from "../services/seo-pages";
 import { CARD_VARIETIES, MARKET_PLACES, marketBySlug } from "../services/markets";
 import { setMyTown, useMyTown } from "../services/myTown";
 import { agmarknetVarietyName, apmcCatalogueOrder, apmcLabelMatches } from "../services/agmarknetVarieties";
@@ -427,7 +427,8 @@ export function HomePage() {
   // A variety page (/variety/rashi) names the variety in its address; the home page keeps it in ?v=.
   const { key: pageVariety } = useParams();
   const navigate = useNavigate();
-  const variety = VARIETIES.find((item) => item.key === (pageVariety ?? params.get("v"))) ?? VARIETIES[0];
+  const resolvedPageVariety = pageVariety ? varietyBySlug(pageVariety) : undefined;
+  const variety = resolvedPageVariety ?? VARIETIES.find((item) => item.key === (pageVariety ?? params.get("v"))) ?? VARIETIES[0];
   // Switching variety dips the price board and cards and fades them back (0.18s), so the swap reads as a change rather
   // than a snap. Web Animations, so nothing remounts and the prices still glide from old to new; skipped on first load
   // and for readers who ask for reduced motion.
@@ -465,6 +466,9 @@ export function HomePage() {
   });
   // The rates here are arecanut's, so another commodity goes to the page that handles it.
   if (code !== DEFAULT_COMMODITY) return <Navigate to={`/overview?commodity=${encodeURIComponent(code)}`} replace />;
+  if (pageVariety && resolvedPageVariety && resolvedPageVariety.key !== pageVariety) {
+    return <Navigate to={`${varietyPath(resolvedPageVariety.key)}${params.toString() ? `?${params}` : ""}`} replace />;
+  }
   const rowsFor = (source: CooperativeSource) => {
     const labels = variety.labels[source] ?? [];
     return labels.flatMap((label) => queries[requests.findIndex((request) => request.source === source && request.label === label)]?.data?.latest_by_branch ?? []);

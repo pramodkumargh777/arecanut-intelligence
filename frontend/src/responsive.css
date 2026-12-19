@@ -410,8 +410,10 @@
   .rate-row-top::before { left: -14px; }
   .rate-place { flex: 1 1 auto; min-width: 0; }
   .rate-place strong { font-size: 15.5px; }
-  /* Date on one line; age and variety label on the next, each kept whole. */
+  /* Date on one line; age wraps cleanly underneath when narrow; labels and notes wrap normally inside .rate-place. */
   .rate-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 3px; white-space: nowrap; overflow-x: clip; }
+  .rate-meta > :not(.rate-date):not(.rate-age) { white-space: normal; }
+  .rate-meta > .rate-label { flex-basis: 100%; }
   .rate-date { display: contents; }
   /* The dot sits in the gap before the age, and is clipped when the age wraps to a line of its own (styles.css). */
   .rate-age::before { content: "·"; display: inline-block; width: 14px; margin-left: -14px; text-align: center; }
@@ -472,6 +474,17 @@
 
 /* ---- Narrow phones (after the phone rules they refine) -------------------------------------------------------- */
 
+@media (max-width: 899px) {
+  /* Below 900px .month-history uses natural column widths with short labels: keep headers on one line and the sticky Month column slim. */
+  .month-history thead th { padding-block: 6px; line-height: 1.25; white-space: nowrap; }
+  .month-history thead th.numeric { max-width: none; }
+  .month-history :is(th:first-child, td:first-child) { width: 1%; min-width: 0; max-width: none; white-space: nowrap; }
+}
+
+@media (max-width: 640px) {
+  :is(.hold-years-table, .aggregate-table) :is(th:first-child, td:first-child) { width: 1%; min-width: 0; max-width: none; white-space: nowrap; }
+}
+
 @media (max-width: 560px) {
   .scorecard-grid { grid-template-columns: 1fr; }
   .fact-list > div { grid-template-columns: 1fr; gap: 2px; }
@@ -518,8 +531,14 @@
   .table-scroll-hint { display: block; margin: 8px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
   .rate-sub { justify-content: flex-start; }
   .rate-card-head > div { min-width: 0; }
-  /* Phone table rules for particular first columns (bulletin titles, aggregate periods) outrank this one. */
-  th:first-child, td:first-child { max-width: 150px; white-space: normal; min-width: 110px; }
+  /* Sticky first columns stay compact on phones: short dates/months/years hug their text, while multi-word market or
+     measure names wrap cleanly up to 120px without eating half the screen. */
+  th, td { padding: 7px 9px; }
+  th:first-child, td:first-child { min-width: 0; max-width: 120px; white-space: normal; padding-inline: 8px 10px;
+    box-shadow: inset -1px 0 0 color-mix(in srgb, var(--line) 65%, transparent); }
+  /* Long Kannada month names ("ಸೆಪ್ಟೆಂಬರ್ 2024") stack month above year on narrow phones so the sticky column stays slim. */
+  .month-history td:first-child:lang(kn) { max-width: 88px; white-space: normal; line-height: 1.3; }
+  .month-history td:first-child :is(.month-status-tag, .status-flag) { display: table; white-space: normal; }
   caption { padding-left: 12px; }
   .empty-state { min-height: 220px; padding-inline: 0; }
 }
