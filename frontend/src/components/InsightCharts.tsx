@@ -27,17 +27,21 @@ export type LineSeries = { name: string; values: (number | null)[]; color?: stri
 export type ChartRegion = { from: string; to: string; label: string };
 /** The latest point's dot on a phone (see endAbove); not a series of its own in the tooltip. */
 const END_DOT = "\u2060latest";
+/** A ringed point a caption refers to (see `mark`); like END_DOT, not a series of its own in the tooltip. */
+const MARK_DOT = "\u2060mark";
 
 /**
  * Category-axis line chart with monotone smoothing, which never overshoots an observed value. Null values remain
  * gaps; a value with no neighbour on either side keeps a visible dot, since a line cannot draw it.
  * A band draws the lower–upper interval as a whisker, so an interval is not mistaken for an observation.
  */
-export function LineSeriesChart({ categories, series, band, valueFormat = "inr", description, height = 320, referenceLine, regions = [], endLabel = false, zeroBased = false }: {
+export function LineSeriesChart({ categories, series, band, valueFormat = "inr", description, height = 320, referenceLine, regions = [], endLabel = false, zeroBased = false, mark }: {
   categories: string[]; series: LineSeries[]; band?: { name: string; lower: (number | null)[]; upper: (number | null)[] };
   valueFormat?: "inr" | "percent" | "index"; description: string; height?: number; referenceLine?: { value: number; label: string }; regions?: ChartRegion[]; endLabel?: boolean;
   /** Start the value axis at zero (shares and quantities), instead of fitting it to the data. */
   zeroBased?: boolean;
+  /** Position of one point of the first series to ring, such as the highest month a caption names. */
+  mark?: number;
 }) {
   const t = useCopy(CHART);
   const onChartReady = useResponsiveChart();
@@ -72,7 +76,7 @@ export function LineSeriesChart({ categories, series, band, valueFormat = "inr",
     tooltip: {
       ...TOOLTIP, trigger: "axis", axisPointer: CROSSHAIR,
       formatter: (items: { seriesName: string; value: number | null; axisValueLabel: string; color: string; dataIndex: number }[]) => {
-        const rows = items.filter((item) => !item.seriesName.endsWith(ISOLATED) && item.seriesName !== band?.name && item.seriesName !== END_DOT);
+        const rows = items.filter((item) => !item.seriesName.endsWith(ISOLATED) && item.seriesName !== band?.name && item.seriesName !== END_DOT && item.seriesName !== MARK_DOT);
         const index = items[0]?.dataIndex ?? -1;
         const interval = band && index >= 0 && band.lower[index] != null ? [{ label: band.name, value: `${format(band.lower[index])} – ${format(band.upper[index])}` }] : [];
         return tooltipHtml(items[0]?.axisValueLabel ?? "", [
@@ -107,6 +111,8 @@ export function LineSeriesChart({ categories, series, band, valueFormat = "inr",
       ...isolated,
       ...(endAbove ? [{ name: END_DOT, type: "scatter", data: [[categories.at(-1), last]], symbolSize: 7, silent: true, z: 4,
         itemStyle: { color: colorOf(series[0], 0), borderColor: INK.surface, borderWidth: 1.5 } }] : []),
+      ...(mark !== undefined && series[0]?.values[mark] != null ? [{ name: MARK_DOT, type: "scatter", data: [[categories[mark], series[0].values[mark]]], symbolSize: 9, silent: true, z: 4,
+        itemStyle: { color: INK.surface, borderColor: colorOf(series[0], 0), borderWidth: 2.5 } }] : []),
       ...(band ? [{ name: band.name, type: "line", data: [], color: INK[300], lineStyle: { color: INK[300], width: 6 }, showSymbol: false }] : []),
     ],
   };

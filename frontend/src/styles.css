@@ -191,6 +191,37 @@ small { font-size: 11px; color: var(--muted); }
 .breadcrumb-sep { color: var(--line-strong); }
 .breadcrumb-link { color: var(--muted); text-decoration: none; white-space: nowrap; }
 .breadcrumb-link:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+/* The crop menu, in the breadcrumb's place on each crop's main page (components/CropSwitch.tsx). */
+.crop-menu { position: relative; flex: none; margin-right: auto; }
+.crop-menu > button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 11px 4px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 650; line-height: 1.35; white-space: nowrap; cursor: pointer; }
+.crop-menu > button:hover, .crop-menu > button[aria-expanded="true"] { border-color: var(--brand); }
+.crop-menu > button svg { flex: none; color: var(--muted); transition: transform .15s ease; }
+.crop-menu > button[aria-expanded="true"] svg { transform: rotate(180deg); color: var(--brand); }
+.crop-menu > button:focus-visible, .crop-menu a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.crop-menu ul { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; display: grid; gap: 2px; width: 320px; margin: 0; padding: 6px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); box-shadow: 0 18px 48px -12px rgb(0 0 0 / 38%); list-style: none; }
+.crop-menu ul[hidden] { display: none; }
+.crop-menu a { display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px 8px 8px; border-radius: 10px; color: var(--ink); text-decoration: none; }
+.crop-menu a[aria-current] { background: color-mix(in srgb, var(--brand-leaf) 14%, var(--surface)); }
+.crop-menu a svg { color: var(--brand); }
+.crop-menu img { display: block; width: 40px; height: 40px; border-radius: 9px; object-fit: cover; }
+.crop-menu a span { display: grid; }
+.crop-menu strong { font-size: 15px; font-weight: 650; line-height: 1.4; }
+.crop-menu small { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+@media (hover: hover) { .crop-menu a:not([aria-current]):hover { background: color-mix(in srgb, var(--brand-tint) 60%, transparent); } }
+@media (pointer: coarse) { .crop-menu > button { min-height: 42px; } }
+/* Small screens: the open menu spans the bar instead of hanging off the button, so it never runs past the edge. */
+@media (max-width: 700px) {
+  .topbar-crops { position: relative; }
+  .crop-menu { position: static; }
+  .crop-menu ul { top: calc(100% + 4px); left: 12px; right: 12px; width: auto; }
+}
+/* On a phone the language shows only as the one to change to, which leaves room for the menu button and the crop menu. */
+@media (max-width: 640px) {
+  .topbar-crops .language-toggle button[aria-pressed="true"], .topbar-crops .language-toggle::after { display: none; }
+  .crop-menu > button { min-height: 38px; gap: 6px; padding: 3px 9px 3px 12px; font-size: 14px; }
+}
+/* Below this the palm mark alone stands for the name. */
+@media (max-width: 429px) { .topbar-crops .topbar-brand-name { display: none; } }
 .topbar-tools { display: flex; flex: 0 1 auto; align-items: center; gap: 12px; min-width: 0; }
 .topbar .market-tools-toggle { display: none; }
 .topbar-preferences { display: flex; align-items: center; gap: 12px; flex: none; }
@@ -1035,19 +1066,6 @@ th.numeric .sort-button span { order: -1; }
 .page-meta { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
 
 /* ---------- Home: latest rates ---------- */
-/* Arecanut or black pepper: the first thing on both crops' main pages (components/CropSwitch.tsx). */
-.crop-switch { display: inline-flex; justify-self: start; align-self: flex-start; max-width: 100%; padding: 4px; gap: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
-.crop-switch a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 18px 5px 6px; border-radius: 10px; color: var(--muted); font-size: 15px; font-weight: 600; line-height: 1.3; text-decoration: none; }
-.crop-switch img { flex: none; width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
-.crop-switch a[aria-current] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 14%), inset 0 0 0 1px var(--line); }
-:root[data-theme="dark"] .crop-switch a[aria-current] { background: color-mix(in srgb, var(--brand) 16%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 60%, var(--line)); }
-.crop-switch a:not([aria-current]) img { opacity: .82; }
-@media (hover: hover) { .crop-switch a:not([aria-current]):hover { color: var(--ink); background: color-mix(in srgb, var(--surface) 55%, transparent); } }
-.crop-switch a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-@media (max-width: 640px) {
-  .crop-switch { display: grid; grid-template-columns: 1fr 1fr; justify-self: stretch; align-self: stretch; }
-  .crop-switch a { justify-content: center; padding-inline: 6px 10px; }
-}
 .home-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; padding-bottom: 4px; }
 .home-hero h1 { font-size: var(--text-page-title); font-weight: 650; line-height: 1.3; letter-spacing: -.025em; margin: 0 0 8px; color: var(--ink); }
 .home-hero p { max-width: 660px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }

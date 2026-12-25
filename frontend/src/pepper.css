@@ -26,10 +26,6 @@
 .pepper-change { display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--card-line); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 .pepper-change span { font-size: 12.5px; color: var(--muted); }
 .pepper-change strong { font-size: 19px; font-weight: 680; font-variant-numeric: tabular-nums; }
-.pepper-yards { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; margin: 0; padding: 0; list-style: none; }
-.pepper-yards a { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--card-line); font-size: 14px; color: var(--ink-2); }
-.pepper-yards a:hover span { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-.pepper-yards strong { font-weight: 640; font-variant-numeric: tabular-nums; color: var(--ink); }
 .pepper-reference-link { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--brand-leaf) 40%, var(--card-line)); border-radius: var(--radius); background: color-mix(in srgb, var(--brand-leaf) 9%, var(--surface)); color: var(--muted); font-size: 13px; }
 .pepper-reference-link strong { font-size: 30px; font-weight: 700; letter-spacing: -.025em; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.2; }
 .pepper-reference-link small { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
@@ -47,10 +43,16 @@
 .pepper-fields:not(.pepper-fields-one, .pepper-wait-fields) > :first-child { grid-column: 1 / -1; }
 .pepper-fields-one { grid-template-columns: minmax(0, 240px); }
 .pepper-fields .filter-control input { height: 42px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.pepper-input { position: relative; }
+.pepper-input em { position: absolute; top: 50%; right: 13px; transform: translateY(-50%); font-size: 14px; font-style: normal; font-weight: 500; line-height: 1.4; color: var(--muted); pointer-events: none; }
+.pepper-fields .pepper-input input { padding-right: 62px; appearance: textfield; -moz-appearance: textfield; }
+/* The browser's little arrows would sit on top of the unit. */
+.pepper-input input::-webkit-inner-spin-button, .pepper-input input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 .pepper-result { padding: 12px 16px; border: 1px solid var(--card-line); border-left: 4px solid var(--line-strong); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
-.pepper-result.is-good { border-left-color: var(--brand-leaf); }
-.pepper-result.is-warn { border-left-color: #d97706; }
-.pepper-result.is-bad { border-left-color: var(--bad-ink); }
+/* The answer takes the colour of its verdict, so it stands out from the inputs above it at a glance. */
+.pepper-result.is-good { border-color: color-mix(in srgb, var(--brand-leaf) 45%, var(--card-line)); border-left-color: var(--brand-leaf); background: color-mix(in srgb, var(--brand-leaf) 14%, var(--surface)); }
+.pepper-result.is-warn { border-color: color-mix(in srgb, #d97706 45%, var(--card-line)); border-left-color: #d97706; background: color-mix(in srgb, #d97706 13%, var(--surface)); }
+.pepper-result.is-bad { border-color: color-mix(in srgb, var(--bad-ink) 45%, var(--card-line)); border-left-color: var(--bad-ink); background: color-mix(in srgb, var(--bad-ink) 11%, var(--surface)); }
 .pepper-result strong { font-size: 17px; font-weight: 650; color: var(--ink); }
 .pepper-result p { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
 .pepper-facts { display: grid; margin: 0; }
@@ -100,17 +102,86 @@
 .pepper-pair, .pepper-guide, .pepper-town-history { display: grid; gap: 14px; }
 .pepper-pair > *, .pepper-guide > *, .pepper-town-history > * { min-width: 0; }
 .pepper .market-nearby { display: grid; gap: 10px; margin: 0; }
-/* The site card's header and list rules expect cards directly in the page; a pair of cards sits one level down. */
-.pepper-pair > .rate-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.pepper-pair > .rate-card h2 { margin: 0; font-size: var(--text-section-title); font-weight: 600; line-height: 1.4; color: var(--ink); }
 
+/* ---------- The hub page: one flow, in the order a grower needs it ---------- */
+/* A flex column, not the page's grid: a sticky item in a grid stops at the end of its own row. */
+.pepper-flow { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pepper-flow > * { min-width: 0; }
+.pepper-flow [id^="pepper-at-"] { scroll-margin-top: 76px; }
+/* The site card's header rules expect cards directly in the page; these sit one level down. */
+.pepper-flow .rate-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pepper-flow .rate-card h2 { margin: 0; font-size: var(--text-section-title); font-weight: 650; line-height: 1.4; color: var(--ink); }
+
+.pepper-board { grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 0; padding: 0; border-color: var(--card-line); }
+.pepper-board::before { display: none; }
+.pepper-board p { margin: 0; }
+.pepper-board-now { display: grid; align-content: start; justify-items: start; gap: 6px; min-width: 0; padding: 20px 24px 18px; }
+.pepper-board-now > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-bottom: 8px; }
+.pepper-board h2 { font-size: 15px; font-weight: 600; letter-spacing: 0; line-height: 1.4; color: var(--ink-2); }
+.pepper-board .fx-segmented { height: 36px; }
+.pepper-board .fx-segmented button { height: 28px; padding: 0 12px; font-size: 13px; }
+.pepper-board-price { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; width: 100%; }
+.pepper-board .pepper-board-price .rate-share { flex: none; margin: 0 0 0 auto; }
+.pepper-board-trend { width: 100%; }
+.pepper-board .pepper-changes { margin-top: 12px; }
+.pepper-board .pepper-range { width: 100%; }
+.pepper-board-chart { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 20px 24px 18px; border-top: 1px solid var(--card-line); }
+.pepper-board-chart > header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.pepper-board-chart > header span, .pepper-board-chart > p { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.pepper-board-chart > p { margin-top: 8px; }
+/* The same ring as the one on the line, tying the sentence to its point. */
+.pepper-board-chart > p i { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border: 2.5px solid var(--brand); border-radius: 50%; background: var(--surface); }
+.pepper-basis { grid-column: 1 / -1; padding: 14px 24px 16px; border-top: 1px solid var(--card-line); background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+.pepper-basis h3 { margin: 0 0 6px; font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--muted); }
+.pepper-basis ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin: 0; padding: 0; list-style: none; }
+.pepper-hub .pepper-basis li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 10px; padding: 6px 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.45; text-decoration: none; }
+.pepper-basis strong { font-size: 17px; font-weight: 680; font-variant-numeric: tabular-nums; color: var(--ink); }
+.pepper-basis time { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+.pepper-basis a:hover span { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+
+/* The section bar: the price and the way to each part, always at hand on a phone or tablet. */
+.pepper-jump { display: none; }
+@media (max-width: 960px) {
+  .pepper-jump { position: sticky; top: 0; z-index: 15; display: flex; gap: 4px; margin: -4px -4px 0; padding: 4px; border: 1px solid var(--card-line); border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--shadow); overflow-x: auto; scrollbar-width: none; }
+  .pepper-jump::-webkit-scrollbar { display: none; }
+  .pepper-hub .pepper-jump a { display: grid; flex: 1 0 auto; place-items: center; min-height: 40px; padding: 4px 10px; border-radius: 10px; color: var(--muted); font-size: 13.5px; font-weight: 600; line-height: 1.35; white-space: nowrap; text-decoration: none; }
+  .pepper-hub .pepper-jump a:first-child { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pepper-hub .pepper-jump a[aria-current] { background: color-mix(in srgb, var(--brand-leaf) 18%, var(--surface)); color: var(--ink); }
+}
+@media (max-width: 379px) { .pepper-hub .pepper-jump a { padding-inline: 6px; font-size: 12.5px; } .pepper-jump { gap: 1px; } }
+/* From 701 to 960px the site's own bar is sticky too, so this one waits below it. */
+@media (min-width: 701px) and (max-width: 960px) {
+  .pepper-jump { top: 72px; }
+  .pepper-flow [id^="pepper-at-"] { scroll-margin-top: 136px; }
+}
+@media (max-width: 700px) { .pepper-jump { top: 6px; margin-top: -8px; } .pepper-flow [id^="pepper-at-"] { scroll-margin-top: 68px; } }
+
+.pepper-meter { margin: 12px 0 8px; }
+.pepper-meter > div { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--bad-ink), #d97706 38%, var(--brand-leaf) 50%, var(--brand-leaf)); opacity: .9; }
+.pepper-meter > div::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; margin-left: -1px; background: var(--ink); }
+.pepper-meter i { position: absolute; z-index: 1; top: 50%; width: 18px; height: 18px; border: 4px solid var(--surface); border-radius: 50%; background: var(--ink); box-shadow: 0 1px 5px rgb(0 0 0 / 35%); transform: translate(-50%, -50%); transition: left .25s ease; }
+.pepper-result .pepper-meter p { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pepper-hub .pepper-guide-link, .pepper-guide-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: 0; padding: 8px 14px; border: 1px solid var(--card-line); border-radius: var(--radius-sm); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; text-decoration: none; }
+.pepper-guide-link:hover { border-color: var(--brand); color: var(--brand); }
+.pepper-guide-link svg { flex: none; }
+.pepper-silent + .pepper-silent { margin-top: 6px; padding-top: 0; border-top: 0; }
+.pepper-silent { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--card-line); font-size: 13.5px; line-height: 1.7; color: var(--muted); }
+.pepper-tabs { display: none; }
 
 @container rate-cards (max-width: 679px) {
   .pepper-quotes.is-folded li:nth-child(n + 7), .pepper-years-scroll.is-folded tbody tr:nth-child(n + 7) { display: none; }
-  .pepper-pair > .rate-card > .otd-head { display: grid; gap: 10px; }
-  .pepper-pair .otd-head .fx-segmented { display: flex; }
-  .pepper-pair .otd-head .fx-segmented button { flex: 1 1 auto; padding-inline: 4px; white-space: nowrap; }
-  .pepper .market-nearby .market-chips { flex-wrap: nowrap; }
+  /* One list, one calculator at a time: half the scrolling, with the other a tap away. */
+  .pepper-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: auto; }
+  .pepper-tabs button { height: auto; min-height: 40px; padding: 4px 8px; font-size: 14px; }
+  .pepper-towns .pepper-tabs { margin-top: 12px; }
+  .pepper-tools[data-tab="offer"] [data-tool="green"], .pepper-tools[data-tab="green"] [data-tool="offer"],
+  .pepper-groups[data-view="in_line"] [data-list="apart"], .pepper-groups[data-view="apart"] [data-list="in_line"] { display: none; }
+  .pepper-groups [data-list="in_line"] > h3 { display: none; }
+  .pepper-board-now, .pepper-board-chart { padding: 16px; }
+  .pepper-basis { padding: 12px 16px; }
+  .pepper-board-chart .fx-segmented { display: flex; width: 100%; }
+  .pepper-board-chart .fx-segmented button { flex: 1 1 auto; padding-inline: 4px; white-space: nowrap; }
 }
 @container rate-cards (min-width: 680px) {
   .pepper-fold { display: none; }
@@ -118,14 +189,38 @@
   .pepper-town-history { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
   .pepper-years-scroll { max-height: 372px; margin-top: 12px; overflow-y: auto; }
 }
+@container rate-cards (min-width: 680px) and (max-width: 899px) {
+  .pepper-board-now { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 6px 32px; }
+  .pepper-board-now > header { grid-column: 1 / -1; }
+  .pepper-board-price { align-self: start; }
+  .pepper-board .pepper-changes { margin-top: 0; }
+  .pepper-year-card .town-history-years { margin-top: 12px; }
+}
 @container rate-cards (min-width: 900px) {
   .pepper-fields:not(.pepper-fields-one, .pepper-wait-fields) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pepper-fields:not(.pepper-fields-one, .pepper-wait-fields) > :first-child { grid-column: auto; }
-  .pepper-pair, .pepper-guide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Five years a row whatever the language, so the history card ends level with the one beside it. */
-  .pepper-pair .town-history-years { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .pepper-pair .town-history-years li { padding: 5px 8px; }
-  .pepper-pair .town-history-years span { font-size: 11.5px; white-space: nowrap; }
+  .pepper-guide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The price beside its own history: one card answers "how much" and "is that high?". */
+  .pepper-board { grid-template-columns: minmax(300px, 5fr) minmax(0, 8fr); }
+  .pepper-board-chart { border-top: 0; border-left: 1px solid var(--card-line); }
+  .pepper-basis { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 28px; }
+  .pepper-basis h3 { margin: 0; white-space: nowrap; }
+  .pepper-basis ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .pepper-basis li { padding: 0 22px; border-left: 1px solid var(--line-strong); }
+  .pepper-basis li:last-child { padding-right: 0; }
+  .pepper-pair { grid-template-columns: minmax(0, 8fr) minmax(300px, 5fr); }
+  .pepper-year-card { display: flex; flex-direction: column; }
+  .pepper-year-card .town-history-years { flex: 1; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 2px; margin-top: 12px; }
+  .pepper-year-card li { grid-template-columns: 6.2em minmax(0, 1fr) 4.4em; align-items: center; gap: 10px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .pepper-year-card li::before { content: ""; grid-area: 1 / 2; width: calc(var(--share) * 100%); height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--brand-leaf) 70%, var(--surface-2)); }
+  .pepper-year-card li span { grid-area: 1 / 1; font-size: 13px; white-space: nowrap; }
+  .pepper-year-card li strong { grid-area: 1 / 3; font-size: 14px; text-align: right; }
+}
+/* A small laptop: the sentence takes its own line, so the four towns keep the full width. */
+@container rate-cards (min-width: 900px) and (max-width: 1059px) {
+  .pepper-basis { display: block; }
+  .pepper-basis h3 { margin-bottom: 6px; }
+  .pepper-basis li:first-child { padding-left: 0; border-left: 0; }
 }
 /* Room for a rate on one line: town, date, range, price, gap. Half the height, so all 28 fit on one screen. */
 @container rate-cards (min-width: 1060px) {
@@ -141,11 +236,11 @@
   .pepper-range { width: 100%; margin-top: 8px; }
 }
 @media (pointer: coarse) {
-  .pepper .fx-segmented button, .pepper-yards a, .pepper-quotes li, .pepper-fold, .pepper .market-chips a, .pepper .market-back { min-height: 44px; }
+  .pepper .fx-segmented button, .pepper-basis a, .pepper-quotes li, .pepper-fold, .pepper .market-chips a, .pepper .market-back { min-height: 44px; }
   .pepper .market-chips a { display: inline-flex; align-items: center; }
-  .pepper-yards a { align-items: center; }
+  .pepper-board .fx-segmented { height: auto; }
   .pepper-fields .filter-control input, .pepper-wait-fields .select-trigger { height: 46px; }
   .pepper .panel-note a { padding-block: 6px; }
 }
 /* Whole-row links: the row itself says it opens something, so the site's link underline would only add noise. */
-.pepper-hero .pepper-yards li a, .pepper-hero a.pepper-reference-link { text-decoration: none; }
+.pepper-hero a.pepper-reference-link { text-decoration: none; }
