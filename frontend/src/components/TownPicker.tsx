@@ -304,6 +304,8 @@ export function TownPicker({
 
       const width = Math.min(DESKTOP_MAX_WIDTH, vw - DESKTOP_MARGIN * 2);
       const left = Math.max(DESKTOP_MARGIN, Math.min(Math.round(rect.left), vw - width - DESKTOP_MARGIN));
+      // The panel grows out of its trigger (origin-aware), even when the screen edge pushes it sideways.
+      const originX = Math.round(Math.min(Math.max(rect.left + Math.min(rect.width, width) / 2 - left, 12), width - 12));
       const spaceBelow = vTop + vh - rect.bottom - DESKTOP_MARGIN;
       const spaceAbove = rect.top - (vTop + TOPBAR_CLEARANCE);
 
@@ -313,7 +315,7 @@ export function TownPicker({
         setFlippedUp(false);
         setPanelStyle({
           width: `${width}px`,
-          left: `${left}px`,
+          left: `${left}px`, ["--origin-x" as string]: `${originX}px`,
           top: `${top}px`,
           bottom: "auto",
           maxHeight: `${maxHeight}px`,
@@ -323,7 +325,7 @@ export function TownPicker({
         setFlippedUp(true);
         setPanelStyle({
           width: `${width}px`,
-          left: `${left}px`,
+          left: `${left}px`, ["--origin-x" as string]: `${originX}px`,
           bottom: `${Math.round(window.innerHeight - rect.top + 6)}px`,
           top: "auto",
           maxHeight: `${maxHeight}px`,
@@ -333,7 +335,7 @@ export function TownPicker({
         setFlippedUp(false);
         setPanelStyle({
           width: `${width}px`,
-          left: `${left}px`,
+          left: `${left}px`, ["--origin-x" as string]: `${originX}px`,
           top: `${Math.round(rect.bottom + 6)}px`,
           bottom: "auto",
           maxHeight: `${maxHeight}px`,

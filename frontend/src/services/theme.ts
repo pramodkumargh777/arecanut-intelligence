@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 export type Theme = "light" | "dark";
 const KEY = "areca-pulse-theme";
@@ -23,10 +24,39 @@ function apply(theme: Theme) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function setTheme(theme: Theme) {
+export function setTheme(theme: Theme, from?: HTMLElement | null) {
   try { localStorage.setItem(KEY, theme); }
   catch (error) { console.warn("Theme preference could not be saved.", error); }
-  apply(theme);
+  wipe(() => apply(theme), from);
+}
+
+type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => unknown };
+
+/**
+ * The new theme spreads as a circle from the button that was pressed, instead of the whole screen flashing at once.
+ * Where the browser has no View Transitions (or "reduce motion" is on, or nothing was pressed) the theme simply
+ * switches. The page underneath is fully in the new theme the moment the update runs; only the reveal is animated.
+ */
+function wipe(update: () => void, from?: HTMLElement | null) {
+  const doc = document as ViewTransitionDocument;
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (!from || reduce || typeof doc.startViewTransition !== "function") { update(); return; }
+  const box = from.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const root = document.documentElement;
+  root.style.setProperty("--wipe-x", `${x}px`);
+  root.style.setProperty("--wipe-y", `${y}px`);
+  root.style.setProperty("--wipe-r", `${Math.ceil(radius)}px`);
+  root.classList.add("theme-wiping");
+  try {
+    const transition = doc.startViewTransition.call(doc, () => flushSync(update)) as { finished?: Promise<unknown> } | undefined;
+    void Promise.resolve(transition?.finished).catch(() => undefined).finally(() => root.classList.remove("theme-wiping"));
+  } catch {
+    root.classList.remove("theme-wiping");
+    update();
+  }
 }
 
 function subscribe(callback: () => void) {

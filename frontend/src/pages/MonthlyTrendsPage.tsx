@@ -9,6 +9,7 @@ import { MonthYearPicker } from "../components/MonthYearPicker";
 import { SelectField } from "../components/SelectPopover";
 import { agmarknetVarietyName } from "../services/agmarknetVarieties";
 import { linkableUrl } from "../services/sourceLinks";
+import { useSlidingPill } from "../components/useSlidingPill";
 
 const price = (value: number | null, missing: string) => value === null ? missing : new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -96,6 +97,8 @@ export function MonthlySnapshot({ onPick }: { onPick?: (variety: string) => void
   // The month the change compares with, without its year (always the month just before): "Sept" / "ಸೆಪ್ಟೆಂಬರ್".
   const shortMonth = (value: string) => language === "kn" ? MONTH_NAMES_KN[Number(value.slice(5, 7)) - 1] : new Date(`${value}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" });
   const rows = data?.data ?? [];
+  // The sort switch glides like the other switches; it appears once rows have loaded, so that is part of the key.
+  const sortPill = useSlidingPill<HTMLDivElement>(`${sort}|${rows.length > 0}|${language}`);
   const changeOf = (row: (typeof rows)[number]) => {
     const last = before.get(row.variety_name);
     return row.weighted_price !== null && last ? Math.round((row.weighted_price / last - 1) * 1000) / 10 : null;
@@ -149,7 +152,7 @@ export function MonthlySnapshot({ onPick }: { onPick?: (variety: string) => void
       : !data?.data.length ? <EmptyState title={t.noObservations}>{t.noObservationsHint}</EmptyState> :
       <div className="variety-month" aria-label={t.tableAria}>
         <p className="rate-caption">{t.tableCaption}{linkableUrl(rows[0]?.source_url) && <> · {t.sourceLine} <a href={linkableUrl(rows[0]?.source_url)} target="_blank" rel="noreferrer">{t.csv}</a></>}{onPick && <> · {t.pickHint}</>}</p>
-        <div className="fx-segmented variety-month-sort" role="group" aria-label={t.sortLabel}>
+        <div ref={sortPill} className="fx-segmented variety-month-sort" role="group" aria-label={t.sortLabel}>
           {(["usual", "price", "move"] as const).map((value) => <button key={value} type="button" aria-pressed={sort === value} onClick={() => setSort(value)}>{t.sorts[value]}</button>)}
         </div>
         {group(t.mainGrades, main)}

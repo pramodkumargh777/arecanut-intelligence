@@ -4,3 +4,8 @@ public/voice/
 .daily.env
 # Music is composed by scripts/make-music.py on every run (promo.wav too, when missing): never committed.
 public/music/*.wav
+# Blender footage is rendered by scripts/crisis-premium.sh: never committed.
+public/blender/
+# Poly Haven (CC0) downloads: re-fetch with `python3 scripts/blender/ph_get.py`.
+blender-assets/
+__pycache__/
