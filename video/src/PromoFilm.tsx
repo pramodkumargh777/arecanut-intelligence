@@ -27,7 +27,7 @@ const pic = (name: string) => staticFile(`shorts/harvest/${name}`);
 const site = (name: string, lang: Lang) => staticFile(`shorts/promo/${name}-${lang}.png`);
 
 /** Frame (from the scene's start) where the n-th word containing `text` begins; `fallback` if it is not spoken. */
-const cue = (e: Entry, text: string | string[], fallback = 0) => {
+export const cue = (e: Pick<Entry, "words" | "delay">, text: string | string[], fallback = 0) => {
   for (const t of Array.isArray(text) ? text : [text]) {
     const hit = e.words.find((w) => w.text.toLowerCase().includes(t.toLowerCase()));
     if (hit) return e.delay + hit.from;
@@ -83,7 +83,7 @@ type SceneProps = { e: Entry; s: Copy; lang: Lang; data?: RatesData };
  * One of the website's own cards, lifted off the page: it rises and settles out of a slight 3D tilt, then keeps a slow
  * drift. `reveal` (0–1) wipes it in from the left behind a glowing edge, like a chart being drawn.
  */
-const SiteCard: React.FC<{ src: string; at: number; width?: number; top: number; reveal?: number; children?: React.ReactNode; out?: number; crop?: { ratio: number; keep: number } }> = ({ src, at, width = 960, top, reveal = 1, children, out = 0, crop }) => {
+export const SiteCard: React.FC<{ src: string; at: number; width?: number; top: number; reveal?: number; children?: React.ReactNode; out?: number; crop?: { ratio: number; keep: number } }> = ({ src, at, width = 960, top, reveal = 1, children, out = 0, crop }) => {
   const f = useCurrentFrame();
   const p = spring({ frame: f - at, fps: 30, config: { damping: 18, mass: 0.9 } });
   const drift = interpolate(f, [at, at + 240], [1, 1.035], clamp);
@@ -104,18 +104,18 @@ const SiteCard: React.FC<{ src: string; at: number; width?: number; top: number;
 };
 
 /** A glowing ring drawn round part of a card (box in % of the card). */
-const Ring: React.FC<{ at: number; x: number; y: number; w: number; h: number }> = ({ at, x, y, w, h }) => {
+export const Ring: React.FC<{ at: number; x: number; y: number; w: number; h: number }> = ({ at, x, y, w, h }) => {
   const f = useCurrentFrame();
   const p = interpolate(f, [at, at + 12], [0, 1], { ...clamp, easing: ease });
   return <div style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, borderRadius: 18, border: `5px solid ${T.sap}`, boxShadow: `0 0 ${34 * p}px rgba(182,210,121,.8), inset 0 0 ${20 * p}px rgba(182,210,121,.25)`, opacity: p, transform: `scale(${1.25 - 0.25 * p})` }} />;
 };
 
 /** A small pill naming a source (co-operative or market data). */
-const Chip: React.FC<{ label: string; p: number; color?: string }> = ({ label, p, color = T.sap }) => (
+export const Chip: React.FC<{ label: string; p: number; color?: string }> = ({ label, p, color = T.sap }) => (
   <span style={{ display: "inline-flex", alignItems: "center", padding: "12px 28px", borderRadius: 999, background: "rgba(16,27,23,.82)", border: `3px solid ${color}`, color, fontSize: 44, fontWeight: 800, letterSpacing: "0.02em", opacity: Math.min(1, p * 1.5), transform: `translateY(${(1 - p) * 30}px) scale(${0.8 + 0.2 * p})`, boxShadow: "0 14px 40px rgba(0,0,0,.45)" }}>{label}</span>
 );
 
-const Dim: React.FC<{ o?: number }> = ({ o = 0.45 }) => <AbsoluteFill style={{ background: `rgba(8,17,13,${o})` }} />;
+export const Dim: React.FC<{ o?: number }> = ({ o = 0.45 }) => <AbsoluteFill style={{ background: `rgba(8,17,13,${o})` }} />;
 
 /* ---------- scenes ---------- */
 
@@ -408,7 +408,7 @@ const Cta: React.FC<SceneProps> = ({ e, s }) => {
 
 /* ---------- chrome and composition ---------- */
 
-const TopBar: React.FC<{ progress: number; s: Copy }> = ({ progress, s }) => (
+export const TopBar: React.FC<{ progress: number; s: Pick<Copy, "brand"> }> = ({ progress, s }) => (
   <div style={{ position: "absolute", top: 70, left: 60, right: 60 }}>
     <span style={{ display: "flex", alignItems: "center", gap: 14 }}>
       <PalmMark size={56} progress={1} />

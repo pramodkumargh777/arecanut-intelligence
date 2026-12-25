@@ -309,7 +309,7 @@ export function AppShell() {
         </div>
       </aside>
       <div className="main-column" ref={mainColumn}>
-        <header data-nosnippet="" className={`topbar${location.pathname === "/" ? " topbar-home" : ""}`}>
+        <header data-nosnippet="" className={`topbar${pathname === "/" || pathname === PEPPER_PATH ? " topbar-home" : ""}`}>
           <button ref={menuButton} className="icon-button menu-toggle" onClick={() => setMenuOpen(true)} aria-label={copy.openMenu} aria-expanded={menuOpen} aria-controls="main-navigation"><Menu size={18} /></button>
           {/* Desktop only, at the start of the top bar so it stays in view whatever the menu's height. */}
           <button type="button" className="icon-button sidebar-collapse" onClick={toggleCollapsed} aria-label={collapsed ? copy.expand : copy.collapse} title={collapsed ? copy.expand : copy.collapse} aria-controls="main-navigation">

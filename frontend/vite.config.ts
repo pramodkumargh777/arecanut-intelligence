@@ -133,7 +133,8 @@ function homeHtml(page: SeoPage, rates: Map<string, Rate[]>) {
     return `<h2><a href="${varietySeo(variety).path}">${escapeHtml(name.kn)} · ${escapeHtml(name.en)}</a></h2>${rateTable(rates.get(variety.key)!)}`;
   }).join("");
   return `<main class="static-page"><h1>${escapeHtml(page.label.kn)} · ${escapeHtml(page.label.en)}</h1>`
-    + `<p lang="kn">${escapeHtml(page.kn.description)}</p><p lang="en">${escapeHtml(page.en.description)}</p>${sections}`
+    + `<p lang="kn">${escapeHtml(page.kn.description)}</p><p lang="en">${escapeHtml(page.en.description)}</p>`
+    + `<p><a href="${PEPPER_PATH}">ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper price today</a></p>${sections}`
     + (sections ? `<p>ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆಯೇ, ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ. Rates as each cooperative publishes them, per quintal.</p>` : "") + `</main>`;
 }
 
