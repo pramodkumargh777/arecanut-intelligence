@@ -236,6 +236,8 @@ export function SelectPopover({
       const desiredMin = minWidth ?? (isSearchable ? 260 : 190);
       const width = Math.min(maxWidth, vw - DESKTOP_MARGIN * 2, Math.max(Math.round(rect.width), desiredMin));
       const left = Math.max(DESKTOP_MARGIN, Math.min(Math.round(rect.left), vw - width - DESKTOP_MARGIN));
+      // The panel grows out of its trigger (origin-aware), even when the screen edge pushes it sideways.
+      const originX = Math.round(Math.min(Math.max(rect.left + Math.min(rect.width, width) / 2 - left, 12), width - 12));
       const spaceBelow = vTop + vh - rect.bottom - DESKTOP_MARGIN;
       const spaceAbove = rect.top - (vTop + TOPBAR_CLEARANCE);
 
@@ -243,15 +245,15 @@ export function SelectPopover({
         const top = Math.max(DESKTOP_MARGIN, Math.round(vTop + TOPBAR_CLEARANCE));
         const maxH = Math.max(140, Math.min(DESKTOP_MAX_HEIGHT, Math.floor(vTop + vh - top - DESKTOP_MARGIN)));
         setFlippedUp(false);
-        setPanelStyle({ width: `${width}px`, left: `${left}px`, top: `${top}px`, bottom: "auto", maxHeight: `${maxH}px` });
+        setPanelStyle({ width: `${width}px`, left: `${left}px`, ["--origin-x" as string]: `${originX}px`, top: `${top}px`, bottom: "auto", maxHeight: `${maxH}px` });
       } else if (spaceBelow < 220 && spaceAbove > spaceBelow) {
         const maxH = Math.min(DESKTOP_MAX_HEIGHT, Math.floor(spaceAbove));
         setFlippedUp(true);
-        setPanelStyle({ width: `${width}px`, left: `${left}px`, bottom: `${Math.round(window.innerHeight - rect.top + 6)}px`, top: "auto", maxHeight: `${maxH}px` });
+        setPanelStyle({ width: `${width}px`, left: `${left}px`, ["--origin-x" as string]: `${originX}px`, bottom: `${Math.round(window.innerHeight - rect.top + 6)}px`, top: "auto", maxHeight: `${maxH}px` });
       } else {
         const maxH = Math.min(DESKTOP_MAX_HEIGHT, Math.floor(spaceBelow));
         setFlippedUp(false);
-        setPanelStyle({ width: `${width}px`, left: `${left}px`, top: `${Math.round(rect.bottom + 6)}px`, bottom: "auto", maxHeight: `${maxH}px` });
+        setPanelStyle({ width: `${width}px`, left: `${left}px`, ["--origin-x" as string]: `${originX}px`, top: `${Math.round(rect.bottom + 6)}px`, bottom: "auto", maxHeight: `${maxH}px` });
       }
       updateScrollCues();
     }

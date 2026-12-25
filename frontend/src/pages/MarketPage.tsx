@@ -187,6 +187,9 @@ export function MarketPage() {
   const place = marketBySlug(slug);
   const { cards, toggle } = useCardStates(place?.slug);
   const myTown = useMyTown();
+  // Counts saves made on this visit: a save pulses once (and its tick draws itself); a town saved earlier just shows saved.
+  const [pulse, setPulse] = useState({ slug: "", count: 0 });
+  const savedPulse = pulse.slug === place?.slug ? pulse.count : 0;
   const { language } = useLanguage();
   const copy = COPY[language];
   const today = calendarTodayIST();
@@ -247,8 +250,9 @@ export function MarketPage() {
         <span>{copy.latestReport}: <time dateTime={newest}><strong>{dateText(newest, language)}</strong></time> · {ageText(newestAge ?? 0, language)}</span>
       </p>}
       <div className="market-actions" data-nosnippet="">
-      <button type="button" className={`my-town-save${myTown?.slug === place.slug ? " is-saved" : ""}`} aria-pressed={myTown?.slug === place.slug}
-        title={copy.savedTownHint} onClick={() => setMyTown(myTown?.slug === place.slug ? null : place.slug)}>
+      <button type="button" className={`my-town-save${myTown?.slug === place.slug ? " is-saved" : ""}${savedPulse ? " is-toggled" : ""}`} aria-pressed={myTown?.slug === place.slug}
+        title={copy.savedTownHint} onClick={() => { const saving = myTown?.slug !== place.slug; setMyTown(saving ? place.slug : null); if (saving) setPulse({ slug: place.slug, count: savedPulse + 1 }); }}>
+        {savedPulse > 0 && myTown?.slug === place.slug && <span key={savedPulse} className="save-pulse" aria-hidden="true" />}
         {myTown?.slug === place.slug ? <Check size={16} aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}
         {myTown?.slug === place.slug ? copy.savedTown : copy.saveTown}</button>
       {allLines.length > 0 && <div className="market-share"><ShareButton labels={shareLabels} ariaLabel={copy.shareAria(name)} title={copy.title(name)} message={() => shareMessage({

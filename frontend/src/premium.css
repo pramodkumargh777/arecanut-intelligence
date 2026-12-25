@@ -210,3 +210,70 @@ tbody tr:hover, tbody tr:hover td:first-child { background: color-mix(in srgb, v
 :where(:root[data-theme="dark"]) :is(.filter-control select, .variety-select select, .commodity-select select, .month-year select, .arrivals-scope select) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3b5a9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .filter-control select[multiple] { padding-right: 9px; background-image: none; }
+
+/* ---- 12 Details: small touches that make the interface feel made with care ----------------------------------------
+ * Each one is a resting state plus an optional animation layered on top, so if an animation never runs ("reduce
+ * motion", a background tab, print) the page still reads correctly.
+ */
+
+/* Concentric corners: a control inside a rounded track has radius = track radius - padding - border, so the gap around
+   it is even, not fatter at the corners. Tracks are 10px with 3px padding and a 1px border, so the thumb is 6px. */
+.language-toggle { padding: 3px; }
+.language-toggle button, .language-toggle.has-pill::after, .fx-segmented button, .fx-segmented.has-pill::after, .module-navigation a { border-radius: 6px; }
+.market-suggestions li { border-radius: 5px; }
+
+/* Tabular figures: every digit the same width, so prices in a column line up and a changing number doesn't jitter. */
+td, dd, time, .roll-face, .rate-row, .chart-stats, .arrivals-figure, .arrivals-leaders, .imports-figure, .imports-bars, .po-row, .fx-board-row, .fx-live-row,
+.variety-month-row, .otd-readout, .town-history-years, .market-row, .metric-strip { font-variant-numeric: tabular-nums; }
+
+/* Origin-aware menus: a dropdown grows out of the control that opened it (--origin-x is set where it is placed), and
+   one that opens upwards rises from below rather than dropping from above. Phone sheets keep sliding up. */
+.variety-popover:not(.is-sheet) { transform-origin: var(--origin-x, 24px) top; animation: variety-pop .18s cubic-bezier(.2, .8, .2, 1); }
+.variety-popover.is-flipped:not(.is-sheet) { transform-origin: var(--origin-x, 24px) bottom; animation-name: variety-pop-up; }
+@keyframes variety-pop { from { opacity: 0; transform: translateY(-4px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes variety-pop-up { from { opacity: 0; transform: translateY(4px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* Stage the focus: behind the phone menu and the pickers, the page dims and softens, so the eye goes to what opened. */
+.mobile-scrim, .variety-scrim { background: rgb(5 12 9 / 46%); -webkit-backdrop-filter: blur(3px) saturate(120%); backdrop-filter: blur(3px) saturate(120%); }
+
+/* Dark mode wipe: the new theme spreads as a circle from the button pressed (services/theme.ts). */
+:root.theme-wiping::view-transition-old(root), :root.theme-wiping::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root.theme-wiping::view-transition-new(root) { animation: theme-wipe .55s cubic-bezier(.45, 0, .2, 1); }
+@keyframes theme-wipe {
+  from { clip-path: circle(0 at var(--wipe-x, 50%) var(--wipe-y, 0)); }
+  to { clip-path: circle(var(--wipe-r, 150%) at var(--wipe-x, 50%) var(--wipe-y, 0)); } }
+
+/* Blurred icon swap: when an icon changes (sun and moon, share and tick, pin and tick) the new one comes into focus
+   instead of snapping in. */
+@keyframes icon-swap { from { opacity: 0; filter: blur(4px); transform: scale(.55) rotate(-25deg); } }
+.theme-toggle svg, .drawer-theme svg, .rate-share-done svg, .my-town-save.is-toggled svg { animation: icon-swap .32s cubic-bezier(.2, .8, .2, 1); }
+
+/* Draw the tick: a confirmation check draws itself, so "done" feels finished. Resting state is a full tick. */
+@keyframes check-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.rate-share-done svg path, .my-town-save.is-toggled.is-saved svg path { stroke-dasharray: 24; animation: check-draw .38s .1s cubic-bezier(.65, 0, .35, 1) backwards; }
+
+/* Pulse to confirm: saving your town answers with one soft ring and a small bump, once. */
+.my-town-save { position: relative; }
+.my-town-save.is-toggled.is-saved { animation: confirm-bump .38s cubic-bezier(.2, .8, .2, 1); }
+.save-pulse { position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; animation: save-pulse .75s cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes save-pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-leaf) 60%, transparent); } to { box-shadow: 0 0 0 14px color-mix(in srgb, var(--brand-leaf) 0%, transparent); } }
+@keyframes confirm-bump { 40% { transform: scale(1.045); } }
+
+/* Staggered entrance: on opening a page its sections arrive one after another, top first, instead of in one block.
+   Pages that are not a stack of sections keep the single fade. */
+.page-enter:has(> .page-stack) { animation: none; }
+.page-enter > .page-stack > * { animation: stagger-in .38s cubic-bezier(.2, .8, .2, 1) backwards; }
+.page-enter > .page-stack > :nth-child(2) { animation-delay: 40ms; }
+.page-enter > .page-stack > :nth-child(3) { animation-delay: 80ms; }
+.page-enter > .page-stack > :nth-child(4) { animation-delay: 120ms; }
+.page-enter > .page-stack > :nth-child(5) { animation-delay: 160ms; }
+.page-enter > .page-stack > :nth-child(n + 6) { animation-delay: 200ms; }
+@keyframes stagger-in { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .variety-popover, .theme-toggle svg, .drawer-theme svg, .rate-share-done svg, .rate-share-done svg path, .my-town-save, .my-town-save svg, .my-town-save svg path,
+  .page-enter > .page-stack > * { animation: none !important; }
+  .save-pulse { display: none; }
+  :root.theme-wiping::view-transition-new(root) { animation: none; }
+}
+@media print { .page-enter > .page-stack > *, .save-pulse { animation: none !important; } }
