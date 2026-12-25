@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { datasetJsonLd, MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, VARIETY_SEARCH_NAMES, varietyNames, varietyRedirects, varietySeo, webPageJsonLd, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
+import { datasetJsonLd, MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, VARIETY_SEARCH_NAMES, varietyNames, varietyRedirects, varietySeo, pepperTownSeo, webPageJsonLd, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
 import { agmarknetVarietyName } from "./src/services/agmarknetVarieties";
 import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, marketPath, marketRedirects, sortByCatalogue, varietyForLabel, type MarketPlace } from "./src/services/markets";
 import { VARIETIES, VARIETY_GROUPS, type GrowerVariety } from "./src/services/varieties";
@@ -16,6 +16,8 @@ import { addPrice, buildTownHistory, TOWN_HISTORY_DIR, townHistoryFile, type Dai
 import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE, type ApmcRate, type ArrivalDays, type ArrivalDayRow } from "./src/services/apmcRates";
 
 import { MONTH_NAMES_KN } from "../shared/dates";
+import { latestQuotes, PEPPER_FILE, PEPPER_GUIDE_PATH, PEPPER_PATH, PEPPER_PLACES, pepperRedirects, pepperTownFile, pepperTownPath, referenceOn } from "./src/services/pepper";
+import { loadPepper, pepperGuideHtml, pepperHubHtml, pepperLead, pepperQuestions, pepperTownHtml, pepperTownQuestions, type PepperBuild } from "./pepper-build";
 import { linkableUrl } from "./src/services/sourceLinks";
 
 /** A source as written into a built page: a link, unless it is a source the site does not link to (sourceLinks.ts). */
@@ -29,7 +31,9 @@ const DEFAULT_SITE_URL = "https://adikenaadi.com";
 
 /** Public pages listed in the sitemap. Workspace and data-quality pages are private to each visitor or reviewer. */
 const MARKET_PAGES = [MARKETS_SEO, ...MARKET_PLACES.map(marketSeo)];
-const SITEMAP_PATHS = [...SEO_PAGES, ...MARKET_PAGES].map((page) => page.path);
+const PEPPER_TOWN_PAGES = PEPPER_PLACES.map(pepperTownSeo);
+const SITEMAP_PATHS = [...SEO_PAGES, ...MARKET_PAGES, ...PEPPER_TOWN_PAGES].map((page) => page.path);
+const PEPPER_ARCHIVE = "../data-platform/forecasting/daily_archive_black_pepper";
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -480,6 +484,7 @@ function townAbout(place: MarketPlace, rows: PlaceRate[], recent: Recent | null)
   const links = [
     ...[...new Set(rows.map((row) => row.key).filter((key): key is string => !!key))].slice(0, 7)
       .map((key) => VARIETIES.find((variety) => variety.key === key)!).map((variety) => ({ path: varietySeo(variety).path, label: { kn: `${variety.kn} ಧಾರಣೆ`, en: `${variety.en} rate` } })),
+    ...PEPPER_PLACES.filter((item) => item.market === place.apmc).map((item) => ({ path: pepperTownPath(item.slug), label: { kn: `${item.kn} ಕಾಳುಮೆಣಸು ಧಾರಣೆ`, en: `${item.en} black pepper price` } })),
     ...(rows.length && !hasFreshRow ? [{ path: "/variety/fresh-green", label: { kn: "ಹಸಿರು / ಹಸಿ ಅಡಿಕೆ ಧಾರಣೆ", en: "Hasi adike (fresh green) rate" } }] : []),
   ];
   return { title: { kn: `${place.kn} ಮಾರುಕಟ್ಟೆ ಬಗ್ಗೆ`, en: `About ${place.en}'s market` }, paragraphs, links };
@@ -601,6 +606,45 @@ function securityTxt(siteUrl: string) {
   return `Contact: mailto:${CONTACT_EMAIL}\nExpires: ${expires}\nPreferred-Languages: en, kn\nCanonical: ${siteUrl}/.well-known/security.txt\n`;
 }
 
+const PEPPER_KEYWORDS = ["black pepper price", "black pepper rate today", "kalu menasu rate", "ಕಾಳುಮೆಣಸು ಬೆಲೆ", "ಕಾಳುಮೆಣಸು ಧಾರಣೆ", "Karnataka APMC", "AGMARKNET"];
+
+/** The black pepper pages (hub, guide, one per town), their data files, questions and sitemap dates. */
+function writePepper(pepper: PepperBuild | null, { outDir, siteUrl, lastmod, faq, write }: {
+  outDir: string; siteUrl: string; lastmod: Map<string, string>; faq: FaqFile; write: (page: SeoPage, content?: string, structured?: object[]) => void;
+}) {
+  const hubPage = SEO_PAGES.find((page) => page.path === PEPPER_PATH)!, guidePage = SEO_PAGES.find((page) => page.path === PEPPER_GUIDE_PATH)!;
+  const crumb: [string, string] = [hubPage.label.kn, PEPPER_PATH];
+  const lead = (page: SeoPage, text: string): SeoPage => ({ ...page, kn: { ...page.kn, description: `${text}${page.kn.description}` } });
+  const dataset = (page: SeoPage, from?: string) => datasetJsonLd(siteUrl, page, { dateModified: lastmod.get(page.path), temporalCoverage: from && `${from}/..`,
+    variableMeasured: "Black pepper market price (INR per quintal)", keywords: PEPPER_KEYWORDS });
+  write(guidePage, pepperGuideHtml(), [breadcrumbs(siteUrl, [crumb, [guidePage.label.kn, PEPPER_GUIDE_PATH]])]);
+  if (!pepper) {
+    for (const page of [hubPage, ...PEPPER_TOWN_PAGES]) write(page);
+    return;
+  }
+  const file = (path: string, body: unknown) => {
+    mkdirSync(dirname(resolve(outDir, path.slice(1))), { recursive: true });
+    writeFileSync(resolve(outDir, path.slice(1)), JSON.stringify(body));
+  };
+  file(PEPPER_FILE, pepper.hub);
+  const quotes = latestQuotes(pepper.rows, pepper.today), reference = referenceOn(pepper.rows, pepper.today);
+  if (quotes.length) lastmod.set(PEPPER_PATH, newestOf(quotes.map((quote) => quote.date)));
+  faq[PEPPER_PATH] = pepperQuestions(pepper);
+  const dated = reference ? lead(hubPage, pepperLead(reference.newest, reference.price, pepper.today)) : hubPage;
+  write(dated, pepperHubHtml(pepper), [breadcrumbs(siteUrl, [crumb]), dataset(dated, pepper.hub.months[0]?.[0])]);
+  PEPPER_PLACES.forEach((place, index) => {
+    const page = PEPPER_TOWN_PAGES[index], town = pepper.towns.get(place.slug);
+    if (town) file(pepperTownFile(place.slug), town);
+    const own = quotes.filter((quote) => quote.market === place.market);
+    if (own.length) lastmod.set(page.path, newestOf(own.map((quote) => quote.date)));
+    faq[page.path] = pepperTownQuestions(pepper, place);
+    // A report far below the reference is not put in front of a searcher as the town's price.
+    const quoted = own.filter((quote) => quote.standing === "in_line").sort((a, b) => b.date.localeCompare(a.date))[0];
+    const townPage = quoted ? lead(page, pepperLead(quoted.date, quoted.modal, pepper.today)) : page;
+    write(townPage, pepperTownHtml(pepper, place), [breadcrumbs(siteUrl, [crumb, [place.kn, page.path]]), ...(town ? [dataset(townPage, town.months[0][0])] : [])]);
+  });
+}
+
 /** Writes robots.txt, sitemap.xml and security.txt, and puts the site address into index.html's link-preview tags. */
 function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
   let outDir = "";
@@ -686,6 +730,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
             [datasetJsonLd(siteUrl, pricesPage, { dateModified: lastmod.get("/prices") })]);
         }
         else if (page.path === VARIETY_HUB_PATH) write(page, hubHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH]])]);
+        else if (page.path === PEPPER_PATH || page.path === PEPPER_GUIDE_PATH) continue; // written below, with its towns
         else if (page.path === GUIDE_PATH) write(page, guideHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH], ["ರಾಶಿ ಮತ್ತು ಚಾಲಿ", GUIDE_PATH]])]);
         else write(page, "", ds);
       }
@@ -740,6 +785,9 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         }
         write(townPage, content, townStructured);
       }
+      const pepper = await loadPepper(resolve(root, PEPPER_ARCHIVE), apiUrl?.startsWith("https://") ? apiUrl.replace(/\/+$/, "") : undefined);
+      if (!pepper) console.warn("The black pepper archive was not found; its pages were written without prices.");
+      writePepper(pepper, { outDir, siteUrl, lastmod, faq, write });
       if (townDates.length) lastmod.set(MARKETS_SEO.path, newestOf(townDates));
       write(MARKETS_SEO, marketsHtml(), [breadcrumbs(siteUrl, [["ಮಾರುಕಟ್ಟೆ", MARKETS_SEO.path]])]);
       VARIETIES.forEach((variety, index) => {
@@ -756,7 +804,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       writeFileSync(resolve(outDir, ABOUT_FILE.slice(1)), JSON.stringify(about));
       writeFileSync(resolve(outDir, "404.html"), notFoundHtml(home, siteUrl));
       // Shimoga is Shivamogga, Tumkur is Tumakuru, and hasi-adike / kempu-adike open their canonical variety page.
-      appendFileSync(resolve(outDir, "_redirects"), `\n# Other spellings of a town's or variety's name (written by the build).\n${[...marketRedirects(), ...varietyRedirects()].join("\n")}\n`);
+      appendFileSync(resolve(outDir, "_redirects"), `\n# Other spellings of a town's or variety's name (written by the build).\n${[...marketRedirects(), ...varietyRedirects(), ...pepperRedirects()].join("\n")}\n`);
       // <lastmod> is the newest report date each page shows, not the build date: a rebuild with no new rates changes nothing.
       if (lastmod.size) {
         const entry = (path: string) => `  <url><loc>${siteUrl}${path}</loc>${lastmod.has(path) ? `<lastmod>${lastmod.get(path)}</lastmod>` : ""}</url>`;
@@ -765,6 +813,20 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       }
     },
     configureServer(server) {
+      // The pepper pages' data files, built from the archive, so the pages work in development too.
+      let pepper: Promise<PepperBuild | null> | null = null;
+      server.middlewares.use((request, response, next) => {
+        const path = request.url?.split("?")[0] ?? "";
+        if (!path.startsWith(dirname(PEPPER_FILE))) return next();
+        pepper ??= loadPepper(resolve(root, PEPPER_ARCHIVE));
+        pepper.then((build) => {
+          const place = PEPPER_PLACES.find((item) => pepperTownFile(item.slug) === path);
+          const body = path === PEPPER_FILE ? build?.hub : place && build?.towns.get(place.slug);
+          if (!body) return next();
+          response.setHeader("Content-Type", "application/json; charset=utf-8");
+          response.end(JSON.stringify(body));
+        }).catch(next);
+      });
       server.middlewares.use((request, response, next) => {
         const file = files[request.url?.split("?")[0] ?? ""];
         if (!file) return next();

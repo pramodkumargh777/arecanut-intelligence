@@ -45,6 +45,11 @@ CSV_HEADER_FIELDS = {
 STATE_FILTER_FIELD = "state.keyword"
 COMMODITY_FILTER_FIELD = "commodity"
 ARECANUT_COMMODITY = "Arecanut(Betelnut/Supari)"
+PEPPER_COMMODITY = "Black pepper"
+# Source commodity label -> commodities.canonical_name in the API's commodity master.
+COMMODITY_NAMES = {ARECANUT_COMMODITY: "Arecanut", PEPPER_COMMODITY: "Black Pepper"}
+# Commodity code (as in the API and the site) -> source commodity label, for the command-line tools.
+COMMODITY_CODES = {"arecanut": ARECANUT_COMMODITY, "black_pepper": PEPPER_COMMODITY}
 DEFAULT_STATE = "Karnataka"
 IST = ZoneInfo("Asia/Kolkata")
 RETRYABLE_HTTP = {408, 429, 500, 502, 503, 504}
@@ -343,7 +348,7 @@ def normalize_agmarknet_record(
         "reporting_date": parse_arrival_date(source["arrival_date"]).isoformat(),
         "publication_date": None,
         "platform_fetched_at": fetched_at,
-        "commodity_name": "Arecanut",
+        "commodity_name": COMMODITY_NAMES[str(source["commodity"]).strip()],
         "original_commodity_name": str(source["commodity"]).strip(),
         "variety_name": variety,
         "original_variety_name": variety,
@@ -371,12 +376,17 @@ class PreparedBatch:
 
 
 def _in_scope(raw: dict[str, Any], config: ConnectorConfig) -> bool:
-    """Rows for other states/commodities are out of scope; near-miss arecanut names stay in for rejection."""
+    """Rows for other states/commodities are out of scope; near-miss arecanut names stay in for rejection.
+
+    Pepper has no near misses to reject: "Pepper garbled" and "Pepper ungarbled" are separate source commodities.
+    """
     state = str(raw.get("state") or "").strip()
     commodity = str(raw.get("commodity") or "").strip()
     if state and state != config.state:
         return False
-    return not commodity or commodity == config.commodity or "areca" in commodity.lower() or "betel" in commodity.lower()
+    if not commodity or commodity == config.commodity:
+        return True
+    return config.commodity == ARECANUT_COMMODITY and ("areca" in commodity.lower() or "betel" in commodity.lower())
 
 
 def prepare_records(

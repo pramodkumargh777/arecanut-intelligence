@@ -240,6 +240,7 @@ def build_daily_agmarknet(conn: sqlite3.Connection, config: ExperimentConfig | N
                       o.reporting_date, o.modal_price, o.arrival_quantity
                FROM market_price_observations o LEFT JOIN markets m ON m.id = o.market_id
                WHERE o.validation_status='validated' AND o.price_basis='APMC_MODAL' AND o.price_unit='INR/quintal'
+                 AND o.commodity_name='Arecanut'
                  AND o.modal_price > 0
                ORDER BY o.market_id, o.variety_name, o.grade, o.reporting_date""",
             conn,

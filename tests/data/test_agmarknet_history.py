@@ -10,9 +10,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "data-platform"))
 from connectors.agmarknet import history  # noqa: E402
-from connectors.agmarknet.daily import ConnectorConfig, SchemaMismatchError, SourceAccessError  # noqa: E402
+from connectors.agmarknet.daily import PEPPER_COMMODITY, ConnectorConfig, SchemaMismatchError, SourceAccessError  # noqa: E402
 from connectors.agmarknet.history import (  # noqa: E402
-    HISTORY_RESOURCE_ID, MAX_BATCH_SIZE, backfill_history, fetch_history_day, prepare_history,
+    HISTORY_RESOURCE_ID, MAX_BATCH_SIZE, backfill_history, fetch_history_all, fetch_history_day, prepare_history,
 )
 
 KEY = "test-key-should-never-appear"
@@ -313,6 +313,43 @@ class GapFreeBackfillTests(unittest.TestCase):
         self.assertEqual([dates[0] for dates in self.posted], ["2026-10-05"])
         self.assertEqual(result["deferred"], [{"month": "2026-09", "reason": "fetch_failed", "records": 0}])
         self.assertIn("2026-09-20", result["failed_dates"])
+
+
+def pepper(day="15/10/2026", **overrides):
+    return row(Arrival_Date=day, Commodity=PEPPER_COMMODITY, Commodity_Code=38, Variety="Other", Min_Price=65000,
+               Modal_Price=70000, Max_Price=72000, **overrides)
+
+
+class PepperTests(unittest.TestCase):
+    """Black pepper through the same connector, and the whole-history read that starts its archive."""
+
+    def test_pepper_is_named_as_in_the_commodity_master_and_keeps_its_own_market_names(self):
+        rows = [pepper(), pepper(Market="Sakaleshpura", District="Hassan"), row()]
+        prepared = prepare_history(rows, config(commodity=PEPPER_COMMODITY), "2026-11-08T00:00:00Z", today=TODAY)
+        self.assertEqual([(r["commodity_name"], r["market_name"]) for r in prepared.accepted],
+                         [("Black Pepper", "Sirsi APMC"), ("Black Pepper", "Sakaleshpura APMC")])
+        self.assertEqual(prepared.excluded, 1)
+        self.assertEqual(history.canonical_market("Hassan", "Sakaleshpura"), ("Hassan", "Sakaleshpura"))
+
+    def serve(self, rows, *, lose=False):
+        """Pages of two; with ``lose``, any multi-page read repeats its first page, as the live source can."""
+        def answer(query):
+            keep = [r for r in rows if all(str(r[key[8:-1]]) == value for key, value in query.items() if key.startswith("filters["))]
+            offset = 0 if lose and len(keep) > 2 else int(query["offset"])
+            return page(keep[offset:offset + 2], len(keep))
+        return Opener(answer)
+
+    def test_reads_everything_by_splitting_when_paging_repeats_and_loses_rows(self):
+        rows = [pepper(day, Market=market) for market in ("Sirsi APMC", "Sagar APMC") for day in ("01/10/2026", "02/10/2026")]
+        rows = [rows[0], rows[2], rows[1], rows[3]]  # the repeated first page still names both markets
+        read = fetch_history_all(config(commodity=PEPPER_COMMODITY), opener=self.serve(rows, lose=True), sleep=lambda _: None)
+        self.assertEqual(sorted(map(str, read)), sorted(map(str, rows)))
+
+    def test_refuses_a_history_it_cannot_prove_complete(self):
+        rows = [pepper(f"0{day}/10/2026") for day in range(1, 6)]
+        with self.assertRaisesRegex(SourceAccessError, "no complete read"):
+            fetch_history_all(config(commodity=PEPPER_COMMODITY), opener=self.serve(rows, lose=True), sleep=lambda _: None)
+
 
 if __name__ == "__main__":
     unittest.main()

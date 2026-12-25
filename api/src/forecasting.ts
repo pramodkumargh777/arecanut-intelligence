@@ -167,7 +167,7 @@ const OUTCOME_SQL = [
    SELECT p.id, o.modal_price, o.platform_fetched_at, o.modal_price - p.median, abs(o.modal_price - p.median),
      CASE WHEN o.modal_price BETWEEN p.lower_bound AND p.upper_bound THEN 1 ELSE 0 END, 'market_price_observations'
    FROM forecast_predictions p JOIN market_price_observations o ON o.validation_status = 'validated' AND o.price_basis = 'APMC_MODAL'
-     AND o.market_id || '|' || o.variety_name || '|' || COALESCE(o.grade, '-') = p.series_id AND o.reporting_date = p.target_period
+     AND o.commodity_name = 'Arecanut' AND o.market_id || '|' || o.variety_name || '|' || COALESCE(o.grade, '-') = p.series_id AND o.reporting_date = p.target_period
      AND o.price_unit = 'INR/quintal' AND o.modal_price > 0
    WHERE p.price_basis = 'APMC_MODAL' AND NOT EXISTS (SELECT 1 FROM forecast_outcomes x WHERE x.prediction_id = p.id)`,
   `INSERT OR IGNORE INTO forecast_outcomes (prediction_id, actual_value, actual_captured_at, error, absolute_error, within_interval, source_table)

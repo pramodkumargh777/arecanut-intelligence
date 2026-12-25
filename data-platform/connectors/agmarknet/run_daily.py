@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "data-platform"))
 
 from connectors.agmarknet.daily import (  # noqa: E402
-    ConnectorConfig, backfill_agmarknet_history, ingest_agmarknet_daily,
+    COMMODITY_CODES, ConnectorConfig, backfill_agmarknet_history, ingest_agmarknet_daily,
 )
 
 
@@ -38,6 +38,7 @@ def load_env_file(path: Path) -> dict[str, str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Ingest AGMARKNET current-daily arecanut prices from data.gov.in.")
     parser.add_argument("command", choices=("daily", "backfill"))
+    parser.add_argument("--commodity", choices=sorted(COMMODITY_CODES), default="arecanut")
     parser.add_argument("--dry-run", action="store_true", help="Fetch and validate, write reports, persist nothing.")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--report-dir", type=Path, help="Defaults to data/processed/agmarknet/<UTC timestamp>-<command>.")
@@ -53,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     env = load_env_file(args.env_file)
-    config = ConnectorConfig.from_env(env, page_size=args.page_size, max_pages=args.max_pages,
+    config = ConnectorConfig.from_env(env, commodity=COMMODITY_CODES[args.commodity], page_size=args.page_size, max_pages=args.max_pages,
                                       max_retries=args.max_retries, timeout_seconds=args.timeout_seconds)
     api_url, token = env.get("ANI_API_URL") or None, env.get("INGESTION_TOKEN") or None
     if not args.dry_run and not (api_url and token):

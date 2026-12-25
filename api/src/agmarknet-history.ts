@@ -14,7 +14,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./env";
 import { bearerMatches } from "./auth";
-import { priceBasisForSource } from "../../shared/commodities";
+import { AGMARKNET_COMMODITIES, priceBasisForSource } from "../../shared/commodities";
+import { resolveCommodity } from "./commodity-routes";
 import { logOperationalError } from "./archive";
 import { importStillRunning, releaseAbandonedImport } from "./lifecycle-guards";
 
@@ -38,7 +39,7 @@ const historyRecord = z.object({
   reporting_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   publication_date: z.null().optional(),
   platform_fetched_at: z.string().datetime({ offset: true }).nullable().optional(),
-  commodity_name: z.literal("Arecanut"),
+  commodity_name: z.enum(AGMARKNET_COMMODITIES),
   original_commodity_name: z.string().min(1).max(160),
   variety_name: z.string().trim().min(1).max(160),
   original_variety_name: z.string().min(1).max(160),
@@ -68,13 +69,16 @@ const historyImport = z.object({
 
 type HistoryRecord = z.infer<typeof historyRecord>;
 
-/** True when another source already holds this market, date, variety and grade. */
+/**
+ * True when another source already holds this commodity's market, date, variety and grade. The commodity matters: an APMC
+ * reports arecanut and pepper on one day under the same labels ("Other", "Local").
+ */
 const HELD_ELSEWHERE = `EXISTS (SELECT 1 FROM market_price_observations other
-  WHERE other.source_id != ? AND other.market_id = ? AND other.reporting_date = ? AND other.variety_name = ?
+  WHERE other.source_id != ? AND other.market_id = ? AND other.reporting_date = ? AND other.commodity_name = ? AND other.variety_name = ?
     AND COALESCE(other.grade, '') = COALESCE(?, '') AND other.validation_status != 'superseded')`;
 
 function heldElsewhereValues(sourceId: string, record: HistoryRecord) {
-  return [sourceId, record.market_id, record.reporting_date, record.variety_name, record.grade ?? null];
+  return [sourceId, record.market_id, record.reporting_date, record.commodity_name, record.variety_name, record.grade ?? null];
 }
 
 function recordStatements(db: D1Database, sourceId: string, jobId: string, record: HistoryRecord, autoVerify: boolean) {
@@ -143,14 +147,17 @@ function recordStatements(db: D1Database, sourceId: string, jobId: string, recor
 
 export const agmarknetHistoryRoutes = new Hono<Env>();
 
-/** Stored history range; the connector's scheduled backfill works back from earliest_reporting_date. */
+/** One commodity's stored history range (default arecanut); its scheduled backfill works back from earliest_reporting_date. */
 agmarknetHistoryRoutes.get("/admin/agmarknet-history/coverage", async (c) => {
   if (!bearerMatches(c.req.header("Authorization"), c.env.INGESTION_TOKEN)) {
     return c.json({ error: "A valid ingestion token is required." }, 401);
   }
+  const commodity = await resolveCommodity(c.env.DB, c.req.query("commodity"));
+  if (!commodity) return c.json({ error: "Unknown commodity. Use a code from GET /commodities." }, 400);
   const row = await c.env.DB.prepare(`SELECT MIN(o.reporting_date) AS earliest_reporting_date, MAX(o.reporting_date) AS latest_reporting_date,
       COUNT(*) AS observation_count FROM market_price_observations o JOIN data_sources s ON s.id = o.source_id
-    WHERE s.source_key = ? AND o.validation_status != 'superseded'`).bind(AGMARKNET_HISTORY_SOURCE)
+    WHERE s.source_key = ? AND o.commodity_name = ? AND o.validation_status != 'superseded'`)
+    .bind(AGMARKNET_HISTORY_SOURCE, commodity.canonical_name)
     .first<{ earliest_reporting_date: string | null; latest_reporting_date: string | null; observation_count: number }>();
   return c.json(row ?? { earliest_reporting_date: null, latest_reporting_date: null, observation_count: 0 });
 });

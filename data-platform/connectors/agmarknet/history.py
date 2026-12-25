@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from connectors.agmarknet.daily import (
-    API_USER_AGENT, DEFAULT_BASE_URL, RETRYABLE_HTTP, ConnectorConfig, SourceAccessError, SchemaMismatchError, _post_json, _redact,
+    API_USER_AGENT, DEFAULT_BASE_URL, PEPPER_COMMODITY, RETRYABLE_HTTP, ConnectorConfig, SourceAccessError, SchemaMismatchError, _post_json, _redact,
     canonical_price_unit, normalize_agmarknet_record, source_record_id, today_ist, utc_now_iso, validate_agmarknet_record,
 )
 from ingestion.idempotency import batch_idempotency_key
@@ -111,6 +111,15 @@ LEGACY_MARKETS: dict[tuple[str, str], tuple[str, str]] = {
     ("Bangalore", "Doddaballa Pur APMC"): ("Bengaluru Rural", "Doddaballapur APMC"),
     ("Kolar", "Gowribidanoor"): ("Chikkaballapur", "Gauribidanur APMC"),
 }
+# Markets that still report one commodity under a current name but not another. Sakaleshpura and Belur stopped arecanut
+# reports before the renaming, so their arecanut rows keep the old name (above); their pepper reports carry on as
+# "Sakaleshpura APMC" and "Belur APMC" from April 2026, after the old names' last report (checked 2026-12-25: no overlap).
+COMMODITY_MARKETS: dict[str, dict[tuple[str, str], tuple[str, str]]] = {
+    PEPPER_COMMODITY: {
+        ("Hassan", "Sakaleshpura"): ("Hassan", "Sakaleshpura APMC"),
+        ("Hassan", "Belur"): ("Hassan", "Belur APMC"),
+    },
+}
 
 
 @dataclass
@@ -157,7 +166,7 @@ def _request(config: ConnectorConfig, params: dict[str, str], opener: Callable[.
 
 def fetch_history_day(config: ConnectorConfig, day: date, *, opener: Callable[..., Any] = urllib.request.urlopen,
                       sleep: Callable[[float], None] = time.sleep) -> DayFetch:
-    """Every Karnataka arecanut row for one arrival date. A short read is rejected, never stored as partial."""
+    """Every row of the configured state and commodity for one arrival date. A short read is rejected, never stored as partial."""
     if not config.api_key:
         raise SourceAccessError("DATA_GOV_IN_API_KEY is not configured; data.gov.in rejects unauthenticated requests.")
     filters = {"filters[State]": config.state, "filters[Commodity]": config.commodity,
@@ -199,9 +208,78 @@ def to_source_fields(record: dict[str, Any]) -> dict[str, Any]:
     return {name: (None if record.get(field) is None else str(record.get(field)).strip()) for field, name in HISTORY_FIELDS.items()}
 
 
-def canonical_market(district: str, market: str) -> tuple[str, str]:
+def canonical_market(district: str, market: str, commodity: str | None = None) -> tuple[str, str]:
     current_district = LEGACY_DISTRICTS.get(district, district)
-    return LEGACY_MARKETS.get((current_district, market), (current_district, market))
+    key = (current_district, market)
+    return COMMODITY_MARKETS.get(commodity or "", {}).get(key) or LEGACY_MARKETS.get(key, key)
+
+
+# Fields that split a query too large for one page, coarsest first.
+SLICE_FIELDS = ("Market", "Variety", "Grade")
+SLICE_ATTEMPTS = 4
+
+
+def fetch_history_all(config: ConnectorConfig, *, opener: Callable[..., Any] = urllib.request.urlopen,
+                      sleep: Callable[[float], None] = time.sleep, log: Callable[[str], None] = lambda _message: None,
+                      ) -> list[dict[str, Any]]:
+    """Every row of one state and commodity, for a first backfill (a request per date would take hours).
+
+    The source's paging is not stable: read page by page, 35,749 Karnataka pepper rows came back with 3,422 of them
+    twice and as many missing (checked 2026-12-25). So the query is split by market, then variety, then grade until a
+    slice fits one page. A slice is accepted only when its rows are as many as the source's total, and the whole only
+    when the slices add up to the source's total for the state and commodity; anything short raises.
+    """
+    if not config.api_key:
+        raise SourceAccessError("DATA_GOV_IN_API_KEY is not configured; data.gov.in rejects unauthenticated requests.")
+    base = {"filters[State]": config.state, "filters[Commodity]": config.commodity}
+
+    def page(filters: dict[str, str], offset: int) -> tuple[int, list[dict[str, Any]]]:
+        payload = _request(config, {**filters, "limit": str(config.page_size), "offset": str(offset)}, opener, sleep)
+        try:
+            total = int(payload.get("total"))
+        except (TypeError, ValueError):
+            raise SourceAccessError("data.gov.in response did not include a numeric total.") from None
+        records = payload.get("records")
+        if not isinstance(records, list) or not all(isinstance(item, dict) for item in records):
+            raise SourceAccessError("data.gov.in response did not contain a records array.")
+        if config.page_delay_seconds:
+            sleep(config.page_delay_seconds)
+        return total, records
+
+    def paged(filters: dict[str, str]) -> tuple[int, list[dict[str, Any]]]:
+        records: list[dict[str, Any]] = []
+        while True:
+            total, rows = page(filters, len(records))
+            records.extend(rows)
+            if not rows or len(records) >= total:
+                return total, records
+
+    def distinct(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        return {json.dumps(record, sort_keys=True): record for record in records}
+
+    def read(filters: dict[str, str], fields: tuple[str, ...]) -> list[dict[str, Any]]:
+        total, records = page(filters, 0)
+        if total <= config.page_size:
+            if len(records) != total:
+                raise SourceAccessError(f"{filters}: fetched {len(records)} record(s) but source total={total}.")
+            return records
+        # Too large for one page. Paged reads name most values of the next field; repeated reads find the rest.
+        seen: dict[str, dict[str, Any]] = {}
+        for _attempt in range(SLICE_ATTEMPTS):
+            total, records = paged(filters)
+            seen.update(distinct(records))
+            if len(seen) == total:
+                return list(seen.values())
+            if fields:
+                values = sorted({str(record.get(fields[0])) for record in seen.values()})
+                parts = [read({**filters, f"filters[{fields[0]}]": value}, fields[1:]) for value in values]
+                if sum(map(len, parts)) == total:
+                    return [record for part in parts for record in part]
+        raise SourceAccessError(f"{filters}: no complete read in {SLICE_ATTEMPTS} attempts (source total={total}, distinct={len(seen)}).")
+
+    records = read(base, SLICE_FIELDS)
+    log(f"{config.commodity}: {len(records)} rows, equal to the source total")
+    return records
 
 
 @dataclass
@@ -251,7 +329,7 @@ def prepare_history(raw_records: list[dict[str, Any]], config: ConnectorConfig, 
         if blocking:
             rejected.append({"index": index, "source_record_id": record_id, "raw": original, "reasons": blocking})
             continue
-        district, market = canonical_market(src["district"] or "", src["market"] or "")
+        district, market = canonical_market(src["district"] or "", src["market"] or "", config.commodity)
         if (district, market) != (src["district"], src["market"]):
             renamed[f"{src['market']} ({src['district']}) -> {market} ({district})"] += 1
         record = normalize_agmarknet_record({**src, "district": district, "market": market}, resource_id=config.resource_id,
@@ -470,9 +548,9 @@ def backfill_history(config: ConnectorConfig, start: date, end: date, *, dry_run
     return result
 
 
-def fetch_history_coverage(api_url: str, token: str, timeout: float = 60.0) -> dict[str, Any]:
-    """The stored history range from GET /admin/agmarknet-history/coverage."""
-    request = urllib.request.Request(f"{api_url.rstrip('/')}/admin/agmarknet-history/coverage",
+def fetch_history_coverage(api_url: str, token: str, timeout: float = 60.0, commodity: str = "arecanut") -> dict[str, Any]:
+    """One commodity's stored history range from GET /admin/agmarknet-history/coverage."""
+    request = urllib.request.Request(f"{api_url.rstrip('/')}/admin/agmarknet-history/coverage?{urllib.parse.urlencode({'commodity': commodity})}",
                                      headers={"Authorization": f"Bearer {token}", "User-Agent": API_USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:

@@ -3,7 +3,8 @@
 ANI's production commodity is still **Arecanut**. Migration
 [`0014_commodity_master.sql`](../api/migrations/0014_commodity_master.sql)
 generalizes the schema so other commodities can be added without changing
-arecanut behaviour. Black pepper, coffee, cardamom, coconut/copra, cocoa and
+arecanut behaviour. Black pepper has daily APMC prices and its own pages since
+migration 0029: see [BLACK_PEPPER.md](BLACK_PEPPER.md). Coffee, cardamom, coconut/copra, cocoa and
 natural rubber are **configuration only**:
 
 - No price data is published for them.
@@ -108,7 +109,7 @@ Current behaviour:
 | Commodity | Behaviour |
 |---|---|
 | Arecanut | All existing pages, unchanged. |
-| Black pepper | Market-data pages show the TUMCOS feed, marked unpublished, with the existing unit-conflict empty state. All other pages show the profile. |
+| Black pepper | Its own pages at `/black-pepper` ([BLACK_PEPPER.md](BLACK_PEPPER.md)). Market-data pages also offer the TUMCOS and AGMARKNET feeds; all other pages show the profile. |
 | Others | Every commodity-dependent page shows the profile. Data quality is commodity-independent. |
 
 ## Adding a commodity or source

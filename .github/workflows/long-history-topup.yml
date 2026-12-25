@@ -102,3 +102,25 @@ jobs:
           git add data-platform/forecasting/daily_archive
           git commit -m "data: top up AGMARKNET daily archive through $(python -c 'import json; print(max(json.load(open("data-platform/forecasting/daily_archive/manifest.json"))["months"]))')"
           git push
+
+      # Black pepper's archive (daily_archive_black_pepper), which the site build reads. Files only: no D1 table to
+      # rebuild. Last, and on its own, so a failure here never holds back the arecanut series above.
+      - name: Fetch and commit the previous month's black pepper prices
+        if: steps.credentials.outputs.configured == 'true'
+        run: |
+          through="$(TZ=Asia/Kolkata date -d "$(TZ=Asia/Kolkata date +%Y-%m-01) -1 month" +%Y-%m)"
+          (cd data-platform && python -m forecasting daily-archive --commodity black_pepper --from 2026-12 --through "$through" --workers 1) | tee "$RUNNER_TEMP/pepper.json"
+          python -c 'import json,sys; failed=json.load(open(sys.argv[1]))["months_failed"]; sys.exit(f"months not fetched: {failed}" if failed else 0)' "$RUNNER_TEMP/pepper.json"
+          if [ -n "$(git status --porcelain -- data-platform/forecasting/daily_archive_black_pepper)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data-platform/forecasting/daily_archive_black_pepper
+            git commit -m "data: top up black pepper daily archive through $through"
+            git push
+          fi
+        env:
+          DATA_GOV_IN_API_KEY: ${{ secrets.DATA_GOV_IN_API_KEY }}
+          AGMARKNET_HISTORY_RESOURCE_ID: ${{ vars.AGMARKNET_HISTORY_RESOURCE_ID }}
+          AGMARKNET_API_BASE_URL: ${{ vars.AGMARKNET_API_BASE_URL }}
+          AGMARKNET_PRICE_UNIT: ${{ vars.AGMARKNET_PRICE_UNIT }}
+          INGESTION_TOKEN: ${{ secrets.INGESTION_TOKEN }}

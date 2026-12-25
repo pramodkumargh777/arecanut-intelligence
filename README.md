@@ -155,6 +155,7 @@ Deployment success has not been claimed or tested in a Cloudflare account.
 | Importing CSV and AGMARKNET data | [DATA_IMPORT.md](docs/DATA_IMPORT.md), [AGMARKNET_DAILY_CONNECTOR.md](docs/AGMARKNET_DAILY_CONNECTOR.md) |
 | MAMCOS, TSS, TMS Sirsi and TUMCOS cooperative feeds | [COOPERATIVE_SOURCES.md](docs/COOPERATIVE_SOURCES.md) |
 | Commodities, varieties and grades | [COMMODITY_MODEL.md](docs/COMMODITY_MODEL.md) |
+| Black pepper prices, reference price and pages | [BLACK_PEPPER.md](docs/BLACK_PEPPER.md) |
 | Monthly trends, history, calculators, source intelligence | [ANALYTICS_AND_TOOLS.md](docs/ANALYTICS_AND_TOOLS.md) |
 | Supply, weather and crop risk | [SUPPLY_AND_RISK.md](docs/SUPPLY_AND_RISK.md) |
 | Forecast baselines and evaluation | [FORECASTING.md](docs/FORECASTING.md) |
