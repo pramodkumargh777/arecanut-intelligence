@@ -8,6 +8,7 @@ import { cleanPath, isWrittenForPath, seoPage, varietyFromPath } from "../servic
 import { MARKETS_PATH, marketFromPath, marketPath } from "../services/markets";
 import { useMyTown } from "../services/myTown";
 import { PEPPER_COMMODITY_CODE, PEPPER_GUIDE_PATH, PEPPER_PATH, pepperPlaceFromPath } from "../services/pepper";
+import { CropSwitch } from "./CropSwitch";
 import { CommodityGate } from "./CommodityGate";
 import { MarketSearch } from "./MarketSearch";
 import { SelectField } from "./SelectPopover";
@@ -152,6 +153,8 @@ export function AppShell() {
   const currentPage = currentItem ? (language === "kn" ? currentItem.kn : currentItem.label) : seoPage(pathname)?.label[language] ?? copy.notFound;
   const pepperPlace = pepperPlaceFromPath(pathname);
   const pepperPage = pathname === PEPPER_PATH || pathname === PEPPER_GUIDE_PATH || Boolean(pepperPlace);
+  /** Each crop's main page, where the top bar holds the crop menu. */
+  const cropPage = ratesPage || pathname === PEPPER_PATH;
   const growerPage = ratesPage || pepperPage || GROWER_PAGES.includes(pathname);
   // The prices page has its own search box, so the top-bar one would be a second control for the same thing.
   const showTopSearch = pathname !== "/prices";
@@ -309,7 +312,7 @@ export function AppShell() {
         </div>
       </aside>
       <div className="main-column" ref={mainColumn}>
-        <header data-nosnippet="" className={`topbar${pathname === "/" || pathname === PEPPER_PATH ? " topbar-home" : ""}`}>
+        <header data-nosnippet="" className={`topbar${cropPage ? " topbar-crops" : ""}`}>
           <button ref={menuButton} className="icon-button menu-toggle" onClick={() => setMenuOpen(true)} aria-label={copy.openMenu} aria-expanded={menuOpen} aria-controls="main-navigation"><Menu size={18} /></button>
           {/* Desktop only, at the start of the top bar so it stays in view whatever the menu's height. */}
           <button type="button" className="icon-button sidebar-collapse" onClick={toggleCollapsed} aria-label={collapsed ? copy.expand : copy.collapse} title={collapsed ? copy.expand : copy.collapse} aria-controls="main-navigation">
@@ -318,10 +321,12 @@ export function AppShell() {
           {/* Phones and tablets only. The bare palm mark, not the tiled app icon, so it reads as the logo beside outlined buttons; the dark logo is cropped to its mark. */}
           <Link to="/" className="topbar-brand" aria-label={brandLabel(language)}><img className={`topbar-brand-mark${theme === "dark" ? " topbar-brand-mark-dark" : ""}`} src={theme === "dark" ? darkLogo : brandIcon} alt="" />
             <span className="topbar-brand-name" aria-hidden="true" lang={language}><BrandName /></span></Link>
-          {/* A town page sits under the town list: Arecanut / Rates by town / Shivamogga, with the middle step a link back. */}
+          {/* The two crops' main pages choose the crop here, in the breadcrumb's place: their heading already names the page. */}
+          {cropPage ? <CropSwitch current={ratesPage ? "arecanut" : "pepper"} /> :
+          /* A town page sits under the town list: Arecanut / Rates by town / Shivamogga, with the middle step a link back. */
           <div className="breadcrumb">{pepperPage && pathname !== PEPPER_PATH ? <Link className="breadcrumb-link" to={PEPPER_PATH}>{pepperName}</Link> : <span>{pepperPage ? pepperName : currentCommodity}</span>}<span className={`breadcrumb-sep${pepperPage && pathname !== PEPPER_PATH ? " breadcrumb-link-sep" : ""}`}>/</span>
             {townPlace && <><Link className="breadcrumb-link" to={MARKETS_PATH}>{language === "kn" ? TOWNS_CRUMB.kn : TOWNS_CRUMB.label}</Link><span className="breadcrumb-sep breadcrumb-link-sep">/</span></>}
-            <strong>{townPlace ? (language === "kn" ? townPlace.kn : townPlace.en) : pepperPlace ? pepperPlace[language] : pathname === PEPPER_PATH ? seoPage(PEPPER_PATH)!.label[language] : currentPage}</strong></div>
+            <strong>{townPlace ? (language === "kn" ? townPlace.kn : townPlace.en) : pepperPlace ? pepperPlace[language] : currentPage}</strong></div>}
           {!growerPage && <button type="button" className="button-secondary market-tools-toggle" aria-expanded={marketToolsOpen} aria-controls="header-market-tools" aria-label={copy.marketTools} onClick={() => setMarketToolsOpen((open) => !open)}><SlidersHorizontal size={16} aria-hidden="true" />{copy.tools}<ChevronDown className="market-tools-chevron" size={16} aria-hidden="true" /></button>}
           {!growerPage && <div id="header-market-tools" className={`topbar-tools${marketToolsOpen ? " topbar-tools-open" : ""}`}>
             <SelectField
