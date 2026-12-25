@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { marketFeeds, routeAvailable } from "../../../shared/commodities";
+import { findCommodity, marketFeeds, routeAvailable } from "../../../shared/commodities";
 import { commodityName, useCommodity } from "../services/commodity";
 import { defineCopy, LanguageToggle, useLanguage } from "../services/language";
 import { BRAND, brandLabel, BrandName } from "../services/brand";
 import { cleanPath, isWrittenForPath, seoPage, varietyFromPath } from "../services/seo-pages";
 import { MARKETS_PATH, marketFromPath, marketPath } from "../services/markets";
 import { useMyTown } from "../services/myTown";
+import { PEPPER_COMMODITY_CODE, PEPPER_GUIDE_PATH, PEPPER_PATH, pepperPlaceFromPath } from "../services/pepper";
 import { CommodityGate } from "./CommodityGate";
 import { MarketSearch } from "./MarketSearch";
 import { SelectField } from "./SelectPopover";
@@ -16,7 +17,7 @@ import brandIcon from "../assets/areca-pulse-icon.svg";
 import darkLogo from "../assets/areca-pulse-mark-dark.svg";
 import appIcon from "../assets/areca-pulse-app-icon.svg";
 import { setTheme, useTheme } from "../services/theme";
-import { Activity, ArrowLeftRight, BookOpenText, Calculator, CalendarRange, ChartNoAxesCombined, ChevronDown, Ellipsis, FlaskConical, Gauge, Hourglass, House, MapPin, Menu, MessageSquareText, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, TableProperties, X } from "lucide-react";
+import { Activity, ArrowLeftRight, BookOpenText, Calculator, CalendarRange, ChartNoAxesCombined, ChevronDown, Ellipsis, FlaskConical, Gauge, Grape, Hourglass, House, MapPin, Menu, MessageSquareText, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, TableProperties, X } from "lucide-react";
 
 /** The title, description and structured data the loaded HTML arrived with, before the app changes routes. */
 const WRITTEN_HEAD = typeof document === "undefined" ? null : (() => {
@@ -41,6 +42,7 @@ const primaryNavigation = [
     { to: "/market", label: "Rates by town", kn: "ಊರಿನ ಧಾರಣೆ", icon: MapPin },
     { to: "/compare", label: "Compare markets", kn: "ಮಾರುಕಟ್ಟೆ ಹೋಲಿಕೆ", icon: ArrowLeftRight },
     { to: "/sell-or-hold", label: "Sell or wait", kn: "ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", icon: Hourglass },
+    { to: PEPPER_PATH, label: "Black pepper", kn: "ಕಾಳುಮೆಣಸು", icon: Grape },
     { to: "/assistant", label: "Ask a question", kn: "ಪ್ರಶ್ನೆ ಕೇಳಿ", icon: MessageSquareText },
     { to: "/prices", label: "Explore prices", kn: "ಮಾರುಕಟ್ಟೆ ದರಗಳು", icon: TableProperties },
     { to: "/analytics", label: "Price trends", kn: "ದರ ಪ್ರವೃತ್ತಿ", icon: ChartNoAxesCombined },
@@ -148,7 +150,9 @@ export function AppShell() {
   const currentItem = navigation.find((item) => (item.to === "/" ? ratesPage : item.to === pathname) || (item.to === "/intelligence" && pathname.startsWith("/intelligence/")));
   // Pages outside the menu (town pages reached from search) are named from their search-engine label.
   const currentPage = currentItem ? (language === "kn" ? currentItem.kn : currentItem.label) : seoPage(pathname)?.label[language] ?? copy.notFound;
-  const growerPage = ratesPage || GROWER_PAGES.includes(pathname);
+  const pepperPlace = pepperPlaceFromPath(pathname);
+  const pepperPage = pathname === PEPPER_PATH || pathname === PEPPER_GUIDE_PATH || Boolean(pepperPlace);
+  const growerPage = ratesPage || pepperPage || GROWER_PAGES.includes(pathname);
   // The prices page has its own search box, so the top-bar one would be a second control for the same thing.
   const showTopSearch = pathname !== "/prices";
   const marketParams = new URLSearchParams(location.search);
@@ -163,6 +167,7 @@ export function AppShell() {
   const marketSearch = marketContext.toString() ? `?${marketContext}` : "";
   const commoditySearch = commodityContext.toString() ? `?${commodityContext}` : "";
   const currentCommodity = commodityName(commodityCode, commodity, language);
+  const pepperName = commodityName(PEPPER_COMMODITY_CODE, findCommodity(catalog, PEPPER_COMMODITY_CODE), language);
   /** A chosen market opens its prices: APMC markets by id, cooperative branches by name under their own source. */
   function openMarket(suggestion: MarketSuggestion) {
     const params = new URLSearchParams();
@@ -314,9 +319,9 @@ export function AppShell() {
           <Link to="/" className="topbar-brand" aria-label={brandLabel(language)}><img className={`topbar-brand-mark${theme === "dark" ? " topbar-brand-mark-dark" : ""}`} src={theme === "dark" ? darkLogo : brandIcon} alt="" />
             <span className="topbar-brand-name" aria-hidden="true" lang={language}><BrandName /></span></Link>
           {/* A town page sits under the town list: Arecanut / Rates by town / Shivamogga, with the middle step a link back. */}
-          <div className="breadcrumb"><span>{currentCommodity}</span><span className="breadcrumb-sep">/</span>
+          <div className="breadcrumb">{pepperPage && pathname !== PEPPER_PATH ? <Link className="breadcrumb-link" to={PEPPER_PATH}>{pepperName}</Link> : <span>{pepperPage ? pepperName : currentCommodity}</span>}<span className={`breadcrumb-sep${pepperPage && pathname !== PEPPER_PATH ? " breadcrumb-link-sep" : ""}`}>/</span>
             {townPlace && <><Link className="breadcrumb-link" to={MARKETS_PATH}>{language === "kn" ? TOWNS_CRUMB.kn : TOWNS_CRUMB.label}</Link><span className="breadcrumb-sep breadcrumb-link-sep">/</span></>}
-            <strong>{townPlace ? (language === "kn" ? townPlace.kn : townPlace.en) : currentPage}</strong></div>
+            <strong>{townPlace ? (language === "kn" ? townPlace.kn : townPlace.en) : pepperPlace ? pepperPlace[language] : pathname === PEPPER_PATH ? seoPage(PEPPER_PATH)!.label[language] : currentPage}</strong></div>
           {!growerPage && <button type="button" className="button-secondary market-tools-toggle" aria-expanded={marketToolsOpen} aria-controls="header-market-tools" aria-label={copy.marketTools} onClick={() => setMarketToolsOpen((open) => !open)}><SlidersHorizontal size={16} aria-hidden="true" />{copy.tools}<ChevronDown className="market-tools-chevron" size={16} aria-hidden="true" /></button>}
           {!growerPage && <div id="header-market-tools" className={`topbar-tools${marketToolsOpen ? " topbar-tools-open" : ""}`}>
             <SelectField

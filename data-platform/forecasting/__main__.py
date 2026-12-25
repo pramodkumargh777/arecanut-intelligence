@@ -7,7 +7,8 @@ Commands
   publish    POST a stored run's payload.json (`--run-id`) to the API.
   covariates Download arrivals, imports and rainfall through `--through YYYY-MM` into forecasting/covariates/.
   daily-monthly-sql  Write SQL that loads the archive's monthly series into D1 (`--out FILE`, `--sql-export` for the reports).
-  daily-archive  Fetch AGMARKNET daily APMC prices from 2014 into forecasting/daily_archive/ (`--from`, `--through`).
+  daily-archive  Fetch AGMARKNET daily APMC prices from 2014 into forecasting/daily_archive/ (`--from`, `--through`,
+                 `--commodity black_pepper`, `--bulk`).
 """
 
 from __future__ import annotations
@@ -47,7 +48,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m forecasting", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["datasets", "run", "parity", "publish", "covariates", "daily-archive", "daily-monthly-sql"])
-    parser.add_argument("--from", dest="from_month", help="First month (YYYY-MM) for the daily-archive command (default 2014-01).")
+    parser.add_argument("--from", dest="from_month", help="First month (YYYY-MM) for the daily-archive command (default: where the source starts).")
+    parser.add_argument("--commodity", choices=["arecanut", "black_pepper"], default="arecanut", help="Commodity for the daily-archive command.")
+    parser.add_argument("--bulk", action="store_true",
+                        help="daily-archive: read the whole history in slices instead of date by date (to start an archive).")
     parser.add_argument("--through", help="Last month (YYYY-MM) for the covariates command.")
     parser.add_argument("--workers", type=int, default=4, help="Dates fetched at once by the daily-archive command (default 4).")
     parser.add_argument("--sqlite", help="Path to a D1 SQLite file (default: discover local Miniflare D1).")
@@ -79,11 +83,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "daily-archive":
-        from .daily_archive import START, fetch_archive
+        from .daily_archive import fetch_archive
         for value in (args.from_month, args.through):
             if value and not re.fullmatch(r"\d{4}-\d{2}", value):
                 parser.error("daily-archive months are YYYY-MM")
-        print(json.dumps(fetch_archive(args.from_month or START, args.through, workers=args.workers, log=lambda m: print(m, file=sys.stderr)), indent=2))
+        print(json.dumps(fetch_archive(args.from_month, args.through, workers=args.workers, log=lambda m: print(m, file=sys.stderr),
+                                       commodity=args.commodity, bulk=args.bulk), indent=2))
         return 0
 
     if args.command == "daily-monthly-sql":

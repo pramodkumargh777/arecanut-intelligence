@@ -2,8 +2,8 @@
  * Automatic verification of AGMARKNET current-daily observations (AGMARKNET_DAILY_AUTO_VERIFY="true").
  *
  * A row is verified only when it passed every connector check (status 'validated', no validation message), satisfies
- * the verified-price invariants the database enforces, and no other verified row holds its market, date, variety and
- * grade. Flagged rows ('review_required') and reviewer decisions are never touched. Each approval is written to
+ * the verified-price invariants the database enforces, and no other verified row holds its commodity, market, date,
+ * variety and grade. Flagged rows ('review_required') and reviewer decisions are never touched. Each approval is written to
  * observation_reviews under AGMARKNET_DAILY_REVIEWER, and the market is verified as a manual approval would.
  *
  * Set-based: three statements per pass whatever the row count, so it fits the D1 query limit of Workers Free.
@@ -18,7 +18,7 @@ const ELIGIBLE = `o.source_id = ? AND o.validation_status = 'validated' AND o.va
   AND o.price_unit = 'INR/quintal'
   AND NOT EXISTS (SELECT 1 FROM market_price_observations other
     WHERE other.id != o.id AND other.market_id = o.market_id AND other.reporting_date = o.reporting_date
-      AND other.variety_name = o.variety_name AND COALESCE(other.grade, '') = COALESCE(o.grade, '')
+      AND other.commodity_name = o.commodity_name AND other.variety_name = o.variety_name AND COALESCE(other.grade, '') = COALESCE(o.grade, '')
       AND other.validation_status = 'verified')`;
 
 /**

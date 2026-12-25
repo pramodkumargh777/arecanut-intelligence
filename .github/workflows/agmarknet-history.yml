@@ -57,6 +57,20 @@ jobs:
           INGESTION_TOKEN: ${{ secrets.INGESTION_TOKEN }}
           ANI_API_URL: ${{ vars.ANI_API_URL }}
           AGMARKNET_HISTORY_DAILY_RECORDS: ${{ vars.AGMARKNET_HISTORY_DAILY_RECORDS }}
+      # Black pepper: recent dates only. Its history since 2002 is read from the committed archive
+      # (data-platform/forecasting/daily_archive_black_pepper), so D1 needs just the days since the archive's last month.
+      - name: Fill recent Karnataka black pepper prices (data.gov.in)
+        if: steps.credentials.outputs.configured == 'true'
+        run: |
+          python data-platform/connectors/agmarknet/run_history.py --commodity black_pepper --env-file /dev/null \
+            --report-dir "$RUNNER_TEMP/agmarknet-history/black-pepper" --recent-days 45
+        env:
+          AGMARKNET_HISTORY_RESOURCE_ID: ${{ vars.AGMARKNET_HISTORY_RESOURCE_ID }}
+          AGMARKNET_API_BASE_URL: ${{ vars.AGMARKNET_API_BASE_URL }}
+          AGMARKNET_PRICE_UNIT: ${{ vars.AGMARKNET_PRICE_UNIT }}
+          DATA_GOV_IN_API_KEY: ${{ secrets.DATA_GOV_IN_API_KEY }}
+          INGESTION_TOKEN: ${{ secrets.INGESTION_TOKEN }}
+          ANI_API_URL: ${{ vars.ANI_API_URL }}
       - name: Archive source pages and reports for replay
         if: always() && steps.credentials.outputs.configured == 'true'
         uses: actions/upload-artifact@v4

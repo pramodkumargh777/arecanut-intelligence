@@ -5,7 +5,7 @@ import { MONTHLY_METHOD, previousMonth, refreshMonthly, validMonth } from "./mon
 import { isCalendarDate } from "../../shared/dates";
 import { monthRange } from "./history";
 import { resolveCommodity } from "./commodity-routes";
-import { priceBasisForSource } from "../../shared/commodities";
+import { AGMARKNET_COMMODITIES, priceBasisForSource } from "../../shared/commodities";
 import { AGMARKNET_DAILY_REVIEWER, AGMARKNET_DAILY_SOURCE, autoVerifyPendingDaily, autoVerifyStatements } from "./auto-verify";
 import { coveredReferenceSeries, overviewSnapshot, referenceChart, refreshDirtySummaries, type ChartInterval } from "./summaries";
 import { logOperationalError } from "./archive";
@@ -31,7 +31,7 @@ const priceRecordSchema = z.object({
   state: z.string().trim().min(1).max(80),
   reporting_date: z.string().refine(isCalendarDate, "Reporting date must be a real date in YYYY-MM-DD format."),
   publication_date: z.string().refine(isCalendarDate, "Publication date must be a real date in YYYY-MM-DD format.").nullable().optional(),
-  commodity_name: z.literal("Arecanut"),
+  commodity_name: z.enum(AGMARKNET_COMMODITIES),
   original_commodity_name: z.string().min(1).max(160),
   variety_name: z.string().trim().min(1).max(160),
   original_variety_name: z.string().min(1).max(160),

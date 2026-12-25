@@ -26,6 +26,9 @@ const RashiChaliGuidePage = lazy(() => import("../pages/GuidePages").then((modul
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage").then((module) => ({ default: module.NotFoundPage })));
 const MarketPage = lazy(() => import("../pages/MarketPage").then((module) => ({ default: module.MarketPage })));
 const MarketIndexPage = lazy(() => import("../pages/MarketPage").then((module) => ({ default: module.MarketIndexPage })));
+const PepperPage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperPage })));
+const PepperTownPage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperTownPage })));
+const PepperGuidePage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperGuidePage })));
 const ForecastsPage = lazy(() => import("../pages/ForecastsPage").then((module) => ({ default: module.ForecastsPage })));
 
 export function App() {
@@ -42,6 +45,10 @@ export function App() {
           {/* One page per town, for searches such as "Sirsi adike rate". */}
           <Route path="market" element={<Suspense fallback={<LoadingState />}><MarketIndexPage /></Suspense>} />
           <Route path="market/:slug" element={<Suspense fallback={<LoadingState />}><MarketPage /></Suspense>} />
+          {/* Black pepper, which arecanut gardens grow on the palms: its price, one page per APMC, and a guide. */}
+          <Route path="black-pepper" element={<Suspense fallback={<LoadingState />}><PepperPage /></Suspense>} />
+          <Route path="black-pepper/:slug" element={<Suspense fallback={<LoadingState />}><PepperTownPage /></Suspense>} />
+          <Route path="guide/black-pepper" element={<Suspense fallback={<LoadingState />}><PepperGuidePage /></Suspense>} />
           <Route path="sell-or-hold" element={<Suspense fallback={<LoadingState />}><SellOrHoldPage /></Suspense>} />
           <Route path="overview" element={<Suspense fallback={<LoadingState />}><MarketDataPage official={<OverviewPage />} /></Suspense>} />
           <Route path="prices" element={<Suspense fallback={<LoadingState />}><MarketDataPage official={<PricesPage />} /></Suspense>} />

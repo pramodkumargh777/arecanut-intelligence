@@ -21,6 +21,7 @@ import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE } from "../services/a
 import { setMyTown, useMyTown } from "../services/myTown";
 import { agmarknetVarietyName, apmcCatalogueOrder } from "../services/agmarknetVarieties";
 import { shareMessage } from "../services/share";
+import { pepperPlaceOf, pepperTownPath } from "../services/pepper";
 import { NotFoundPage } from "./NotFoundPage";
 import { linkableUrl } from "../services/sourceLinks";
 
@@ -62,6 +63,7 @@ const COPY = defineCopy({
     showAll: (count: number) => `ಎಲ್ಲ ${count} ತಳಿಗಳನ್ನು ತೋರಿಸಿ`, showFewer: "ಕಡಿಮೆ ತೋರಿಸಿ",
     saveTown: "ಇದು ನನ್ನ ಊರು", savedTown: "ನನ್ನ ಊರು", savedTownHint: "ಮುಖಪುಟದಲ್ಲಿ ಈ ಊರಿನ ದರ ಮೊದಲು ಕಾಣುತ್ತದೆ. ಮತ್ತೆ ಒತ್ತಿದರೆ ತೆಗೆಯುತ್ತದೆ.",
     latestReport: "ಇತ್ತೀಚಿನ ವರದಿ",
+    pepper: (place: string) => `${place} ಕಾಳುಮೆಣಸು ಧಾರಣೆ`, pepperHint: "ಇದೇ ಎಪಿಎಂಸಿಯ ಇಂದಿನ ಕಾಳುಮೆಣಸು ಬೆಲೆ",
   },
   en: {
     title: (place: string) => `${place} arecanut rates`,
@@ -97,6 +99,7 @@ const COPY = defineCopy({
     showAll: (count: number) => `Show all ${count} varieties`, showFewer: "Show fewer",
     saveTown: "Set as my town", savedTown: "My town", savedTownHint: "The home page shows this town's rate first. Tap again to remove.",
     latestReport: "Latest report",
+    pepper: (place: string) => `${place} black pepper price`, pepperHint: "Today's pepper price at the same APMC",
   },
 });
 
@@ -318,6 +321,12 @@ export function MarketPage() {
 
     {/* The town APMC's prices since 2014, month by month and year by year (from the archive each build reads). */}
     {place.apmc && <TownHistory place={place} language={language} today={today} />}
+
+    {(() => {
+      const pepper = place.apmc ? pepperPlaceOf(place.apmc) : undefined;
+      return pepper && <nav className="home-actions" aria-label={copy.pepper(name)}>
+        <Link to={pepperTownPath(pepper.slug)}><strong>{copy.pepper(name)}</strong><span>{copy.pepperHint}</span><ArrowRight size={18} aria-hidden="true" /></Link></nav>;
+    })()}
 
     {/* Nearby towns: the heading carries "All towns" at its right, so the chips stay one row (scrolling sideways on phones). */}
     <nav className="home-price-section market-nearby" aria-labelledby="market-nearby">

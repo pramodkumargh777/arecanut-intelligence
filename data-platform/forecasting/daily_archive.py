@@ -27,8 +27,10 @@ from pathlib import Path
 from typing import Any, Callable
 
 DIR = Path(__file__).resolve().parent / "daily_archive"
-MANIFEST = DIR / "manifest.json"
+PEPPER_DIR = DIR.with_name("daily_archive_black_pepper")
 START = "2014-01"
+# Commodity code -> where its files live and the first month its source reports.
+ARCHIVES = {"arecanut": (DIR, START), "black_pepper": (PEPPER_DIR, "2002-04")}
 COLUMNS = ("reporting_date", "district", "market", "variety", "grade", "minimum_price", "modal_price", "maximum_price", "status")
 # Recent dates belong to the daily connector (same lag as the history connector), so the archive stops before them.
 LAG_DAYS = 2
@@ -49,16 +51,34 @@ def _days(month: str, last: date) -> list[date]:
     return [first + timedelta(days=offset) for offset in range((min(following - timedelta(days=1), last) - first).days + 1)]
 
 
-def load_manifest() -> dict[str, Any]:
-    return json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {"months": {}}
+def load_manifest(directory: Path = DIR) -> dict[str, Any]:
+    path = directory / "manifest.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"months": {}}
 
 
-def _save_manifest(manifest: dict[str, Any]) -> None:
+def _save_manifest(manifest: dict[str, Any], directory: Path = DIR) -> None:
     manifest["months"] = dict(sorted(manifest["months"].items()))
-    MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (directory / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def _write_month(month: str, records: list[dict[str, Any]]) -> None:
+def _month_entry(days: list[date], fetched_at: str, raw_count: int, prepared: Any, empty: list[str]) -> dict[str, Any]:
+    status = Counter(record["validation_status"] for record in prepared.accepted)
+    return {
+        "first_date": days[0].isoformat(), "last_date": days[-1].isoformat(), "fetched_at": fetched_at,
+        "source_rows": raw_count, "kept": len(prepared.accepted), "needs_review": sum(v for k, v in status.items() if k != "validated"),
+        "rejected": len(prepared.rejected), "duplicates": prepared.duplicates, "out_of_scope": prepared.excluded,
+        "rejection_reasons": dict(Counter(reason["code"] for item in prepared.rejected for reason in item["reasons"])),
+        "dates_with_no_records": empty,
+        "renamed_markets": sum(prepared.renamed.values()),
+    }
+
+
+def _describe(manifest: dict[str, Any], config: Any) -> None:
+    manifest.update({"source": f"data.gov.in resource {config.resource_id} (AGMARKNET variety-wise daily prices)",
+                     "state": config.state, "commodity": config.commodity, "unit": "INR/quintal"})
+
+
+def _write_month(month: str, records: list[dict[str, Any]], directory: Path = DIR) -> None:
     rows = sorted(records, key=lambda r: (r["reporting_date"], r["district"], r["market_name"], r["variety_name"], r["grade"] or ""))
     text = io.StringIO()
     writer = csv.writer(text, lineterminator="\n")
@@ -67,28 +87,41 @@ def _write_month(month: str, records: list[dict[str, Any]]) -> None:
         writer.writerow([r["reporting_date"], r["district"], r["market_name"], r["variety_name"], r["grade"] or "",
                          r["minimum_price"], r["modal_price"], r["maximum_price"], r["validation_status"]])
     # mtime=0 keeps the file byte-identical across re-runs with the same data.
-    with gzip.GzipFile(DIR / f"{month}.csv.gz", "wb", mtime=0) as handle:
+    with gzip.GzipFile(directory / f"{month}.csv.gz", "wb", mtime=0) as handle:
         handle.write(text.getvalue().encode("utf-8"))
 
 
-def fetch_archive(start: str = START, end: str | None = None, *, refresh: bool = False, workers: int = 4,
-                  env_file: Path | None = None, log: Callable[[str], None] = print) -> dict[str, Any]:
-    """Fetch every month from ``start`` to ``end`` (default: the last month old enough to be complete)."""
-    from connectors.agmarknet.daily import ConnectorConfig, SourceAccessError, today_ist
-    from connectors.agmarknet.history import HISTORY_RESOURCE_ID, fetch_history_day, prepare_history
+def fetch_archive(start: str | None = None, end: str | None = None, *, refresh: bool = False, workers: int = 4,
+                  env_file: Path | None = None, log: Callable[[str], None] = print,
+                  commodity: str = "arecanut", bulk: bool = False) -> dict[str, Any]:
+    """Fetch every month from ``start`` to ``end`` (default: the last month old enough to be complete).
+
+    ``bulk`` reads the commodity's whole history in slices (``fetch_history_all``) instead of one request per date: the
+    way to start an archive. Months already stored are still skipped, and the top-ups after it go date by date.
+    """
+    from connectors.agmarknet.daily import COMMODITY_CODES, ConnectorConfig, SourceAccessError, today_ist
+    from connectors.agmarknet.history import HISTORY_RESOURCE_ID, fetch_history_all, fetch_history_day, prepare_history
     from connectors.agmarknet.run_daily import load_env_file
 
     env = load_env_file(env_file or Path(__file__).resolve().parents[2] / ".env")
     config = ConnectorConfig.from_env(env, resource_id=env.get("AGMARKNET_HISTORY_RESOURCE_ID") or HISTORY_RESOURCE_ID,
-                                      page_size=1000, page_delay_seconds=0.2)
+                                      page_size=1000, page_delay_seconds=0.2, commodity=COMMODITY_CODES[commodity])
     config.validate()
+    directory, first_month = ARCHIVES[commodity]
+    start = start or first_month
     today = today_ist()
     last_day = today - timedelta(days=LAG_DAYS)
     end = end or last_day.strftime("%Y-%m")
-    DIR.mkdir(parents=True, exist_ok=True)
-    manifest = load_manifest()
+    directory.mkdir(parents=True, exist_ok=True)
+    manifest = load_manifest(directory)
     done = written = 0
     failed: dict[str, int] = {}
+    everything: dict[str, list[dict[str, Any]]] | None = None
+    if bulk:
+        everything = {}
+        for record in fetch_history_all(config, log=log):
+            day, month_number, year = str(record["Arrival_Date"]).split("/")
+            everything.setdefault(f"{year}-{month_number}-{day}", []).append(record)
     for month in _months(start, end):
         entry = manifest["months"].get(month)
         days = _days(month, last_day)
@@ -96,41 +129,35 @@ def fetch_archive(start: str = START, end: str | None = None, *, refresh: bool =
             continue
         # A month written before it was over is fetched again once more of it can be read.
         complete = entry and entry.get("last_date") == days[-1].isoformat()
-        if complete and not refresh and (DIR / f"{month}.csv.gz").exists():
+        if complete and not refresh and (directory / f"{month}.csv.gz").exists():
             done += 1
             continue
         fetched_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
         errors: dict[str, str] = {}
+        if everything is not None:
+            by_day = [(day, everything.get(day.isoformat(), [])) for day in days]
+        else:
+            def one(day: date):
+                try:
+                    return fetch_history_day(config, day)
+                except SourceAccessError as error:
+                    errors[day.isoformat()] = str(error)
+                    return None
 
-        def one(day: date):
-            try:
-                return fetch_history_day(config, day)
-            except SourceAccessError as error:
-                errors[day.isoformat()] = str(error)
-                return None
-
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            fetched = [item for item in pool.map(one, days) if item is not None]
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                by_day = [(item.day, item.records) for item in pool.map(one, days) if item is not None]
         if errors:
             failed[month] = len(errors)
             log(f"{month}: {len(errors)} date(s) could not be fetched; month left for the next run "
                 f"(first error: {next(iter(errors.values()))})")
             continue
-        raw = [record for item in fetched for record in item.records]
+        raw = [record for _, records in by_day for record in records]
         prepared = prepare_history(raw, config, fetched_at, today=today)
-        _write_month(month, prepared.accepted)
-        status = Counter(record["validation_status"] for record in prepared.accepted)
-        manifest["months"][month] = {
-            "first_date": days[0].isoformat(), "last_date": days[-1].isoformat(), "fetched_at": fetched_at,
-            "source_rows": len(raw), "kept": len(prepared.accepted), "needs_review": sum(v for k, v in status.items() if k != "validated"),
-            "rejected": len(prepared.rejected), "duplicates": prepared.duplicates, "out_of_scope": prepared.excluded,
-            "rejection_reasons": dict(Counter(reason["code"] for item in prepared.rejected for reason in item["reasons"])),
-            "dates_with_no_records": [item.day.isoformat() for item in fetched if item.total == 0],
-            "renamed_markets": sum(prepared.renamed.values()),
-        }
-        manifest.update({"source": f"data.gov.in resource {config.resource_id} (AGMARKNET variety-wise daily prices)",
-                         "state": config.state, "commodity": config.commodity, "unit": "INR/quintal"})
-        _save_manifest(manifest)
+        _write_month(month, prepared.accepted, directory)
+        manifest["months"][month] = _month_entry(days, fetched_at, len(raw), prepared,
+                                                 [day.isoformat() for day, records in by_day if not records])
+        _describe(manifest, config)
+        _save_manifest(manifest, directory)
         written += 1
         log(f"{month}: {len(prepared.accepted)} rows kept, {len(prepared.rejected)} rejected, {prepared.duplicates} duplicate(s)")
     return {"months_written": written, "months_already_stored": done, "months_failed": failed}

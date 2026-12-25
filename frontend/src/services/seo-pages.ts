@@ -9,6 +9,7 @@
 import { VARIETIES, type GrowerVariety } from "./varieties";
 import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKETS_PATH, marketFromPath, marketPath, type MarketPlace } from "./markets";
 import { GUIDE_PATH, VARIETY_HUB_PATH } from "./guides";
+import { PEPPER_GUIDE_PATH, PEPPER_PATH, pepperPlaceFromPath, pepperTownPath, type PepperPlace } from "./pepper";
 
 export type SeoText = { title: string; description: string };
 export type SeoPage = { path: string; label: { kn: string; en: string }; kn: SeoText; en: SeoText };
@@ -168,6 +169,20 @@ export const SEO_PAGES: SeoPage[] = [
     en: { title: "Rashi vs Chali arecanut: how they differ | Areca Pulse",
       description: "How red (Rashi) and white (Chali) arecanut are made, their grades and where each goes, based on TSS Sirsi's published pages." },
   },
+  {
+    path: PEPPER_PATH, label: { kn: "ಕಾಳುಮೆಣಸು ಧಾರಣೆ", en: "Black pepper price" },
+    kn: { title: "ಕಾಳುಮೆಣಸು ಬೆಲೆ ಇಂದು · Black pepper price today Karnataka",
+      description: "ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ: ಶಿರಸಿ, ಸಾಗರ, ಕೊಡಗು, ಸಕಲೇಶಪುರ ಎಪಿಎಂಸಿ ದರ, 2002 ರಿಂದ ಇತಿಹಾಸ." },
+    en: { title: "Black pepper price today in Karnataka: Sirsi, Kodagu, Sakleshpur | Areca Pulse",
+      description: "Today's black pepper (kalu menasu) price per kg in Karnataka: a dependable reference price, every APMC's latest rate, 24 years of history, and a check for the price a trader offers you." },
+  },
+  {
+    path: PEPPER_GUIDE_PATH, label: { kn: "ಕಾಳುಮೆಣಸು: ಕೊಯ್ಲು, ಒಣಗಿಸುವುದು, ದರ್ಜೆ", en: "Black pepper: harvest, drying and grades" },
+    kn: { title: "ಕಾಳುಮೆಣಸು ಒಣಗಿಸುವುದು ಮತ್ತು ದರ್ಜೆ · Black pepper grades, drying",
+      description: "ಕಾಳುಮೆಣಸು ಯಾವಾಗ ಕೊಯ್ಯಬೇಕು, ಹೇಗೆ ಒಣಗಿಸಬೇಕು, ತೇವಾಂಶ ಮತ್ತು ಲೀಟರ್ ತೂಕ ಎಷ್ಟಿರಬೇಕು, ಗಾರ್ಬಲ್ಡ್ ಎಂದರೇನು: ಅಧಿಕೃತ ಮೂಲಗಳಿಂದ." },
+    en: { title: "Black pepper drying, moisture, litre weight and grades | Areca Pulse",
+      description: "When to harvest black pepper, how to dry it, the moisture and litre weight buyers check, and what garbled, TGEB and TGSEB mean, from ICAR-IISR and AGMARK." },
+  },
 ];
 
 export const cleanPath = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path || "/");
@@ -262,6 +277,20 @@ export const MARKETS_SEO: SeoPage = {
   kn: { title: "ಊರಿನ ಅಡಿಕೆ ಧಾರಣೆ · Arecanut rates by town | ಅಡಿಕೆ ನಾಡಿ", description: "ಶಿವಮೊಗ್ಗ, ಶಿರಸಿ, ಪುತ್ತೂರು, ತುಮಕೂರು, ದಾವಣಗೆರೆ ಮತ್ತು ಇತರ ಊರುಗಳ ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ: ಸಹಕಾರಿ ಸಂಘ ಮತ್ತು ಎಪಿಎಂಸಿ ದರಗಳು, ದಿನಾಂಕದೊಂದಿಗೆ." },
   en: { title: "Arecanut rates by town: Shivamogga, Sirsi, Puttur and more | Areca Pulse", description: "Today's arecanut (adike) rates town by town: Shivamogga, Sirsi, Puttur, Tumakuru (Tumkur), Davanagere and more. Cooperative and APMC rates, each with its date." },
 };
+
+/** A town's black pepper page (/black-pepper/sirsi). */
+export function pepperTownSeo(place: PepperPlace): SeoPage {
+  const en = place.alias ? `${place.en} (${place.alias})` : place.en;
+  // With an older spelling in the title, "pepper price" keeps it from being cut off in a results page.
+  const crop = place.alias ? "pepper" : "black pepper";
+  return {
+    path: pepperTownPath(place.slug), label: { kn: `${place.kn} ಕಾಳುಮೆಣಸು ಧಾರಣೆ`, en: `${place.en} black pepper price` },
+    kn: { title: `${place.kn} ಕಾಳುಮೆಣಸು ಬೆಲೆ ಇಂದು · ${en} ${crop} price`,
+      description: `${place.kn} ಎಪಿಎಂಸಿ ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ ಕೆ.ಜಿ.ಗೆ, ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೋಲಿಕೆ, ವರ್ಷವಾರು ಇತಿಹಾಸ.` },
+    en: { title: `${en} black pepper price today per kg | Areca Pulse`,
+      description: `The latest black pepper (kalu menasu) price per kg at ${place.en} APMC, ${place.district.en}, how it compares with Karnataka's reference price, and its history year by year.` },
+  };
+}
 
 /** The sources a town page shows, named as the page names them. */
 function placeSources(place: MarketPlace, language: "kn" | "en") {
@@ -383,7 +412,7 @@ export function webPageJsonLd(siteUrl: string, page: SeoPage, dateModified?: str
 export function datasetJsonLd(
   siteUrl: string,
   page: SeoPage,
-  options: { dateModified?: string; temporalCoverage?: string; variableMeasured?: string } = {},
+  options: { dateModified?: string; temporalCoverage?: string; variableMeasured?: string; keywords?: string[] } = {},
 ) {
   return {
     "@context": "https://schema.org",
@@ -398,7 +427,7 @@ export function datasetJsonLd(
       name: "Market information for viewing with source attribution; underlying quotations belong to their respective publishers (MAMCOS, TSS, TMS, TUMCOS, AGMARKNET). All rights reserved.",
       url: `${siteUrl}/#data-terms`,
     },
-    keywords: ["arecanut price", "adike rate", "ಅಡಿಕೆ ಧಾರಣೆ", "ಅಡಿಕೆ ರೇಟ್", "Karnataka APMC", "MAMCOS", "TSS"],
+    keywords: options.keywords ?? ["arecanut price", "adike rate", "ಅಡಿಕೆ ಧಾರಣೆ", "ಅಡಿಕೆ ರೇಟ್", "Karnataka APMC", "MAMCOS", "TSS"],
     creator: {
       "@type": "Organization",
       name: "ಅಡಿಕೆ ನಾಡಿ",
@@ -418,5 +447,7 @@ export function seoPage(path: string): SeoPage | undefined {
   if (variety) return varietySeo(variety);
   const place = marketFromPath(clean);
   if (place) return marketSeo(place);
+  const pepper = pepperPlaceFromPath(clean);
+  if (pepper) return pepperTownSeo(pepper);
   return clean === MARKETS_PATH ? MARKETS_SEO : SEO_PAGES.find((page) => page.path === clean);
 }

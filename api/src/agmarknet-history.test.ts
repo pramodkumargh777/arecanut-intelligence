@@ -71,6 +71,22 @@ describe("AGMARKNET history import", () => {
     expect(rows()).toEqual([{ id: hex("daily-a"), source_key: "agmarknet", validation_status: "validated" }]);
   });
 
+  it("keeps arecanut and pepper apart when an APMC reports both under the same labels on one day", async () => {
+    const pepper = { commodity_name: "Black Pepper", original_commodity_name: "Black pepper", variety_name: "Other", original_variety_name: "Other",
+    minimum_price: 65000, modal_price: 70000, maximum_price: 72000 };
+    const arecanut = record({ id: hex("areca-other"), source_record_id: "daily-areca-other", variety_name: "Other", original_variety_name: "Other" });
+    await post("/admin/import", { source_key: "agmarknet", records: [arecanut] });
+    expect(await (await importHistory([record({ id: hex("pep"), source_record_id: "pep", ...pepper })])).json())
+      .toMatchObject({ inserted_count: 1, held_by_other_source_count: 0, auto_verified_count: 1 });
+    const prices = async (commodity: string) => (await (await app.request(`/api/v1/prices?commodity=${commodity}`, {}, env)).json()) as { data: { modal_price: number }[] };
+    expect((await prices("black_pepper")).data.map((row) => row.modal_price)).toEqual([70000]);
+    expect((await prices("arecanut")).data).toEqual([]);
+    const coverage = async (query: string) => (await app.request(`/api/v1/admin/agmarknet-history/coverage${query}`, { headers: { Authorization: "Bearer import" } }, env));
+    expect(await (await coverage("")).json()).toMatchObject({ observation_count: 0 });
+    expect(await (await coverage("?commodity=black_pepper")).json()).toMatchObject({ observation_count: 1 });
+    expect((await coverage("?commodity=tulips")).status).toBe(400);
+  });
+
   it("still fills the same market on a date the daily feed does not have", async () => {
     await post("/admin/import", { source_key: "agmarknet", records: [record({ id: hex("daily-a"), source_record_id: "daily-1" })] });
     const response = await importHistory([record({ reporting_date: "2026-10-16", source_record_id: "history-16" })]);

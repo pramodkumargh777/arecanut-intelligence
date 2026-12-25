@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "data-platform"))
 
-from connectors.agmarknet.daily import ConnectorConfig, today_ist  # noqa: E402
+from connectors.agmarknet.daily import COMMODITY_CODES, ConnectorConfig, today_ist  # noqa: E402
 from connectors.agmarknet.history import (  # noqa: E402
     DEFAULT_BATCH_SIZE, DEFAULT_LAG_DAYS, HISTORY_RESOURCE_ID, backfill_history, fetch_history_coverage,
     next_backfill_window,
@@ -28,7 +28,7 @@ from connectors.agmarknet.run_daily import load_env_file  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Backfill AGMARKNET daily arecanut history from data.gov.in.")
+    parser = argparse.ArgumentParser(description="Backfill AGMARKNET daily history (arecanut or black pepper) from data.gov.in.")
     parser.add_argument("--start", type=date.fromisoformat, help="First arrival date (YYYY-MM-DD).")
     parser.add_argument("--end", type=date.fromisoformat, help="Last arrival date; capped at today minus --lag-days (IST).")
     parser.add_argument("--recent-days", type=int, help="Instead of --start/--end: the last N allowed dates.")
@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="Stop the --backfill-from part before storing more than this many records (D1 daily write budget).")
     parser.add_argument("--lag-days", type=int, default=DEFAULT_LAG_DAYS,
                         help="Leave the most recent N days to the current-daily connector (default 2).")
+    parser.add_argument("--commodity", choices=sorted(COMMODITY_CODES), default="arecanut")
     parser.add_argument("--dry-run", action="store_true", help="Fetch and validate, write reports, persist nothing.")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--report-dir", type=Path, help="Defaults to data/processed/agmarknet-history/<UTC timestamp>.")
@@ -64,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     env = load_env_file(args.env_file)
     config = ConnectorConfig.from_env(
         env, resource_id=env.get("AGMARKNET_HISTORY_RESOURCE_ID") or HISTORY_RESOURCE_ID, page_size=1000,
+        commodity=COMMODITY_CODES[args.commodity],
         max_retries=args.max_retries, timeout_seconds=args.timeout_seconds, page_delay_seconds=args.page_delay_seconds)
     api_url, token = env.get("ANI_API_URL") or None, env.get("INGESTION_TOKEN") or None
     if not args.dry_run and not (api_url and token):
@@ -99,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.backfill_from:
         # Read after the recent fill, so a first run on an empty database starts just before that window.
         try:
-            coverage = fetch_history_coverage(api_url, token) if api_url and token else {}
+            coverage = fetch_history_coverage(api_url, token, commodity=args.commodity) if api_url and token else {}
         except RuntimeError as error:
             coverage = None
             parts.append({"part": "backfill", "status": "failed", "failed_dates": {}, "error_message": str(error)})

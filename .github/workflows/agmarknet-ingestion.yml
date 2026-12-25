@@ -55,6 +55,20 @@ jobs:
           DATA_GOV_IN_API_KEY: ${{ secrets.DATA_GOV_IN_API_KEY }}
           INGESTION_TOKEN: ${{ secrets.INGESTION_TOKEN }}
           ANI_API_URL: ${{ vars.ANI_API_URL }}
+      # Black pepper through the same connector and endpoint. After arecanut, so a failure there is never masked.
+      - name: Ingest Karnataka black pepper daily observations (data.gov.in)
+        if: steps.credentials.outputs.configured == 'true'
+        run: |
+          args=(daily --commodity black_pepper --env-file /dev/null --report-dir "$RUNNER_TEMP/agmarknet-report/black-pepper")
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args+=(--dry-run); fi
+          python data-platform/connectors/agmarknet/run_daily.py "${args[@]}"
+        env:
+          AGMARKNET_DAILY_RESOURCE_ID: ${{ vars.AGMARKNET_DAILY_RESOURCE_ID }}
+          AGMARKNET_API_BASE_URL: ${{ vars.AGMARKNET_API_BASE_URL }}
+          AGMARKNET_PRICE_UNIT: ${{ vars.AGMARKNET_PRICE_UNIT }}
+          DATA_GOV_IN_API_KEY: ${{ secrets.DATA_GOV_IN_API_KEY }}
+          INGESTION_TOKEN: ${{ secrets.INGESTION_TOKEN }}
+          ANI_API_URL: ${{ vars.ANI_API_URL }}
       - name: Archive source pages and reports for replay
         if: always() && steps.credentials.outputs.configured == 'true'
         uses: actions/upload-artifact@v4

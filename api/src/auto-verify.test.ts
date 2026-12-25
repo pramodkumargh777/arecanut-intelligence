@@ -80,6 +80,13 @@ describe("AGMARKNET daily auto-verification", () => {
     expect(statuses()).toEqual({ a: "validated", "csv-a": "verified" });
   });
 
+  it("verifies both crops when one APMC reports arecanut and pepper under the same labels", async () => {
+    const labels = { variety_name: "Other", original_variety_name: "Other" };
+    await ingest([record("areca", labels)]);
+    await ingest([record("pepper", { ...labels, commodity_name: "Black Pepper", original_commodity_name: "Black pepper" })]);
+    expect(statuses()).toEqual({ areca: "verified", pepper: "verified" });
+  });
+
   it("does not touch rejected rows or future dates", async () => {
     env.AGMARKNET_DAILY_AUTO_VERIFY = "false";
     await ingest([record("a"), record("b", { reporting_date: "2999-01-01" })]);

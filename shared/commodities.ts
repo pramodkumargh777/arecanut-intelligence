@@ -11,6 +11,9 @@ export const PRICE_BASES = [
 ] as const;
 export type PriceBasis = typeof PRICE_BASES[number];
 
+/** Commodities the AGMARKNET import routes accept, as named in commodities.canonical_name. */
+export const AGMARKNET_COMMODITIES = ["Arecanut", "Black Pepper"] as const;
+
 export const CAPABILITIES = [
   "daily_prices", "analytics", "market_comparison", "monthly_history", "forecast",
   "cooperative_mamcos", "cooperative_tss", "cooperative_tumcos", "cooperative_tms",

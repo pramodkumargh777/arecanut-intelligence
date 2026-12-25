@@ -138,9 +138,9 @@ describe("commodity master after migration", () => {
     expect(normalizePrice(15000, "quintal", "kg", catalog.units)).toBe(150);
   });
 
-  it("exposes capability-driven feeds: pepper only via TUMCOS, other configured commodities none", () => {
+  it("exposes capability-driven feeds: pepper via TUMCOS and AGMARKNET, other configured commodities none", () => {
     expect(marketFeeds(findCommodity(catalog, "arecanut"))).toEqual(["mamcos", "tss", "tms", "tumcos", "official"]);
-    expect(marketFeeds(findCommodity(catalog, "black_pepper"))).toEqual(["tumcos"]);
+    expect(marketFeeds(findCommodity(catalog, "black_pepper"))).toEqual(["tumcos", "official"]);
     expect(capabilityStatus(findCommodity(catalog, "black_pepper"), "cooperative_tumcos")).toBe("available");
     expect(marketFeeds(findCommodity(catalog, "coffee"))).toEqual([]);
     expect(capabilityStatus(findCommodity(catalog, "coffee"), "daily_prices")).toBe("not_integrated");

@@ -8,6 +8,7 @@ import { ShareButton } from "../components/ShareButton";
 import { useChangeFlash } from "../components/useChangeFlash";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { varietyBySlug, varietyPath } from "../services/seo-pages";
+import { PEPPER_PATH } from "../services/pepper";
 import { CARD_VARIETIES, MARKET_PLACES, marketBySlug } from "../services/markets";
 import { setMyTown, useMyTown } from "../services/myTown";
 import { agmarknetVarietyName, apmcCatalogueOrder, apmcLabelMatches } from "../services/agmarknetVarieties";
@@ -33,6 +34,7 @@ import { WhatsAppIcon } from "../components/WhatsAppIcon";
 import { CONTACT } from "../services/brand";
 import { ArrivalsLeaders } from "../components/MarketArrivals";
 import { linkableUrl } from "../services/sourceLinks";
+import { PriceWatchCard, PriceWatchHit, type WatchBest } from "../components/PriceWatch";
 
 /** The three varieties most growers sell are picture cards; every other variety is in the "More varieties" list. */
 const HOME_VARIETIES = VARIETIES.filter((item) => item.everyday);
@@ -53,7 +55,7 @@ const COPY = defineCopy({
     sellOrHold: "ಈಗ ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ?",
     sellOrHoldHint: "ಹಿಂದಿನ ವರ್ಷಗಳಲ್ಲಿ ಏನಾಯಿತು ನೋಡಿ",
     ask: "ಪ್ರಶ್ನೆ ಕೇಳಿ",
-    askHint: "ದರ, ರೋಗ, ಹವಾಮಾನದ ಬಗ್ಗೆ",
+    askHint: "ದರ, ರೋಗ, ಹವಾಮಾನದ ಬಗ್ಗೆ", pepper: "ಕಾಳುಮೆಣಸು ಧಾರಣೆ", pepperHint: "ಇಂದಿನ ಬೆಲೆ, ಊರುವಾರು",
     longHistory: "2014ರಿಂದ ಧಾರಣೆ",
     longHistoryHint: "ಪ್ರತಿ ತಿಂಗಳ ದರ, 50ಕ್ಕೂ ಹೆಚ್ಚು ಮಾರುಕಟ್ಟೆಗಳಿಂದ",
     highest: "ಈ ದಿನದ ಅತಿ ಹೆಚ್ಚು ದರ",
@@ -143,7 +145,7 @@ const COPY = defineCopy({
     sellOrHold: "Sell now or wait?",
     sellOrHoldHint: "See what happened in past years",
     ask: "Ask a question",
-    askHint: "About rates, disease or weather",
+    askHint: "About rates, disease or weather", pepper: "Black pepper price", pepperHint: "Today's price, by town",
     longHistory: "Prices since 2014",
     longHistoryHint: "Every month, from 50+ markets",
     highest: "Highest that day",
@@ -574,6 +576,8 @@ export function HomePage() {
     const history = historyFor(source.key);
     return [{ source, latest, low: Math.min(...prices), high: Math.max(...prices), count: sameDay.length, breadth: marketBreadth(sameDay.map((row) => priceChange(row, history))) }];
   });
+  // The price watch compares against the best cooperative average in the latest reports (each source on its own date).
+  const watchBest: WatchBest = glance.reduce<WatchBest>((top, { source, latest, high }) => !top || high > top.price ? { price: high, source: source.en, date: dateText(latest, language) } : top, null);
   const shareLabels = { share: copy.share, opening: copy.shareOpening, shared: copy.shareDone, whatsapp: copy.shareWhatsapp };
   // Rows outside the collapsed set animate in when the card is expanded and out when it is collapsed.
   const reveal = (key: string, row: CooperativeQuote, collapsed: CooperativeQuote[]) => collapsed.includes(row) ? undefined : cards[key] === "closing" ? "out" as const : "in" as const;
@@ -624,6 +628,8 @@ export function HomePage() {
           <WhatsAppIcon size={16} /><span>{copy.followShort}</span></a>
       </div>
     </section>
+
+    <PriceWatchHit variety={variety.key} varietyLabel={varietyName(variety)} best={watchBest} />
 
     {/* Variety and town share one row on wider screens and stack on phones. */}
     <div className="home-filters" data-nosnippet="">
@@ -800,11 +806,14 @@ export function HomePage() {
 
     <ArrivalsLeaders town={town} />
 
+    <PriceWatchCard variety={variety.key} varietyLabel={varietyName(variety)} best={watchBest} today={today} />
+
     <section className="home-price-section" aria-labelledby="home-tools-heading">
     <div className="home-section-heading"><h2 id="home-tools-heading">{copy.otherTools}</h2></div>
     <nav className="home-actions" aria-label={copy.otherTools}>
       <Link to="/sell-or-hold"><strong>{copy.sellOrHold}</strong><span>{copy.sellOrHoldHint}</span><ArrowRight size={18} aria-hidden="true" /></Link>
       <Link to="/monthly-trends?series=long"><strong>{copy.longHistory}</strong><span>{copy.longHistoryHint}</span><ArrowRight size={18} aria-hidden="true" /></Link>
+      <Link to={PEPPER_PATH}><strong>{copy.pepper}</strong><span>{copy.pepperHint}</span><ArrowRight size={18} aria-hidden="true" /></Link>
       <Link to="/assistant"><strong>{copy.ask}</strong><span>{copy.askHint}</span><ArrowRight size={18} aria-hidden="true" /></Link>
     </nav>
     </section>
