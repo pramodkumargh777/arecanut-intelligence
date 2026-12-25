@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { calendarDateToTime, calendarTodayIST, DAY_MS, formatCalendarDate, formatPeriodKannada, MONTH_NAMES_EN, MONTH_NAMES_EN_SHORT, MONTH_NAMES_KN } from "../../../shared/dates";
 import { holdBreakEvenPercent, holdHistory } from "../../../shared/hold-history";
+import { CropSwitch } from "../components/CropSwitch";
 import { AboutData } from "../components/AboutData";
 import { HoldOutcomeChart } from "../components/HoldOutcomeChart";
 import { LazyLineChart } from "../components/LazyCharts";
@@ -297,6 +298,7 @@ export function PepperPage() {
   const highest = hub?.months.reduce((best, item) => item[1] > best[1] ? item : best, hub.months[0]);
   const age = reference ? ageDays(reference.newest, today) : 0;
   return <div className="page-stack home pepper" lang={language}>
+    <CropSwitch current="pepper" />
     <section className="home-heading"><h1>{copy.title}</h1><p>{copy.intro}</p></section>
     {pending ? <section className="rate-card"><SkeletonRows label={copy.loading} rows={4} /></section>
       : failed ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={retry} /> : <>

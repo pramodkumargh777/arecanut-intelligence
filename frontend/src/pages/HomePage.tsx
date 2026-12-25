@@ -9,6 +9,7 @@ import { useChangeFlash } from "../components/useChangeFlash";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { varietyBySlug, varietyPath } from "../services/seo-pages";
 import { PEPPER_PATH } from "../services/pepper";
+import { CropSwitch } from "../components/CropSwitch";
 import { CARD_VARIETIES, MARKET_PLACES, marketBySlug } from "../services/markets";
 import { setMyTown, useMyTown } from "../services/myTown";
 import { agmarknetVarietyName, apmcCatalogueOrder, apmcLabelMatches } from "../services/agmarknetVarieties";
@@ -617,6 +618,7 @@ export function HomePage() {
     })}</ul>
   </section> : !townLoading && <p className="home-note home-note-callout">{copy.townEmpty(townName)}</p>);
   return <div className="page-stack home" lang={language}>
+    <CropSwitch current="arecanut" />
     <section className="home-hero">
       <div><h1>{copy.title}</h1><p>{copy.subtitle}</p></div>
       {/* The report date, and beside it the WhatsApp Channel that brings these rates every morning. The footer's
