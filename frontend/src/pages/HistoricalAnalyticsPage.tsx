@@ -20,6 +20,8 @@ import { exportableUrl, linkableUrl } from "../services/sourceLinks";
 const PriceChart = lazy(() => import("../components/PriceChart").then((module) => ({ default: module.PriceChart })));
 /** A price in whole rupees for reading; the CSV export keeps the exact figure. */
 const wholeRupees = (value: number | null) => value === null ? "—" : `₹${Math.round(value).toLocaleString("en-IN")}`;
+/** A change as people read it: one decimal, a true minus sign, and a plus for a rise ("−20.7%", "+3.2%"). */
+const signedPercent1 = (value: number | null) => value === null ? "—" : `${value > 0 ? "+" : value < 0 ? "\u2212" : ""}${Math.abs(value).toFixed(1)}%`;
 const number = (value: number | null) => value === null ? "—" : value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const completed = completedMonthIST;
 
@@ -237,8 +239,8 @@ export function HistoricalAnalyticsPage() {
       <section className="snapshot-grid">
         <article className="snapshot-card"><div className="card-kicker">{t.coverage}</div><div className="snapshot-value">{data.observed_months} / {data.expected_months}</div><p>{(long ? t.coverageHintLong : t.coverageHint)(data.reporting_months)}</p></article>
         <article className="snapshot-card"><div className="card-kicker">{t.latestMonth}</div><div className="snapshot-value">{latest ? format.month(latest.reporting_month) : t.none}</div><p>{t.latestHint(latest?.fetched_at ? format.timestamp(latest.fetched_at) : c.never)}</p></article>
-        <article className="snapshot-card"><div className="card-kicker">{t.yoy}</div><div className="snapshot-value">{number(latest?.yoy_percent ?? null)}{latest?.yoy_percent != null ? "%" : ""}</div><p>{t.yoyHint}</p></article>
-        <article className="snapshot-card"><div className="card-kicker">{t.volatility}</div><div className="snapshot-value">{number(latest?.volatility_percent ?? null)}{latest?.volatility_percent != null ? "%" : ""}</div><p>{t.volatilityHint}</p></article>
+        <article className="snapshot-card"><div className="card-kicker">{t.yoy}</div><div className={`snapshot-value${latest?.yoy_percent ? latest.yoy_percent > 0 ? " hold-up" : " hold-down" : ""}`}>{signedPercent1(latest?.yoy_percent ?? null)}</div><p>{t.yoyHint}</p></article>
+        <article className="snapshot-card"><div className="card-kicker">{t.volatility}</div><div className="snapshot-value">{latest?.volatility_percent == null ? "—" : `${latest.volatility_percent.toFixed(1)}%`}</div><p>{t.volatilityHint}</p></article>
       </section>
       <section className="panel"><div className="panel-heading"><div><h2>{long ? t.observedTitleLong(variety) : t.observedTitle(variety)}</h2><p>{t.observedHint(data.state)}</p>
         {long && data.long_history && <p>{t.longNote(String(data.long_history.median_abs_gap_pct ?? "—"), String(data.long_history.same_direction_pct ?? "—"), data.long_history.compared_months)}</p>}

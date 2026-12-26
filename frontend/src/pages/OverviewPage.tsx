@@ -16,6 +16,7 @@ const PriceChart = lazy(() => import("../components/PriceChart").then((module) =
 
 import { defineCopy, useCopy, useFormat } from "../services/language";
 import { COMMON } from "../services/commonCopy";
+import { titleCase } from "../services/places";
 
 const COPY = defineCopy({
   en: {
@@ -139,7 +140,7 @@ export function OverviewPage() {
         <article className="snapshot-card featured-card">
           <div className="card-kicker"><span>{t.referenceIndex(variety)}</span><TrendingUp size={18} /></div>
           <div className="snapshot-value">{data.index_status === "available" ? money(data.reference_price) : "—"}<small>{t.perQuintal}</small></div>
-          {data.index_status === "available" && data.absolute_change != null ? <div className={`change-line ${changePositive ? "positive" : "negative"}`}>{changePositive ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}{money(Math.abs(data.absolute_change))} <span>{t.vsPrevious(Math.abs(data.percent_change ?? 0).toFixed(2))}</span></div> : <div className="card-hint">{t.appearsLater}</div>}
+          {data.index_status === "available" && data.absolute_change != null ? <div className={`change-line ${changePositive ? "positive" : "negative"}`}>{changePositive ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}{money(Math.abs(data.absolute_change))} <span>{t.vsPrevious(Math.abs(data.percent_change ?? 0).toFixed(1))}</span></div> : <div className="card-hint">{t.appearsLater}</div>}
           <div className="feature-foot"><ShieldCheck size={14} /> {t.exactVariety(data.reporting_markets)}</div>
           <p>{t.benchmark(data.benchmark_reporting_date ? niceDate(data.benchmark_reporting_date) : c.unavailable)} {data.latest_reporting_date !== data.benchmark_reporting_date && t.olderPoint}</p>
         </article>
@@ -152,12 +153,12 @@ export function OverviewPage() {
         <article className="snapshot-card">
           <div className="card-kicker"><span>{t.highest}</span><ArrowUpRightFromSquare size={16} /></div>
           <div className="snapshot-value">{money(data.highest_market?.modal_price)}<small>{t.perQuintal}</small></div>
-          <div className="market-name">{data.highest_market?.market_name ?? t.awaiting}</div>
+          <div className="market-name">{data.highest_market ? titleCase(data.highest_market.market_name) : t.awaiting}</div>
         </article>
         <article className="snapshot-card">
           <div className="card-kicker"><span>{t.lowest}</span><ArrowDownRight size={16} /></div>
           <div className="snapshot-value">{money(data.lowest_market?.modal_price)}<small>{t.perQuintal}</small></div>
-          <div className="market-name">{data.lowest_market?.market_name ?? t.awaiting}</div>
+          <div className="market-name">{data.lowest_market ? titleCase(data.lowest_market.market_name) : t.awaiting}</div>
         </article>
       </section>
 
@@ -169,14 +170,14 @@ export function OverviewPage() {
         </article>
         <article className="panel pulse-panel">
           <div className="panel-heading"><div><h2>{t.pulse}</h2><p>{t.pulseHint}</p></div><span className="pulse-badge">{t.evidence}</span></div>
-          {index.isLoading && variety ? <LoadingState label={t.calculating} /> : index.error ? <ErrorState error={index.error} onRetry={() => void index.refetch()} /> : pulseChange !== null && currentPulse && previousPulse ? <div className="pulse-empty"><span className="pulse-icon"><TrendingUp size={18} /></span><strong>{t.moved(variety, pulseChange >= 0, money(Math.abs(pulseChange)))}</strong><p>{t.movedDetail(niceDate(previousPulse.reporting_date), niceDate(currentPulse.reporting_date), Math.abs(pulsePercent ?? 0).toFixed(2), currentPulse.market_count)}</p><div className="pulse-rule"><span className="pulse-rule-mark" /> {t.historicalOnly}</div></div> : <div className="pulse-empty"><span className="pulse-icon"><TrendingUp size={18} /></span><strong>{t.notEnough}</strong><p>{t.withheld}</p><div className="pulse-rule"><span className="pulse-rule-mark" /> {t.multipleMarkets}</div></div>}
+          {index.isLoading && variety ? <LoadingState label={t.calculating} /> : index.error ? <ErrorState error={index.error} onRetry={() => void index.refetch()} /> : pulseChange !== null && currentPulse && previousPulse ? <div className="pulse-empty"><span className="pulse-icon"><TrendingUp size={18} /></span><strong>{t.moved(variety, pulseChange >= 0, money(Math.abs(pulseChange)))}</strong><p>{t.movedDetail(niceDate(previousPulse.reporting_date), niceDate(currentPulse.reporting_date), Math.abs(pulsePercent ?? 0).toFixed(1), currentPulse.market_count)}</p><div className="pulse-rule"><span className="pulse-rule-mark" /> {t.historicalOnly}</div></div> : <div className="pulse-empty"><span className="pulse-icon"><TrendingUp size={18} /></span><strong>{t.notEnough}</strong><p>{t.withheld}</p><div className="pulse-rule"><span className="pulse-rule-mark" /> {t.multipleMarkets}</div></div>}
           <Link to="/data-quality" className="panel-bottom-link">{t.howVerified} <ArrowUpRightFromSquare size={14} /></Link>
         </article>
       </section>
 
       <section className="panel table-panel">
         <div className="panel-heading"><div><h2>{t.latestQuotes}</h2><p>{t.latestHint(niceDate(data.latest_reporting_date), variety)}</p></div><Link to="/prices?feed=official" className="subtle-link">{t.exploreAll} <ArrowUpRightFromSquare size={14} /></Link></div>
-        {prices.isLoading && variety ? <LoadingState label={t.loadingQuotes} /> : prices.error ? <ErrorState error={prices.error} onRetry={() => void prices.refetch()} /> : !variety ? <div className="table-empty">{t.quotesLater}</div> : !prices.data?.data.length ? <div className="table-empty">{t.noQuotes}</div> : <div className="table-scroll" tabIndex={0} role="region" aria-label={t.tableAria}><table><caption>{t.caption}</caption><thead><tr><th scope="col">{c.market}</th><th scope="col">{c.district}</th><th scope="col">{c.variety}</th><th scope="col" className="numeric">{t.minPrice}</th><th scope="col" className="numeric">{t.modalPrice}</th><th scope="col" className="numeric">{t.maxPrice}</th><th scope="col">{t.reported}</th><th scope="col">{c.source}</th></tr></thead><tbody>{prices.data.data.map((row) => <tr key={row.id}><td className="table-market">{row.market_name}</td><td>{row.district}</td><td lang="en">{row.variety_name}</td><td className="numeric">{money(row.minimum_price)}</td><td className="table-price numeric">{money(row.modal_price)}</td><td className="numeric">{money(row.maximum_price)}</td><td>{niceDate(row.reporting_date)}</td><td><span className="source-tag">{row.source_name}</span></td></tr>)}</tbody></table></div>}
+        {prices.isLoading && variety ? <LoadingState label={t.loadingQuotes} /> : prices.error ? <ErrorState error={prices.error} onRetry={() => void prices.refetch()} /> : !variety ? <div className="table-empty">{t.quotesLater}</div> : !prices.data?.data.length ? <div className="table-empty">{t.noQuotes}</div> : <div className="table-scroll" tabIndex={0} role="region" aria-label={t.tableAria}><table><caption>{t.caption}</caption><thead><tr><th scope="col">{c.market}</th><th scope="col">{c.district}</th><th scope="col">{c.variety}</th><th scope="col" className="numeric">{t.minPrice}</th><th scope="col" className="numeric">{t.modalPrice}</th><th scope="col" className="numeric">{t.maxPrice}</th><th scope="col">{t.reported}</th><th scope="col">{c.source}</th></tr></thead><tbody>{prices.data.data.map((row) => <tr key={row.id}><td className="table-market">{titleCase(row.market_name)}</td><td>{row.district}</td><td lang="en">{row.variety_name}</td><td className="numeric">{money(row.minimum_price)}</td><td className="table-price numeric">{money(row.modal_price)}</td><td className="numeric">{money(row.maximum_price)}</td><td>{niceDate(row.reporting_date)}</td><td><span className="source-tag">{row.source_name}</span></td></tr>)}</tbody></table></div>}
       </section>
       <AboutData><p>{t.about}</p></AboutData>
     </div>

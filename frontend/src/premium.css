@@ -337,3 +337,6 @@ td, dd, time, .roll-face, .rate-row, .chart-stats, .arrivals-figure, .arrivals-l
   .price-watch-field.is-invalid, .price-watch-target svg, .price-watch-target svg path, .price-watch-hit-dot { animation: none !important; }
 }
 .price-watch-status { display: grid; gap: 10px; }
+/* A rise reads green at a glance, like the fall reads red: --up alone is a deep green that looks grey at chip size. */
+.variety-month-chip.hold-up { color: var(--brand); background: color-mix(in srgb, var(--brand-leaf) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-leaf) 40%, transparent); }
+.fx-result svg { flex: none; margin-right: 3px; vertical-align: -2px; }

@@ -39,8 +39,17 @@ const placeKey = (name: string) => standardName(name.trim().split(/\s+/).find((w
 /** A place's other spellings, in lower case: ["tumkur", "tumakur"] for Tumakuru (or for Tumkur). */
 export const placeSpellings = (name: string) => PLACE_ALIASES[standardName(name)] ?? [];
 
-/** "SHIVAMOGGA" as "Shivamogga": some sources publish names in capitals, others not, and they sit side by side. */
-const titleCase = (name: string) => name === name.toUpperCase() ? name.toLowerCase().replace(/(^|[\s(-])\p{L}/gu, (start) => start.toUpperCase()) : name;
+/** Words that stay in capitals when a name is title-cased: market bodies and sources. */
+const KEEP_CAPS = new Set(["APMC", "TSS", "TMS", "MAMCOS", "TUMCOS", "KRAMA", "AGMARKNET", "RMC", "PACS"]);
+
+/**
+ * "SHIVAMOGGA" as "Shivamogga": some sources publish names in capitals, others not, and they sit side by side.
+ * "SAGARA" → "Sagara", "SHIVAMOGGA (NEW)" → "Shivamogga (New)", "APMC THIRTHAHALLI" → "APMC Thirthahalli",
+ * "H.D.KOTE" → "H.D.Kote". Names already in mixed case are left as the source wrote them.
+ */
+export const titleCase = (name: string) => name !== name.toUpperCase() ? name
+  : name.toLowerCase().replace(/(^|[\s(\-./])(\p{L}+)/gu, (_, start: string, word: string) =>
+    start + (KEEP_CAPS.has(word.toUpperCase()) ? word.toUpperCase() : word[0].toUpperCase() + word.slice(1)));
 
 export function placeName(name: string, language: Language) {
   return language === "kn" ? PLACE_NAMES_KN[standardName(name)] ?? name : titleCase(name);
