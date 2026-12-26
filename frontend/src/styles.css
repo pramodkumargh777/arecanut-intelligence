@@ -50,7 +50,7 @@
   --warn-bg: #fffbeb; --warn-ink: #92400e; --warn-line: #fde68a;
   --bad-bg: #fef2f2; --bad-ink: #991b1b; --bad-line: #fecaca;
   /* A price that rose or fell: one pair for every arrow, chip and table cell. */
-  --up: var(--up);
+  --up: #166534;
   --down: var(--bad-ink);
   /* Three radii: controls and chips, cards, and feature panels. */
   --radius-sm: 10px;
