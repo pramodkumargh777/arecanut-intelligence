@@ -13,6 +13,7 @@ import { SourceLabel, StatusBadge } from "./Scorecard";
 import { SelectField } from "./SelectPopover";
 import { useChartPalette } from "./chartPalette";
 import { useTheme } from "../services/theme";
+import { titleCase } from "../services/places";
 
 const money = (value: number | null) => value == null ? "—" : `₹${Math.round(value).toLocaleString("en-IN")}`;
 
@@ -174,7 +175,7 @@ function ArrivalPricePanel() {
       : !pairs.length ? <EmptyState title={t.noPairsTitle}>{t.noPairsMessage} {t.importArrivals} <Link to="/supply">{t.supplyLink}</Link></EmptyState>
       : <div className="table-scroll" tabIndex={0} role="region" aria-label={t.pairsAria}><table><caption className="sr-only">{t.pairsCaption}</caption>
         <thead><tr><th scope="col">{c.reportingDate}</th><th scope="col">{c.market}</th><th scope="col">{c.variety}</th><th scope="col" className="numeric">{t.arrivalsTonnes}</th><th scope="col" className="numeric">{c.modal}</th></tr></thead>
-        <tbody>{pairs.slice(-20).reverse().map((pair) => <tr key={`${pair.observation_date}:${pair.market}:${pair.variety}`}><td>{format.date(pair.observation_date)}</td><td className="table-market">{pair.market}</td><td lang="en">{pair.variety}</td><td className="numeric">{pair.quantity_tonnes!.toLocaleString("en-IN")}</td><td className="numeric">{money(pair.modal_price)}</td></tr>)}</tbody></table></div>}
+        <tbody>{pairs.slice(-20).reverse().map((pair) => <tr key={`${pair.observation_date}:${pair.market}:${pair.variety}`}><td>{format.date(pair.observation_date)}</td><td className="table-market">{titleCase(pair.market)}</td><td lang="en">{pair.variety}</td><td className="numeric">{pair.quantity_tonnes!.toLocaleString("en-IN")}</td><td className="numeric">{money(pair.modal_price)}</td></tr>)}</tbody></table></div>}
     {pairs.length > 0 && <p className="panel-note">{t.pairsSummary(pairs.length, Math.min(...pairs.map((pair) => pair.quantity_tonnes!)).toLocaleString("en-IN"), Math.max(...pairs.map((pair) => pair.quantity_tonnes!)).toLocaleString("en-IN"))} {t.caution}</p>}
     <div className="chart-foot"><SourceLabel>{t.arrivalsSource(query.data ? `${format.date(query.data.requested_range.from)} – ${format.date(query.data.requested_range.to)}` : t.lastYear)}</SourceLabel></div>
   </article>;

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import type { Forecast, ForecastData, Outlook, OutlookHorizon } from "../services/modules";
 import { defineCopy, useCopy, useFormat } from "../services/language";
 import { LazyOutlookChart } from "./LazyCharts";
@@ -215,7 +215,7 @@ export function PriceOutlook({ variety, outlook, forecast, evaluation, prices, h
             </span>
             <span role="cell" className="num fx-muted"><small className="po-cell-label">{t.colEstimate} </small>{rupees(row.estimate)}</span>
             <span role="cell" className="num"><small className="po-cell-label">{t.colActual} </small><strong>{rupees(row.actual)}</strong></span>
-            <span role="cell"><span className={`fx-result ${row.inside ? "is-hit" : "is-miss"}`}><span aria-hidden="true">{row.inside ? "✓" : "✕"}</span> <span className="sr-only">{row.inside ? t.inside : t.outside} · </span>{t.off(rupees(row.miss))}</span></span>
+            <span role="cell"><span className={`fx-result ${row.inside ? "is-hit" : "is-miss"}`}>{row.inside ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />} <span className="sr-only">{row.inside ? t.inside : t.outside} · </span>{t.off(rupees(row.miss))}</span></span>
           </div>)}
         </div>
       </section>}

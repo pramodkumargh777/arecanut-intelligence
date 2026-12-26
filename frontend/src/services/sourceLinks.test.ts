@@ -32,3 +32,17 @@ describe("source links", () => {
     expect(linkableUrl("/files/report.pdf")).toBe("/files/report.pdf");
   });
 });
+
+import { titleCase } from "./places";
+describe("place names in title case", () => {
+  it("tidies capitals but keeps acronyms, initials and mixed-case names", () => {
+    expect(titleCase("SAGARA")).toBe("Sagara");
+    expect(titleCase("APMC THIRTHAHALLI")).toBe("APMC Thirthahalli");
+    expect(titleCase("SHIVAMOGGA (NEW)")).toBe("Shivamogga (New)");
+    expect(titleCase("H.D.KOTE")).toBe("H.D.Kote");
+    expect(titleCase("K.R. NAGAR")).toBe("K.R. Nagar");
+    expect(titleCase("Hosanagara")).toBe("Hosanagara");
+    expect(titleCase("ಶಿರಸಿ")).toBe("ಶಿರಸಿ");
+    expect(titleCase("")).toBe("");
+  });
+});

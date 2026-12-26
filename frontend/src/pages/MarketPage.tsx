@@ -24,6 +24,8 @@ import { shareMessage } from "../services/share";
 import { pepperPlaceOf, pepperTownPath } from "../services/pepper";
 import { NotFoundPage } from "./NotFoundPage";
 import { linkableUrl } from "../services/sourceLinks";
+import { placeName } from "../services/places";
+import { FRESH_SOURCES, FRESH_VARIETY, freshTownText, isFreshRate, isFreshSearchTown } from "../services/freshArecanut";
 
 /** APMC rows are looked for over the same window as the cooperative branch rates. */
 const WINDOW_DAYS = 45;
@@ -63,6 +65,7 @@ const COPY = defineCopy({
     showAll: (count: number) => `ಎಲ್ಲ ${count} ತಳಿಗಳನ್ನು ತೋರಿಸಿ`, showFewer: "ಕಡಿಮೆ ತೋರಿಸಿ",
     saveTown: "ಇದು ನನ್ನ ಊರು", savedTown: "ನನ್ನ ಊರು", savedTownHint: "ಮುಖಪುಟದಲ್ಲಿ ಈ ಊರಿನ ದರ ಮೊದಲು ಕಾಣುತ್ತದೆ. ಮತ್ತೆ ಒತ್ತಿದರೆ ತೆಗೆಯುತ್ತದೆ.",
     latestReport: "ಇತ್ತೀಚಿನ ವರದಿ",
+    freshMore: "ಹಸಿ ಅಡಿಕೆ ಧಾರಣೆ, ಶಾಖೆವಾರು",
     pepper: (place: string) => `${place} ಕಾಳುಮೆಣಸು ಧಾರಣೆ`, pepperHint: "ಇದೇ ಎಪಿಎಂಸಿಯ ಇಂದಿನ ಕಾಳುಮೆಣಸು ಬೆಲೆ",
   },
   en: {
@@ -99,6 +102,7 @@ const COPY = defineCopy({
     showAll: (count: number) => `Show all ${count} varieties`, showFewer: "Show fewer",
     saveTown: "Set as my town", savedTown: "My town", savedTownHint: "The home page shows this town's rate first. Tap again to remove.",
     latestReport: "Latest report",
+    freshMore: "Hasi adike rate by branch",
     pepper: (place: string) => `${place} black pepper price`, pepperHint: "Today's pepper price at the same APMC",
   },
 });
@@ -183,6 +187,25 @@ function coopLines(source: CooperativeSource, rows: CooperativeQuote[], language
     return { key: row.id, name, to: variety ? varietyPath(variety.key) : undefined, label: source === "tumcos" ? undefined : row.variety, labelLang: "en",
       date: row.reporting_date, price: row.average_price, minimum: row.minimum_price, maximum: row.maximum_price };
   });
+}
+
+/** Fresh (undried) nuts, for a town people search them in: says no rate is published there and shows the nearest that is. */
+function FreshRates({ place, today, language }: { place: MarketPlace; today: string; language: Language }) {
+  const copy = COPY[language], text = freshTownText(place);
+  const oldest = new Date(calendarDateToTime(today) - (WINDOW_DAYS - 1) * DAY_MS).toISOString().slice(0, 10);
+  const queries = useQueries({ queries: FRESH_SOURCES.flatMap((source) => (FRESH_VARIETY.labels[source] ?? []).map((label) => ({
+    queryKey: ["cooperative", source, label, "fresh-town"], queryFn: () => api.cooperativePrices(source, label, "arecanut", {}, 10), refetchInterval: 300_000,
+  }))) });
+  const lines: Line[] = queries.flatMap((query) => (query.data?.latest_by_branch ?? []).filter((row) => row.average_price !== null && row.reporting_date >= oldest).map((row) => ({
+    key: row.id, name: `${COOPERATIVE_NAMES[query.data!.source][language]} · ${placeName(row.branch, language)}`,
+    date: row.reporting_date, price: row.average_price, minimum: row.minimum_price, maximum: row.maximum_price })));
+  return <div className="rate-grid"><section className="rate-card rate-card-wide" aria-labelledby="market-fresh">
+    <header className="rate-card-head"><div><h2 id="market-fresh" className="market-card-title">{text.title[language]}</h2><span className="rate-card-basis">{copy.tssBasis}</span></div></header>
+    <p className="rate-card-note-top">{text.lead[language]}</p>
+    {lines.length ? rateList(lines, today, language) : queries.some((query) => query.isPending) ? <SkeletonRows label={copy.loading} rows={3} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
+    <p className="rate-card-note-top">{text.note[language]}</p>
+    <footer className="rate-card-foot"><Link to={varietyPath(FRESH_VARIETY.key)}>{copy.freshMore} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+  </section></div>;
 }
 
 export function MarketPage() {
@@ -306,6 +329,8 @@ export function MarketPage() {
         </section>}
       </div>;
     })()}
+
+    {isFreshSearchTown(place) && !apmcRates.some((row) => isFreshRate({ name: row.variety_name })) && <FreshRates place={place} today={today} language={language} />}
 
     {/* The same date in past years, for the APMC varieties shown above (a grower asked for it, Dec 2026). */}
     {place.apmc && apmcLines.length > 0 && (() => {
