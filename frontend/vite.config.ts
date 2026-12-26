@@ -13,6 +13,7 @@ import { FAQ_FILE, faqJsonLd, UPDATE_QUESTION, type FaqFile, type FaqItem } from
 import { ABOUT_FILE, type AboutEntry, type AboutFile } from "./src/services/about";
 import { GRADE_NOTES, GUIDE_PATH, RASHI_CHALI_GUIDE, VARIETY_HUB_PATH, VARIETY_HUB_TEXT } from "./src/services/guides";
 import { addPrice, buildTownHistory, TOWN_HISTORY_DIR, townHistoryFile, type DailyPrices, type TownHistory } from "./src/services/townHistory";
+import { FRESH_SEARCH_TOWNS, FRESH_VARIETY, freshTownText, isFreshRate, isFreshSearchTown } from "./src/services/freshArecanut";
 import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE, type ApmcRate, type ArrivalDays, type ArrivalDayRow } from "./src/services/apmcRates";
 
 import { MONTH_NAMES_KN } from "../shared/dates";
@@ -301,8 +302,17 @@ function yearsHtml(place: MarketPlace, history: TownHistory) {
     + `<table><thead><tr><th>ವರ್ಷ · Year</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
+/** The fresh-nut section of a town searched for it, as the live page shows it. Empty for every other town. */
+function freshHtml(place: MarketPlace, fresh: Rate[]) {
+  if (!fresh.length) return "";
+  const { title, lead, note } = freshTownText(place);
+  return `<h2>${escapeHtml(title.kn)} · ${escapeHtml(title.en)}</h2><p lang="kn">${escapeHtml(lead.kn)}</p><p lang="en">${escapeHtml(lead.en)}</p>${rateTable(fresh)}`
+    + `<p lang="kn">${escapeHtml(note.kn)}</p><p lang="en">${escapeHtml(note.en)}</p>`
+    + `<p><a href="${varietySeo(FRESH_VARIETY).path}">ಹಸಿ ಅಡಿಕೆ ಧಾರಣೆ, ಶಾಖೆವಾರು · Hasi adike rate by branch</a></p>`;
+}
+
 /** A town's rates as plain HTML, the same rows the town page shows once it loads. */
-function placeHtml(place: MarketPlace, rows: PlaceRate[], history: TownHistory | null = null, about: AboutEntry | null = null) {
+function placeHtml(place: MarketPlace, rows: PlaceRate[], history: TownHistory | null = null, about: AboutEntry | null = null, fresh: Rate[] = []) {
   const lastYear = history ? lastYearTable(history) : null;
   const newest = rows.length ? newestOf(rows.map((row) => row.date)) : "";
   const body = rows.map((row) => `<tr><td>${escapeHtml(row.source)}</td><td>${escapeHtml(row.name)}</td><td><time datetime="${row.date}">${bilingualDay(row.date)}</time></td><td>${rupees(row.price)}</td><td>${row.minimum !== null && row.maximum !== null ? `${rupees(row.minimum)} – ${rupees(row.maximum)}` : ""}</td></tr>`).join("");
@@ -313,6 +323,7 @@ function placeHtml(place: MarketPlace, rows: PlaceRate[], history: TownHistory |
     + (newest ? `<p>ಇತ್ತೀಚಿನ ವರದಿ · Latest reported: <time datetime="${newest}">${bilingualDay(newest)}</time>.</p>` : "")
     + `<table><thead><tr><th>ಮೂಲ · Source</th><th>ತಳಿ · Variety</th><th>ದಿನಾಂಕ · Date</th><th>ದರ · Rate</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${body}</tbody></table>`
     + `<p>ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆ; ಮೂಲಗಳನ್ನು ಒಟ್ಟುಗೂಡಿಸಿಲ್ಲ. Rates as each source publishes them; sources are never combined.</p>`
+    + freshHtml(place, fresh)
     + (about ? aboutHtml(about) : "") + (lastYear ? historyHtml(place, lastYear) : "") + (history ? yearsHtml(place, history) : "") + `</main>`;
 }
 
@@ -376,8 +387,21 @@ function homeFaq(rates: Map<string, Rate[]>): FaqItem[] {
   return items.length ? [...items, UPDATE_QUESTION] : [];
 }
 
+/** "What is today's hasi adike rate in <town>?": that none is published there, and the nearest that is, with its dates. */
+function freshTownItem(place: MarketPlace, fresh: Rate[]): FaqItem[] {
+  if (!fresh.length) return [];
+  const part = (row: Rate, language: "kn" | "en") => `${COOPERATIVE_NAMES[row.source][language]} ${branchNames(row.branch)[language]} ${whole(row.average_price)} (${language === "kn" ? knDay(row.reporting_date) : dayText(row.reporting_date)})`;
+  return [{
+    q: { kn: `${place.kn} ಇಂದಿನ ಹಸಿ ಅಡಿಕೆ ರೇಟ್ ಎಷ್ಟು?`, en: `What is today's hasi adike (fresh arecanut) rate in ${place.en}?` },
+    a: {
+      kn: `${place.kn} ಹಸಿ ಅಡಿಕೆಗೆ ನಮ್ಮ ಮೂಲಗಳು ಪ್ರತ್ಯೇಕ ದರ ಪ್ರಕಟಿಸುವುದಿಲ್ಲ. ಹೋಲಿಕೆಗೆ ಶಿರಸಿ ಭಾಗದ ಸರಾಸರಿ ದರ: ${fresh.map((row) => part(row, "kn")).join("; ")}. ಹಸಿ ತೂಕದ ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ.`,
+      en: `Our sources publish no separate fresh-nut rate for ${place.en}. For comparison, averages around Sirsi: ${fresh.map((row) => part(row, "en")).join("; ")}. Per quintal of fresh weight.`,
+    },
+  }];
+}
+
 /** A town's questions: one per variety it reports (up to three), answered with each source's latest rate and date. */
-function townFaq(place: MarketPlace, rows: PlaceRate[]): FaqItem[] {
+function townFaq(place: MarketPlace, rows: PlaceRate[], fresh: Rate[] = []): FaqItem[] {
   const groups = new Map<string, PlaceRate[]>();
   for (const row of rows) if (row.short && row.price !== null) groups.set(row.short, [...(groups.get(row.short) ?? []), row]);
   const items = [...groups].slice(0, 3).map(([short, group]): FaqItem => {
@@ -392,7 +416,8 @@ function townFaq(place: MarketPlace, rows: PlaceRate[]): FaqItem[] {
       },
     };
   });
-  return items.length ? [...items, UPDATE_QUESTION] : [];
+  const asked = [...freshTownItem(place, fresh), ...items];
+  return asked.length ? [...asked, UPDATE_QUESTION] : [];
 }
 
 /** The questions as plain text in the page, for readers without scripts; the app shows them in a collapsed section. */
@@ -472,11 +497,9 @@ function townAbout(place: MarketPlace, rows: PlaceRate[], recent: Recent | null)
       en: `KRAMA (Karnataka's agricultural marketing department) reports ${quintals(market.week_quintals)} quintals of arecanut arriving at ${place.apmc} over ${market.week_days} report days, ${span.en}.${usual.en}`,
     });
   }
-  const hasFreshRow = rows.some((row) => {
-    const matched = row.key ? VARIETIES.find((item) => item.key === row.key) : undefined;
-    return matched?.group === "fresh" || /^(Raw|Hannadike|Neeradike)\b/i.test(row.name);
-  });
-  if (rows.length && !hasFreshRow) {
+  const hasFreshRow = rows.some(isFreshRate);
+  // A town searched for fresh nuts has a section of its own for them (freshHtml), so it needs no pointer here.
+  if (rows.length && !hasFreshRow && !isFreshSearchTown(place)) {
     paragraphs.push({
       kn: `ಈ ಪುಟದ ಮೂಲಗಳು ಇಲ್ಲಿ ಒಣ ಅಡಿಕೆ ದರ್ಜೆಗಳನ್ನು ಪ್ರಕಟಿಸಿವೆ; ಒಣಗಿಸದ ಹಸಿ ಅಡಿಕೆ (Hasi adike) ಟೆಂಡರ್ ದರಗಳಿಗೆ ಹಸಿ ಅಡಿಕೆ ಪುಟ ನೋಡಿ.`,
       en: `Sources on this page published dried grades here; cooperative undried (Hasi adike / raw arecanut) tender rates are on the Hasi adike page.`,
@@ -517,9 +540,15 @@ function varietyAbout(variety: GrowerVariety, rows: Rate[]): AboutEntry {
       .map((source) => `${COOPERATIVE_NAMES[source][language]} (${branches.filter((row) => row.source === source).map((row) => branchNames(row.branch)[language]).join(", ")})`);
     paragraphs.push({ kn: `ಕಳೆದ 30 ದಿನಗಳಲ್ಲಿ ದರ ಪ್ರಕಟಿಸಿದ ಶಾಖೆಗಳು: ${knList(by("kn"))}.`, en: `Branches that published a rate in the last 30 days: ${enList(by("en"))}.` });
   } else paragraphs.push({ kn: "ಕಳೆದ 30 ದಿನಗಳಲ್ಲಿ ಈ ದರ್ಜೆಯ ದರ ವರದಿಯಾಗಿಲ್ಲ.", en: "No rate for this grade was reported in the last 30 days." });
+  const asked = variety.key === FRESH_VARIETY.key ? MARKET_PLACES.filter(isFreshSearchTown).sort((a, b) => FRESH_SEARCH_TOWNS.indexOf(a.slug) - FRESH_SEARCH_TOWNS.indexOf(b.slug)) : [];
+  if (asked.length) paragraphs.push({
+    kn: `${knList(asked.map((place) => place.kn))} ಹಸಿ ಅಡಿಕೆಗೆ ಈ ಮೂಲಗಳು ಪ್ರತ್ಯೇಕ ದರ ಪ್ರಕಟಿಸುವುದಿಲ್ಲ; ಆ ಊರುಗಳ ಒಣ ಅಡಿಕೆ ದರ ಅವುಗಳ ಪುಟದಲ್ಲಿದೆ.`,
+    en: `These sources publish no separate fresh-nut rate for ${enList(asked.map((place) => place.en))}; the dried grades there are on each town's page.`,
+  });
   const towns = [...new Map(branches.map((row) => townOf(row.source, row.branch)).filter((place): place is MarketPlace => !!place).map((place) => [place.slug, place])).values()];
   const links = [
     ...towns.map((place) => ({ path: marketPath(place.slug), label: { kn: `${place.kn} ಅಡಿಕೆ ಧಾರಣೆ`, en: `${place.en} arecanut rate` } })),
+    ...asked.map((place) => ({ path: marketPath(place.slug), label: { kn: `${place.kn} ಹಸಿ ಅಡಿಕೆ ರೇಟ್`, en: `${place.en} hasi adike rate` } })),
     ...(variety.group === "rashi" || variety.group === "chali" ? [{ path: GUIDE_PATH, label: { kn: "ರಾಶಿ ಮತ್ತು ಚಾಲಿ ವ್ಯತ್ಯಾಸ", en: "Rashi vs Chali" } }] : []),
     { path: VARIETY_HUB_PATH, label: { kn: "ಎಲ್ಲ ಅಡಿಕೆ ದರ್ಜೆಗಳು", en: "All arecanut grades" } },
   ];
@@ -750,7 +779,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       mkdirSync(resolve(outDir, TOWN_HISTORY_DIR.slice(1)), { recursive: true });
       for (const [index, place] of MARKET_PLACES.entries()) {
         let content = "";
-        let rows: PlaceRate[] = [];
+        let rows: PlaceRate[] = [], fresh: Rate[] = [];
         const path = MARKET_PAGES[index + 1].path;
         const archived = place.apmc ? archive?.prices.get(place.apmc) : undefined;
         let history: TownHistory | null = place.apmc && archived ? buildTownHistory(place.apmc, archived) : null;
@@ -763,16 +792,17 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
           }
           try {
             rows = await placeRates(api, place);
+            if (isFreshSearchTown(place) && !rows.some(isFreshRate)) fresh = rates.get(FRESH_VARIETY.key) ?? [];
             if (rows.length || history) {
               about[path] = townAbout(place, rows, recent);
-              content = placeHtml(place, rows, history, about[path]);
+              content = placeHtml(place, rows, history, about[path], fresh);
             }
           }
           catch (error) { console.warn(`Rates were not written into ${place.en}'s page: ${error instanceof Error ? error.message : error}`); }
         }
         if (history) writeFileSync(resolve(outDir, townHistoryFile(place.slug).slice(1)), JSON.stringify(history));
         if (rows.length) { lastmod.set(path, newestOf(rows.map((row) => row.date))); townDates.push(lastmod.get(path)!); }
-        faq[path] = townFaq(place, rows);
+        faq[path] = townFaq(place, rows, fresh);
         // A town's cooperative rates lead its snippet when fresh; its APMC's named varieties stand in when they are not.
         const quoted = rows.filter((row) => row.short).map((row) => ({ name: row.short, date: row.date, price: row.price, apmc: row.source.startsWith("ಎಪಿಎಂಸಿ") }));
         // The description names only grades this page shows (not the generic "ರಾಶಿ, ಚಾಲಿ, ಬೆಟ್ಟೆ").

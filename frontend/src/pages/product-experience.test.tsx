@@ -1684,6 +1684,27 @@ describe("pages search engines may index", () => {
   });
 });
 
+describe("fresh arecanut in towns that publish no fresh rate", () => {
+  it("shows the section only in the towns people search, and never presents Sirsi's rate as the town's own", async () => {
+    const { FRESH_SEARCH_TOWNS, freshTownText, isFreshRate } = await import("../services/freshArecanut");
+    for (const slug of FRESH_SEARCH_TOWNS) {
+      const place = MARKET_PLACES.find((item) => item.slug === slug)!;
+      const text = freshTownText(place), page = marketSeo(place, [{ kn: "ರಾಶಿ", en: "Rashi" }]);
+      expect(text.lead.kn).toMatch(/ಪ್ರತ್ಯೇಕ ದರ ಪ್ರಕಟಿಸುವುದಿಲ್ಲ.*ಶಿರಸಿ/);
+      expect(text.lead.en).toMatch(/publish no separate rate.*around Sirsi/);
+      expect(page.kn.title.startsWith(`${place.kn} ಅಡಿಕೆ ರೇಟ್ ಇಂದು, ಹಸಿ ಅಡಿಕೆ ದರ`)).toBe(true);
+      expect(page.kn.description).toContain("ಹಸಿ ಅಡಿಕೆಗೆ ಶಿರಸಿ ಭಾಗದ ಟೆಂಡರ್ ದರ");
+      const html = render(<Routes><Route path="/market/:slug" element={<MarketPage />} /></Routes>, `/market/${slug}`);
+      expect(html).toContain("market-fresh");
+      expect(html).toContain('href="/variety/fresh-green"');
+    }
+    expect(marketSeo(MARKET_PLACES.find((item) => item.slug === "sagara")!).kn.title).not.toContain("ಹಸಿ");
+    expect(render(<Routes><Route path="/market/:slug" element={<MarketPage />} /></Routes>, "/market/sirsi")).not.toContain("market-fresh");
+    expect(isFreshRate({ key: "fresh-green", name: "" }) && isFreshRate({ name: "Raw (FAQ)" })).toBe(true);
+    expect(isFreshRate({ key: "rashi", name: "ರಾಶಿ · Rashi (Local)" })).toBe(false);
+  });
+});
+
 describe("search result descriptions", () => {
   it("keeps every page's description short enough for a results page (Kannada glyphs are wide)", async () => {
     const { SEO_PAGES, MARKETS_SEO, marketSeo, varietySeo } = await import("../services/seo-pages");

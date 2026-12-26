@@ -6,6 +6,7 @@
  * Kannada titles carry the English search phrase too, because the Kannada page is what a crawler sees first and growers
  * search in both scripts ("ಅಡಿಕೆ ಧಾರಣೆ", "adike rate", "arecanut price"). Name only sources and places the page shows.
  */
+import { isFreshSearchTown } from "./freshArecanut";
 import { VARIETIES, type GrowerVariety } from "./varieties";
 import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKETS_PATH, marketFromPath, marketPath, type MarketPlace } from "./markets";
 import { GUIDE_PATH, VARIETY_HUB_PATH } from "./guides";
@@ -314,15 +315,18 @@ export function marketSeo(place: MarketPlace, shown?: readonly TownGrade[] | num
   const join = (language: "kn" | "en") => placeSources(place, language).join(language === "kn" ? ", " : ", ");
   // The older English spelling many still search by ("today adike rate shimoga").
   const en = place.alias ? `${place.en} (${place.alias})` : place.en;
+  // Searched with "ಹಸಿ ಅಡಿಕೆ" too. The description says whose fresh rate the page has, so nobody opens it expecting the town's own.
+  const fresh = isFreshSearchTown(place);
   return {
     path: marketPath(place.slug), label: { kn: `${place.kn} ಅಡಿಕೆ ಧಾರಣೆ`, en: `${place.en} arecanut rate` },
     // Most searches say ರೇಟ್ ("ಸಾಗರ ಅಡಿಕೆ ರೇಟ್ today"; Search Console, 4 Dec 2026), so the title does and the
     // description says ಧಾರಣೆ. The visible heading keeps ಧಾರಣೆ.
-    kn: { title: `${place.kn} ಅಡಿಕೆ ರೇಟ್ ಇಂದು · ${en} adike rate today`,
+    kn: { title: `${place.kn} ಅಡಿಕೆ ರೇಟ್ ಇಂದು${fresh ? ", ಹಸಿ ಅಡಿಕೆ ದರ" : ""} · ${en} adike rate today`,
       // Under about 130 Kannada characters, so a results page shows it whole; the district is on the page itself.
-      description: townDescription(`${place.kn} ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ: ${join("kn")} ದರಗಳು.`, grades.map((grade) => grade.kn)) },
+      description: fresh ? `${place.kn} ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ: ${join("kn")} ದರಗಳು. ಹಸಿ ಅಡಿಕೆಗೆ ಶಿರಸಿ ಭಾಗದ ಟೆಂಡರ್ ದರ, ದಿನಾಂಕದೊಂದಿಗೆ.`
+        : townDescription(`${place.kn} ಇಂದಿನ ಅಡಿಕೆ ಧಾರಣೆ: ${join("kn")} ದರಗಳು.`, grades.map((grade) => grade.kn)) },
     en: { title: `${en} adike rate today: ${join("en")} arecanut prices | Areca Pulse`,
-      description: `Latest arecanut (adike) rates in ${en}, ${place.district.en}: ${join("en")}. ${grades.length ? `${grades.slice(0, 3).map((grade) => grade.en).join(", ")} and more` : "By variety"}, per quintal, each with its date and source.` },
+      description: `Latest arecanut (adike) rates in ${en}, ${place.district.en}: ${join("en")}. ${grades.length ? `${grades.slice(0, 3).map((grade) => grade.en).join(", ")} and more` : "By variety"}, per quintal, each with its date and source.${fresh ? " For hasi adike (fresh nuts), the latest tender rates around Sirsi." : ""}` },
   };
 }
 

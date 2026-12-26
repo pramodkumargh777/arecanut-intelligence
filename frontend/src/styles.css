@@ -2086,6 +2086,7 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .glance-trend.glance-trend-stale { color: var(--bad-ink); background: color-mix(in srgb, currentColor 10%, transparent); }
 /* "Your town's branch has not reported" sits above the other branches, on every screen size. */
 .rate-card .rate-card-note-top { display: block; margin: 0; padding: 10px 20px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.45; }
+.rate-card .rate-list + .rate-card-note-top { border-top: 1px solid var(--line); border-bottom: 0; }
 
 /* Town page: "This is my town" beside Share. */
 .market-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
