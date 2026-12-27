@@ -2,12 +2,13 @@ import { z } from "zod";
 import { isCalendarDate } from "../../shared/dates";
 import { failCooperativeFetch, startCooperativeFetch, storeCooperativeSnapshot, type CooperativeQuote, type IngestMode } from "./cooperative";
 import { fetchWithRetry, sha256Hex } from "./cooperative-fetch";
-import { TSS_VARIETIES } from "../../shared/tss-varieties";
+import { TSS_PEPPER, TSS_VARIETIES } from "../../shared/tss-varieties";
 
 export { TSS_VARIETIES };
 
 export const TSS_LOCATIONS = ["Sirsi", "Siddapur", "Yellapur"] as const;
 const allowedVarieties = new Set<string>(TSS_VARIETIES);
+const pepperLabels = new Set<string>(TSS_PEPPER);
 const rateValue = z.union([z.number(), z.string(), z.null()]);
 const rowSchema = z.object({
   date1: z.string(), iname: z.string(), iname_en: z.string().optional(), itemcode: z.union([z.number(), z.string()]),
@@ -61,7 +62,8 @@ export async function parseTss(payload: unknown, location: typeof TSS_LOCATIONS[
   for (const row of report.data) {
     if (!validTssDate(row.date1) || row.date1 !== requestedDate) throw new Error("TSS returned a different reporting date.");
     const variety = (row.iname_en || row.iname).trim();
-    if (!allowedVarieties.has(variety)) continue;
+    const pepper = pepperLabels.has(variety);
+    if (!pepper && !allowedVarieties.has(variety)) continue;
     if (seen.has(variety)) throw new Error("Duplicate TSS location/date/variety.");
     seen.add(variety);
     const minimum = price(row.mnrate), maximum = price(row.mxrate), average = price(row.avgrate);
@@ -76,7 +78,7 @@ export async function parseTss(payload: unknown, location: typeof TSS_LOCATIONS[
     const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
     const id = [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
     quotes.push({
-      id, source_key: "tss", branch: location, reporting_date: row.date1, variety,
+      id, source_key: "tss", commodity: pepper ? "black_pepper" : "arecanut", branch: location, reporting_date: row.date1, variety,
       minimum_price: minimum, maximum_price: maximum, average_price: average, normal_price: price(row.norrate),
       price_type: "reported_average", price_unit: "INR/quintal", unit_status: "assumed",
       source_url: tssUrl(location, requestedDate), fetched_at: fetchedAt, raw_record: raw,

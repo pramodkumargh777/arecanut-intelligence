@@ -173,9 +173,9 @@ export const SEO_PAGES: SeoPage[] = [
   {
     path: PEPPER_PATH, label: { kn: "ಕಾಳುಮೆಣಸು ಧಾರಣೆ", en: "Black pepper price" },
     kn: { title: "ಕಾಳುಮೆಣಸು ಬೆಲೆ ಇಂದು · Black pepper price today Karnataka",
-      description: "ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ: ಶಿರಸಿ, ಸಾಗರ, ಕೊಡಗು, ಸಕಲೇಶಪುರ ಎಪಿಎಂಸಿ ದರ, 2002 ರಿಂದ ಇತಿಹಾಸ." },
+      description: "ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ: ಶಿರಸಿ, ಸಾಗರ, ಕೊಡಗು, ಸಕಲೇಶಪುರ ಎಪಿಎಂಸಿ, TSS, TMS ಮತ್ತು ಹಸಿ ಕಾಳುಮೆಣಸು ದರ." },
     en: { title: "Black pepper price today in Karnataka: Sirsi, Kodagu, Sakleshpur | Areca Pulse",
-      description: "Today's black pepper (kalu menasu) price per kg in Karnataka: a dependable reference price, every APMC's latest rate, 24 years of history, and a check for the price a trader offers you." },
+      description: "Today's black pepper (kalu menasu) price per kg in Karnataka: a dependable reference price, every APMC's latest rate, TSS, TMS and TUMCOS rates, raw pepper, and a check for the price a trader offers you." },
   },
   {
     path: PEPPER_GUIDE_PATH, label: { kn: "ಕಾಳುಮೆಣಸು: ಕೊಯ್ಲು, ಒಣಗಿಸುವುದು, ದರ್ಜೆ", en: "Black pepper: harvest, drying and grades" },

@@ -8,10 +8,10 @@ import { resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { formatCalendarDate, formatPeriodKannada, MONTH_NAMES_KN } from "../shared/dates";
 import {
-  buildPepperHub, buildPepperTown, latestQuotes, mergeRows, PEPPER_COMMODITY_CODE, PEPPER_GUIDE_PATH, PEPPER_PATH, PEPPER_PLACES, pepperMarketName,
-  pepperPlaceOf, pepperTownPath, referenceChange, referenceOn, type LatestQuote, type PepperHub, type PepperPlace, type PepperRow, type PepperTownData,
+  buildPepperHub, buildPepperTown, coopPepperFrom, coopPepperOn, coopPepperRates, coopPepperTown, latestQuotes, mergeRows, PEPPER_COMMODITY_CODE, PEPPER_COOPERATIVES, PEPPER_GUIDE_PATH, PEPPER_PATH, PEPPER_PLACES, pepperMarketName,
+  pepperPlaceOf, pepperTownPath, referenceChange, referenceOn, type CoopPepperRate, type LatestQuote, type PepperHub, type PepperPlace, type PepperRow, type PepperTownData,
 } from "./src/services/pepper";
-import { PEPPER_GRADES, PEPPER_GUIDE, PEPPER_PRODUCTION, PEPPER_SOURCES, pepperFaq, pepperTownFaq, recordSentence, seasonSentence } from "./src/services/pepperContent";
+import { PEPPER_GRADES, PEPPER_GUIDE, PEPPER_PRODUCTION, PEPPER_SOURCES, pepperFaq, pepperTownFaq, recordSentence, seasonSentence, COOP_PEPPER_NOTES } from "./src/services/pepperContent";
 import type { FaqItem } from "./src/services/faq";
 import { linkableUrl } from "./src/services/sourceLinks";
 
@@ -55,6 +55,21 @@ async function readApi(apiUrl: string, from: string): Promise<PepperRow[]> {
   return rows;
 }
 
+/** Every cooperative's latest pepper averages. One that cannot be read is left out; the page asks again live. */
+async function readCooperatives(apiUrl: string, today: string): Promise<CoopPepperRate[]> {
+  return (await Promise.all(PEPPER_COOPERATIVES.map(async (item) => {
+    try {
+      const params = new URLSearchParams({ source: item.source, variety: item.variety, commodity: PEPPER_COMMODITY_CODE, from: coopPepperFrom(today) });
+      const response = await fetch(`${apiUrl}/cooperative/prices?${params}`, { signal: AbortSignal.timeout(20_000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return coopPepperRates(item, (await response.json() as { data: Parameters<typeof coopPepperRates>[1] }).data);
+    } catch (error) {
+      console.warn(`${item.source} ${item.variety} rates were not read: ${error instanceof Error ? error.message : error}`);
+      return [];
+    }
+  }))).flat();
+}
+
 /**
  * The pepper data for one build. The archive alone is enough for a page: if the API cannot be read, the page is built
  * on the archive's last day and says so by its dates.
@@ -69,7 +84,7 @@ export async function loadPepper(archiveDir: string, apiUrl?: string): Promise<P
   }
   // India's date, as every page counts days.
   const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
-  const hub = buildPepperHub(rows, today);
+  const hub: PepperHub = { ...buildPepperHub(rows, today), coop: apiUrl ? await readCooperatives(apiUrl, today) : [] };
   const towns = new Map(PEPPER_PLACES.flatMap((place): [string, PepperTownData][] => {
     const town = buildPepperTown(place.market, rows, hub);
     return town ? [[place.slug, town]] : [];
@@ -95,6 +110,16 @@ function quotesTable(quotes: LatestQuote[]) {
   return `<table><thead><tr><th>ಎಪಿಎಂಸಿ · APMC</th><th>ದಿನಾಂಕ · Date</th><th>₹/ಕೆ.ಜಿ. · ₹/kg</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th><th>ಉಲ್ಲೇಖ ದರಕ್ಕೆ · vs reference</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
+/** The cooperatives' own rates; one town's when `town` is given. */
+function coopHtml(build: PepperBuild, town?: string) {
+  const rates = coopPepperOn(build.hub.coop ?? [], build.today, town);
+  if (!rates.length) return "";
+  return `<h2>ಸಹಕಾರಿ ಸಂಘಗಳ ಕಾಳುಮೆಣಸು ದರ · Cooperative black pepper rates</h2><table><thead><tr><th>ಸಂಘ · Cooperative</th><th>ದಿನಾಂಕ · Date</th><th>₹/ಕೆ.ಜಿ. · ₹/kg</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${rates.map((rate) => {
+    const place = coopPepperTown(rate);
+    return `<tr><td>${rate.source.toUpperCase()} ${escapeHtml(place.kn)} · ${escapeHtml(place.en)}${rate.raw ? " (ಹಸಿ ಕಾಳುಮೆಣಸು · raw pepper)" : ""}</td><td>${dated(rate.date)}</td><td>${kg(rate.average)}</td><td>${kg(rate.minimum)} – ${kg(rate.maximum)}</td></tr>`;
+  }).join("")}</tbody></table>${rates.some((rate) => rate.raw) ? both(COOP_PEPPER_NOTES.raw) : ""}${both(COOP_PEPPER_NOTES.source)}`;
+}
+
 const yearly = (months: [string, number][]) => {
   const years = new Map<string, number[]>();
   for (const [month, price] of months) years.set(month.slice(0, 4), [...(years.get(month.slice(0, 4)) ?? []), price]);
@@ -112,6 +137,7 @@ export function pepperHubHtml(build: PepperBuild) {
       + both({ kn: "ಉಲ್ಲೇಖ ದರ: ಶಿರಸಿ, ಸಿದ್ದಾಪುರ, ಯಲ್ಲಾಪುರ ಮತ್ತು ಸಾಗರ ಎಪಿಎಂಸಿಗಳ ಇತ್ತೀಚಿನ ಮಾದರಿ ದರಗಳ ಮಧ್ಯಮ ಮೌಲ್ಯ.",
         en: "The reference price is the median of the latest modal prices at Sirsi, Siddapur, Yellapur and Sagara APMCs." })
       + `<ul>${change(month, "30 ದಿನಗಳಲ್ಲಿ", "over 30 days")}${change(year, "ಒಂದು ವರ್ಷದಲ್ಲಿ", "over a year")}</ul>` : "")
+    + coopHtml(build)
     + (inLine.length ? `<h2>ಊರಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper rates by town</h2>${quotesTable(inLine)}` : "")
     + (apart.length ? `<h2>ಉಲ್ಲೇಖ ದರದಿಂದ ದೂರವಿರುವ ವರದಿಗಳು · Reports far from the reference price</h2>`
       + both({ kn: "ಈ ಎಪಿಎಂಸಿ ವರದಿಗಳು ಉಲ್ಲೇಖ ದರಕ್ಕಿಂತ 20% ಕ್ಕೂ ಹೆಚ್ಚು ಬೇರೆಯಾಗಿವೆ. ಇದನ್ನು ನಿಮ್ಮ ಮಾಲಿನ ಬೆಲೆ ಎಂದು ಭಾವಿಸಬೇಡಿ.",
@@ -134,6 +160,7 @@ export function pepperTownHtml(build: PepperBuild, place: PepperPlace) {
     + (own.length ? quotesTable(own) : both({ kn: "ಕಳೆದ 30 ದಿನಗಳಲ್ಲಿ ಈ ಎಪಿಎಂಸಿಯಿಂದ ಕಾಳುಮೆಣಸು ದರ ವರದಿಯಾಗಿಲ್ಲ.", en: "This APMC reported no black pepper price in the last 30 days." }))
     + (reference ? `<p>ಉಲ್ಲೇಖ ದರ · Reference price: <a href="${PEPPER_PATH}">${kg(reference.price)}/ಕೆ.ಜಿ. · kg</a>, ${dated(reference.newest)}.</p>` : "")
     + (record ? both(record) : "")
+    + coopHtml(build, place.slug)
     + (town ? `<h2>${escapeHtml(place.kn)}: ವರ್ಷವಾರು ಕಾಳುಮೆಣಸು ದರ · ${escapeHtml(place.en)}: black pepper price by year, per kg</h2><table><thead><tr><th>ವರ್ಷ · Year</th><th>${escapeHtml(place.kn)} · ${escapeHtml(place.en)}</th><th>ಉಲ್ಲೇಖ ದರ · Reference</th></tr></thead><tbody>`
       + [...town.years].reverse().map(([year, price, ref]) => `<tr><td>${year}</td><td>${kg(price)}</td><td>${ref === null ? "—" : kg(ref)}</td></tr>`).join("") + `</tbody></table>` : "")
     + (nearby.length ? `<h2>ಹತ್ತಿರದ ಎಪಿಎಂಸಿಗಳು · Nearby APMCs</h2><ul>${nearby.map((other) => `<li><a href="${pepperTownPath(other.slug)}">${escapeHtml(other.kn)} · ${escapeHtml(other.en)}</a></li>`).join("")}</ul>` : "")
@@ -151,7 +178,7 @@ export function pepperGuideHtml() {
     + `<p><a href="${PEPPER_PATH}">ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper price today</a></p></main>`;
 }
 
-export const pepperQuestions = (build: PepperBuild): FaqItem[] => pepperFaq(build.rows, build.today, seasonSentence(build.hub.months));
+export const pepperQuestions = (build: PepperBuild): FaqItem[] => pepperFaq(build.rows, build.today, seasonSentence(build.hub.months), build.hub.coop);
 export const pepperTownQuestions = (build: PepperBuild, place: PepperPlace): FaqItem[] => {
   const town = build.towns.get(place.slug);
   return town ? pepperTownFaq(place, build.rows, town, build.today) : [];

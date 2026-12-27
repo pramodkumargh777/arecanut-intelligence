@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildPepperHub, checkOffer, detrended, dryFromGreen, latestQuotes, mergeRows, PEPPER_PLACES, pepperPlaceBySlug, pepperRedirects, referenceMonths, referenceOn, type PepperRow } from "./pepper";
-import { pepperTownFaq, seasonSentence } from "./pepperContent";
+import { buildPepperHub, checkOffer, coopPepperOn, coopPepperRates, detrended, dryFromGreen, latestQuotes, mergeRows, PEPPER_COOPERATIVES, PEPPER_PLACES, pepperPlaceBySlug, pepperRedirects, referenceMonths, referenceOn, turningYears, type PepperRow } from "./pepper";
+import { pepperFaq, pepperTownFaq, seasonSentence } from "./pepperContent";
 import { pepperTownSeo, seoPage } from "./seo-pages";
 import { searchablePath } from "../components/AppShell";
 import { loadPepper, pepperHubHtml, pepperLead } from "../../pepper-build";
@@ -35,6 +35,42 @@ describe("black pepper reference price", () => {
     const months = Array.from({ length: 120 }, (_, index): [string, number] => [`${2010 + Math.floor(index / 12)}-${String(index % 12 + 1).padStart(2, "0")}`, 10000 * 1.02 ** index]);
     expect(detrended(months)).toHaveLength(108);
     expect(seasonSentence(months)?.en).toMatch(/^No month is dependably better/);
+  });
+});
+
+describe("a town over the years", () => {
+  const years = (prices: number[]) => prices.map((price, index): [number, number, number | null] => [2002 + index, price, null]);
+
+  it("names the newest, highest and lowest years, then the larger turns, and ignores small wobbles", () => {
+    const siddapur = years([87, 72, 68, 54, 84, 124, 132, 131, 141, 241, 351, 322, 621, 567, 600, 459, 347, 311, 309, 378, 476, 486, 588, 629, 676]);
+    expect(turningYears(siddapur)).toEqual([{ year: 2026, kind: "highest" }, { year: 2005, kind: "lowest" }, { year: 2014, kind: "peak" }, { year: 2020, kind: "dip" }]);
+    expect(turningYears(years([100, 200, 90, 150]))).toEqual([{ year: 2005, kind: "latest" }, { year: 2003, kind: "highest" }, { year: 2004, kind: "lowest" }]);
+  });
+});
+
+describe("cooperative pepper rates", () => {
+  const quote = (branch: string, reporting_date: string, average_price: number | null) => ({ branch, variety: "x", reporting_date, minimum_price: average_price, average_price, maximum_price: average_price });
+  const [tss, tms, tumcos, raw] = PEPPER_COOPERATIVES;
+  const rates = [...coopPepperRates(raw, [quote("Sirsi", "2026-12-26", 9199), quote("Sirsi", "2026-12-22", 9599)]),
+    ...coopPepperRates(tumcos, [quote("Channagiri", "2026-12-08", 55629), quote("Channagiri", "2026-12-07", 55629)]),
+    ...coopPepperRates(tms, [quote("Sirsi", "2026-12-24", 66878), quote("Sirsi", "2026-10-15", 70000)]),
+    ...coopPepperRates(tss, [quote("Sirsi", "2026-12-25", 71294), quote("Sirsi", "2026-12-26", 74019), quote("Yellapur", "2026-10-01", 67119), quote("Siddapur", "2026-12-22", null)])];
+
+  it("show each branch's newest rate, dry before raw, and drop old and missing ones", () => {
+    expect(coopPepperOn(rates, "2026-12-27").map((rate) => [rate.source, rate.raw, rate.branch, rate.average]))
+      .toEqual([["tss", false, "Sirsi", 74019], ["tms", false, "Sirsi", 66878], ["tumcos", false, "Channagiri", 55629], ["tss", true, "Sirsi", 9199]]);
+    expect(coopPepperOn(rates, "2026-12-27", "sirsi").map((rate) => rate.source)).toEqual(["tss", "tms", "tss"]);
+  });
+
+  it("compare a branch only with its own recent report, never a re-dated TUMCOS record", () => {
+    expect(coopPepperOn(rates, "2026-12-27").map((rate) => rate.change?.amount ?? null)).toEqual([2725, null, null, -400]);
+  });
+
+  it("answer their own questions without moving the reference price", () => {
+    const answers = pepperFaq(YARDS, "2026-12-27", null, rates).map((item) => item.a.en);
+    expect(answers[0]).toContain("₹690 a kg");
+    expect(answers.filter((text) => text.includes("TSS Sirsi ₹740") && text.includes("TMS Sirsi ₹669") && !text.includes("₹92"))).toHaveLength(1);
+    expect(answers.filter((text) => text.includes("TSS Sirsi ₹92"))).toHaveLength(1);
   });
 });
 

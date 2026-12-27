@@ -72,11 +72,13 @@ describe("TMS Sirsi tender parser", () => {
 
   it("marks inconsistent prices invalid and keeps non-arecanut items out", async () => {
     const payload = bundle();
-    payload.rates.push({ code: 900, item: "PEPPER", minimum: 60000, maximum: 61000, average: 60500 } as never);
+    payload.rates.push({ code: 38, item: "BOL KAALU", minimum: 75699, maximum: 75699, average: 75699 } as never);
+    payload.rates.push({ code: 15, item: "PEPPER", minimum: 60000, maximum: 61000, average: 60500 } as never);
     payload.rates[1] = { ...payload.rates[1], average: 1 };
     const parsed = await parseTms(payload, "2026-11-13", FETCHED);
     expect(parsed.excluded_count).toBe(1);
-    expect(parsed.quotes.some((quote) => quote.variety === "PEPPER")).toBe(false);
+    expect(parsed.quotes.some((quote) => quote.variety === "BOL KAALU")).toBe(false);
+    expect(parsed.quotes.filter((quote) => quote.commodity === "black_pepper").map((quote) => quote.variety)).toEqual(["PEPPER"]);
     expect(parsed.quotes[1]).toMatchObject({ status: "invalid" });
     expect(parsed.quotes[1].validation_message).toContain("minimum <= average <= maximum");
   });
@@ -179,5 +181,19 @@ describe("TMS Sirsi collection", () => {
     expect(fetcher).not.toHaveBeenCalled();
     expect(db.sqlite.prepare("SELECT status, error_message FROM cooperative_fetches WHERE source_key='tms'").get())
       .toMatchObject({ status: "blocked", error_message: expect.stringContaining("Scheduled collection blocked") });
+  });
+});
+
+describe("migration 0030 on existing data", () => {
+  it("unpublishes white pepper that was filed as arecanut, with a review entry, and leaves real grades alone", () => {
+    const before = "0029_black_pepper_agmarknet.sql";
+    const db = applyMigrations(new LocalDatabase(), before);
+    db.sqlite.prepare("INSERT INTO cooperative_fetches (id, source_key, source_url, started_at, status) VALUES ('f', 'tms', 'https://example.org', '2025-10-02T00:00:00Z', 'succeeded')").run();
+    for (const variety of ["BOL KAALU", "RASHI"]) db.sqlite.prepare(`INSERT INTO cooperative_quotes (id, source_key, commodity, branch, reporting_date, variety, minimum_price, maximum_price,
+      average_price, price_type, price_basis, price_unit, unit_status, source_url, fetched_at, raw_record, status, fetch_id)
+      VALUES (?, 'tms', 'arecanut', 'Sirsi', '2025-10-01', ?, 75699, 75699, 75699, 'reported_average', 'COOPERATIVE_TENDER_AVERAGE', 'INR/quintal', 'source_confirmed', 'https://example.org', '2025-10-02T00:00:00Z', '{}', 'verified', 'f')`).run(variety, variety);
+    applyMigrations(db, undefined, before);
+    expect(db.sqlite.prepare("SELECT variety, status FROM cooperative_quotes ORDER BY variety").all()).toEqual([{ variety: "BOL KAALU", status: "rejected" }, { variety: "RASHI", status: "verified" }]);
+    expect(db.sqlite.prepare("SELECT quote_id, previous_status, new_status FROM cooperative_reviews").all()).toEqual([{ quote_id: "BOL KAALU", previous_status: "verified", new_status: "rejected" }]);
   });
 });

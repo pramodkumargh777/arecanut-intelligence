@@ -56,7 +56,7 @@
   --radius-sm: 10px;
   --radius: 14px;
   --radius-lg: 18px;
-  /* Layered elevation: a hairline of depth close to the card, then a soft wide shadow. */
+  /* Layered elevation: a hairline of depth close to mathe card, then a soft wide shadow. */
   --shadow: 0 1px 2px rgb(11 61 46 / 5%), 0 6px 20px -12px rgb(11 61 46 / 14%);
   --shadow-lift: 0 2px 4px rgb(11 61 46 / 6%), 0 16px 36px -18px rgb(11 61 46 / 28%);
   /* Card finish (premium.css): a faint top-lit gradient, a light upper edge and a border that recedes. */
@@ -208,7 +208,13 @@ small { font-size: 11px; color: var(--muted); }
 .crop-menu strong { font-size: 15px; font-weight: 650; line-height: 1.4; }
 .crop-menu small { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 @media (hover: hover) { .crop-menu a:not([aria-current]):hover { background: color-mix(in srgb, var(--brand-tint) 60%, transparent); } }
-@media (pointer: coarse) { .crop-menu > button { min-height: 42px; } }
+@media (pointer: coarse) {
+  .crop-menu > button { min-height: 42px; }
+  /* Compact to look at, 44px to touch: the area around each top-bar control answers for it. */
+  .topbar :is(.icon-button, .language-toggle button, .breadcrumb-link, .crop-menu > button, .topbar-brand), a.glance-source { position: relative; }
+  .topbar :is(.icon-button, .language-toggle button, .breadcrumb-link, .crop-menu > button, .topbar-brand)::before, a.glance-source::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+  .main-nav .nav-link, .rate-card .rate-more-toggle { min-height: 44px; }
+}
 /* Small screens: the open menu spans the bar instead of hanging off the button, so it never runs past the edge. */
 @media (max-width: 700px) {
   .topbar-crops { position: relative; }
@@ -244,6 +250,8 @@ small { font-size: 11px; color: var(--muted); }
 .market-suggestion-detail { color: var(--muted); font-size: 12px; }
 .region-pill { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .page-content { width: min(1320px, 100%); margin: 0 auto; padding: 20px 28px 36px; flex: 1; }
+/* While a page loads, the footer waits below the screen instead of being pushed down once the prices arrive. */
+.page-content:has(.skeleton-rows, .state-card[role="status"]) { min-height: 100vh; }
 /* Footer: a contact panel, then brand and link columns, then the data note. Quiet type, generous spacing. */
 .site-footer { margin-top: 32px; border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); }
 .site-footer-inner { width: min(1256px, calc(100% - 64px)); margin: 0 auto; padding: 36px 0 28px; }
@@ -1589,7 +1597,7 @@ td.month-source details[open] { white-space: normal; min-width: 320px; }
 .hold-chart-col:first-child { border-left: 0; }
 .hold-chart-plot { position: relative; }
 .hold-chart-need { position: absolute; height: 0; border-top: 2px solid #d99a2b; }
-.hold-chart-need-text { color: #b7791f; font-size: 12px; font-weight: 650; }
+.hold-chart-need-text { color: #8f5a10; font-size: 12px; font-weight: 650; }
 :root[data-theme="dark"] .hold-chart-need-text { color: #f2c46d; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hold-chart-need-text { color: #f2c46d; } }
 .hold-chart-dot { position: absolute; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--surface); border: 2px solid var(--subtle); cursor: help; }

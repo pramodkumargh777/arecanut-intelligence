@@ -46,13 +46,15 @@ async function cooperativeWindow(db: D1Database, source: string, commodity: stri
 }
 const sourceSchema = z.enum(["mamcos", "tss", "tumcos", "tms"]);
 const commoditySchema = z.enum(["arecanut", "black_pepper"]);
+/** Sources whose black pepper rates are collected (a trigger enforces the same list, migration 0030). */
+const PEPPER_SOURCES = new Set(["tumcos", "tss", "tms"]);
 const DEFAULT_VARIETY: Record<z.infer<typeof sourceSchema>, string> = { mamcos: "RASHI EDI", tss: "RASHI", tumcos: "areca", tms: "RASHI" };
 
 cooperativeRoutes.get("/cooperative/prices", async (c) => {
   const source = sourceSchema.safeParse(c.req.query("source") ?? "mamcos");
   if (!source.success) return c.json({ error: "Unsupported cooperative source." }, 400);
   const commodity = commoditySchema.safeParse(c.req.query("commodity") ?? "arecanut");
-  if (!commodity.success || (commodity.data === "black_pepper" && source.data !== "tumcos")) return c.json({ error: "Unsupported commodity for this source." }, 400);
+  if (!commodity.success || (commodity.data === "black_pepper" && !PEPPER_SOURCES.has(source.data))) return c.json({ error: "Unsupported commodity for this source." }, 400);
   const varietyRows = await c.env.DB.prepare(`SELECT DISTINCT variety FROM cooperative_quotes
     WHERE source_key=? AND commodity=? AND status='verified' ORDER BY variety`).bind(source.data, commodity.data).all<{ variety: string }>();
   const varieties = varietyRows.results.map((row) => row.variety);
@@ -119,7 +121,7 @@ cooperativeRoutes.get("/cooperative/prices", async (c) => {
       : source.data === "tms"
       ? "TMS Sirsi general tender rates: the average is the plain mean of the day's tender lot rates, and the minimum and maximum are the lowest and highest lot. The portal states \"Rates in ₹/quintal\". One rate per variety per tender day, each under its exact TMS label. Lot, bag and quantity totals come from the same day's lots; the quantity unit is not stated. Not APMC modal prices and not merged with TSS, MAMCOS, TUMCOS or AGMARKNET."
       : source.data === "tss"
-      ? `TSS reported averages (avgrate), with normal rates (norrate) preserved separately. The benchmark is the median across locations for one exact variety and date, with at least ${coverage} locations. Only the arecanut grades on the TSS list are included, each under its exact TSS label; pepper, coconut and by-products are archived but not published.`
+      ? `TSS reported averages (avgrate), with normal rates (norrate) preserved separately. The benchmark is the median across locations for one exact variety and date, with at least ${coverage} locations. Only the arecanut grades on the TSS list are included, each under its exact TSS label; PEPPER and RAW PEPPER are published separately as black pepper; coconut and by-products are archived but not published.`
       : `Median of published cooperative branch averages for one exact variety and reporting date, with at least ${coverage} branches. Not the official APMC modal-price index. Branch constituents can differ between dates; changes do not imply a like-for-like market movement.`,
     availability: source.data === "tss" ? "INR/quintal — operator assumption; TSS publishes no unit."
       : source.data === "tumcos" ? "INR/quintal — operator assumption; the source page labels values \"kg\"." : null,

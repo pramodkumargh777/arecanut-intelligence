@@ -7,7 +7,7 @@ import { formatCalendarDate, formatPeriodKannada, MONTH_NAMES_EN, MONTH_NAMES_KN
 import { seasonalPattern } from "../../../shared/hold-history";
 import type { FaqItem } from "./faq";
 import type { Bilingual, SourceLink } from "./guides";
-import { detrended, DRY_RECOVERY, latestQuotes, pepperMarketName, REFERENCE_MARKETS, referenceOn, type PepperPlace, type PepperRow, type PepperTownData } from "./pepper";
+import { coopPepperOn, coopPepperTown, detrended, DRY_RECOVERY, latestQuotes, pepperMarketName, REFERENCE_MARKETS, referenceOn, type CoopPepperRate, type PepperPlace, type PepperRow, type PepperTownData } from "./pepper";
 
 export const PEPPER_SOURCES = {
   agmarknet: { label: "AGMARKNET · data.gov.in", url: "https://www.data.gov.in/resource/variety-wise-daily-market-prices-data-commodity" },
@@ -134,10 +134,36 @@ export function seasonSentence(months: [string, number][]): Bilingual | null {
   };
 }
 
+/** What the cooperatives' rates are and are not, shown under them on the page and in the written HTML. */
+export const COOP_PEPPER_NOTES = {
+  source: {
+    kn: "ಪ್ರತಿ ಸಂಘ ಪ್ರಕಟಿಸುವ ಸರಾಸರಿ ದರ; ಉಲ್ಲೇಖ ದರದಲ್ಲಿ ಸೇರಿಲ್ಲ. TMS ವಾರಕ್ಕೆ ಸುಮಾರು ಒಮ್ಮೆ ಮೆಣಸಿನ ಟೆಂಡರ್ ನಡೆಸುತ್ತದೆ. TSS ಅಳತೆ ತಿಳಿಸುವುದಿಲ್ಲ, TUMCOS ಕೆ.ಜಿ. ಎಂದು ಬರೆಯುತ್ತದೆ; ಎರಡನ್ನೂ ಕ್ವಿಂಟಾಲ್ ದರ ಎಂದು ಪರಿಗಣಿಸಿದ್ದೇವೆ.",
+    en: "The average each cooperative publishes; not part of the reference price. TMS tenders pepper about once a week. TSS states no unit and TUMCOS writes “kg”; we read both as per quintal.",
+  },
+  raw: {
+    kn: "ಹಸಿ ಕಾಳುಮೆಣಸು: ಕಾಳು ಬಿಡಿಸಿದ್ದೋ, ಗೊಂಚಲಿನಲ್ಲಿದ್ದದ್ದೋ ಎಂದು TSS ತಿಳಿಸುವುದಿಲ್ಲ. ಒಣ ಕಾಳಿನ ದರದೊಂದಿಗೆ ನೇರವಾಗಿ ಹೋಲಿಸಬೇಡಿ.",
+    en: "Raw pepper: TSS does not say whether the berries were threshed or still on the spike. Do not compare it directly with the dry price.",
+  },
+} satisfies Record<string, Bilingual>;
+
+/** Questions about the cooperatives' own rates: the dry ones together, and TSS's raw pepper apart. */
+function coopFaq(rates: CoopPepperRate[], today: string): FaqItem[] {
+  const shown = coopPepperOn(rates, today), dry = shown.filter((rate) => !rate.raw), raw = shown.filter((rate) => rate.raw);
+  const list = (items: CoopPepperRate[], language: "kn" | "en") => items.map((rate) =>
+    `${rate.source.toUpperCase()} ${coopPepperTown(rate)[language]} ${kg(rate.average)} (${day(rate.date)[language]})`).join(", ");
+  const names = [...new Set(dry.map((rate) => rate.source.toUpperCase()))].join(", ");
+  return [
+    ...(dry.length ? [{ q: { kn: `${names} ಕಾಳುಮೆಣಸಿನ ದರ ಎಷ್ಟು?`, en: `What are the ${names} black pepper rates?` },
+      a: { kn: `ಸಂಘಗಳ ಇತ್ತೀಚಿನ ಸರಾಸರಿ ದರ, ಪ್ರತಿ ಕೆ.ಜಿ.ಗೆ: ${list(dry, "kn")}.`, en: `The cooperatives' latest average rates per kg: ${list(dry, "en")}.` } }] : []),
+    ...(raw.length ? [{ q: { kn: "ಹಸಿ ಕಾಳುಮೆಣಸಿನ ದರ ಎಷ್ಟು?", en: "What is the raw (green) pepper price?" },
+      a: { kn: `ಇತ್ತೀಚಿನ ಸರಾಸರಿ ದರ, ಪ್ರತಿ ಕೆ.ಜಿ.ಗೆ: ${list(raw, "kn")}. ${COOP_PEPPER_NOTES.raw.kn}`, en: `The latest average rate per kg: ${list(raw, "en")}. ${COOP_PEPPER_NOTES.raw.en}` } }] : []),
+  ];
+}
+
 /** The hub page's questions, answered from the rows it shows. */
-export function pepperFaq(rows: PepperRow[], today: string, season: { kn: string; en: string } | null): FaqItem[] {
+export function pepperFaq(rows: PepperRow[], today: string, season: { kn: string; en: string } | null, coop: CoopPepperRate[] = []): FaqItem[] {
   const reference = referenceOn(rows, today);
-  if (!reference) return [LOW_REPORTS];
+  if (!reference) return [...coopFaq(coop, today), LOW_REPORTS];
   const date = day(reference.newest);
   const sirsi = reference.quotes.find((quote) => quote.market === "Sirsi APMC");
   return [
@@ -147,6 +173,7 @@ export function pepperFaq(rows: PepperRow[], today: string, season: { kn: string
     ...(sirsi ? [{ q: { kn: "ಶಿರಸಿಯಲ್ಲಿ ಕಾಳುಮೆಣಸಿನ ದರ ಎಷ್ಟು?", en: "What is the black pepper rate in Sirsi?" },
       a: { kn: `ಶಿರಸಿ ಎಪಿಎಂಸಿಯಲ್ಲಿ ${day(sirsi.date).kn} ರಂದು ಮಾದರಿ ದರ ಕೆ.ಜಿ.ಗೆ ${kg(sirsi.modal)}; ಕನಿಷ್ಠ ${kg(sirsi.minimum)}, ಗರಿಷ್ಠ ${kg(sirsi.maximum)}.`,
         en: `Sirsi APMC's modal price on ${day(sirsi.date).en} was ${kg(sirsi.modal)} a kg, from ${kg(sirsi.minimum)} to ${kg(sirsi.maximum)}.` } }] : []),
+    ...coopFaq(coop, today),
     LOW_REPORTS,
     ...(season ? [{ q: { kn: "ಕಾಳುಮೆಣಸಿಗೆ ಯಾವ ತಿಂಗಳಲ್ಲಿ ಹೆಚ್ಚು ಬೆಲೆ ಸಿಗುತ್ತದೆ?", en: "Which month has the best black pepper price?" }, a: season }] : []),
     { q: { kn: "ಹಸಿ ಕಾಳುಮೆಣಸಿನಿಂದ ಎಷ್ಟು ಒಣ ಕಾಳು ಸಿಗುತ್ತದೆ?", en: "How much dry pepper comes from green pepper?" },

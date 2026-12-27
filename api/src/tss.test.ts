@@ -17,11 +17,15 @@ describe("TSS reported averages with explicit unit assumption", () => {
     });
     expect(JSON.parse(parsed.quotes[0].raw_record)).toEqual(row);
   });
-  it("archives but excludes pepper, by-products and unknown items without alias merging", async () => {
-    const parsed = await parse(report([row, ...["PEPPER", "RAW PEPPER", "SHAN BALE", "COCONUT", "FRESH RAW ARECA"].map((iname) => ({ ...row, iname, iname_en: iname }))]));
-    expect(parsed.received_count).toBe(6);
-    expect(parsed.excluded_count).toBe(5);
+  it("archives but excludes by-products, other pepper goods and unknown items without alias merging", async () => {
+    const parsed = await parse(report([row, ...["WH PEPPER", "JIK PEPPER", "PEPPER-11", "SHAN BALE", "COCONUT", "FRESH RAW ARECA"].map((iname) => ({ ...row, iname, iname_en: iname }))]));
+    expect(parsed.received_count).toBe(7);
+    expect(parsed.excluded_count).toBe(6);
     expect(parsed.quotes).toHaveLength(1);
+  });
+  it("stores pepper and raw pepper as black pepper, each under its own label", async () => {
+    const parsed = await parse(report([row, { ...row, iname: "PEPPER", iname_en: "PEPPER" }, { ...row, iname: "RAW PEPPER", iname_en: "RAW PEPPER" }]));
+    expect(parsed.quotes.map((quote) => [quote.commodity, quote.variety])).toEqual([["arecanut", "RASHI"], ["black_pepper", "PEPPER"], ["black_pepper", "RAW PEPPER"]]);
   });
   it("captures every listed arecanut grade under its exact TSS label", async () => {
     const labels = ["NEW RASHI", "K.G.", "B.G.", "11-CHALI", "LA B GOT", "SANNA RASHI", "SIPPE GOTU", "SIPPE CHALI", "FRESH RED ARECANUT",
