@@ -8,6 +8,7 @@
  * page leads with the median of four APMCs that agree with one another and with Kerala, and measures the rest against it.
  */
 import { calendarDateToTime, DAY_MS } from "../../../shared/dates";
+import { MAX_CHANGE_GAP_DAYS, priceChange, type PriceChange } from "../../../shared/price-change";
 import { MARKET_PLACES } from "./markets";
 import { placeSpellings } from "./places";
 import { median } from "./townHistory";
@@ -37,7 +38,7 @@ export type PepperRow = { date: string; market: string; variety: string; grade: 
 export type PepperTuple = [string, string, string, string, number, number, number];
 /** How an APMC's reports over the last 12 months compared with the reference price on the same days. */
 export type PepperRecord = { reports: number; in_line: number; typical_gap: number };
-export type PepperHub = { months: [month: string, price: number][]; rows: PepperTuple[]; records: Record<string, PepperRecord> };
+export type PepperHub = { months: [month: string, price: number][]; rows: PepperTuple[]; records: Record<string, PepperRecord>; coop?: CoopPepperRate[] };
 export type PepperTownData = { market: string; months: [month: string, price: number][]; years: [year: number, price: number, reference: number | null][]; record: PepperRecord | null };
 
 export const toTuple = (row: PepperRow): PepperTuple => [row.date, row.market, row.variety, row.grade, row.minimum, row.modal, row.maximum];
@@ -179,12 +180,79 @@ export function buildPepperTown(market: string, rows: PepperRow[], hub: PepperHu
   };
 }
 
+/** A year worth naming on a town's chart. `latest` is the newest year when it is neither the highest nor the lowest. */
+export type YearTurn = { year: number; kind: "highest" | "lowest" | "peak" | "dip" | "latest" };
+/** A price must turn back by this much before the year it turned at is called a peak or a dip. */
+const TURN_SHARE = 0.25;
+
+/** The newest, highest and lowest years, then the other peaks and dips, largest swing first. */
+export function turningYears(years: PepperTownData["years"]): YearTurn[] {
+  if (years.length < 3) return [];
+  const pick = (better: (a: number, b: number) => boolean) => years.reduce((best, item) => better(item[1], best[1]) ? item : best);
+  const highest = pick((a, b) => a > b)[0], lowest = pick((a, b) => a < b)[0], latest = years.at(-1)![0];
+  const swings: { year: number; kind: "peak" | "dip"; price: number }[] = [];
+  let high = years[0], low = years[0], rising: boolean | null = null;
+  for (const item of years) {
+    if (item[1] > high[1]) high = item;
+    if (item[1] < low[1]) low = item;
+    if (rising !== false && item[1] <= high[1] * (1 - TURN_SHARE)) { if (high !== years[0]) swings.push({ year: high[0], kind: "peak", price: high[1] }); rising = false; low = item; }
+    else if (rising !== true && item[1] >= low[1] / (1 - TURN_SHARE)) { if (low !== years[0]) swings.push({ year: low[0], kind: "dip", price: low[1] }); rising = true; high = item; }
+  }
+  const size = (index: number) => Math.abs(Math.log(swings[index].price / (swings[index - 1]?.price ?? years[0][1])));
+  const others = swings.map((swing, index) => ({ ...swing, size: size(index) })).sort((a, b) => b.size - a.size).map(({ year, kind }): YearTurn => ({ year, kind }));
+  const named: YearTurn[] = [...(latest === highest || latest === lowest ? [] : [{ year: latest, kind: "latest" as const }]), { year: highest, kind: "highest" }, { year: lowest, kind: "lowest" }];
+  return [...named.sort((a, b) => Number(b.year === latest) - Number(a.year === latest)), ...others.filter((turn) => !named.some((item) => item.year === turn.year))];
+}
+
+/* ---------- cooperative rates ---------- */
+
+/** What each cooperative publishes for pepper, under its own label. TSS's RAW PEPPER is undried and never joins the dry rates. */
+export const PEPPER_COOPERATIVES = [
+  { source: "tss", variety: "PEPPER", raw: false }, { source: "tms", variety: "PEPPER", raw: false },
+  { source: "tumcos", variety: "black pepper", raw: false }, { source: "tss", variety: "RAW PEPPER", raw: true },
+] as const;
+export type PepperCooperative = (typeof PEPPER_COOPERATIVES)[number];
+/** A branch with nothing newer than this is left out rather than shown as current. */
+export const COOP_PEPPER_DAYS = 45;
+/** First day to ask the API for: a shown rate may be compared with a report up to MAX_CHANGE_GAP_DAYS before it. */
+export const coopPepperFrom = (today: string) => shiftDays(today, -(COOP_PEPPER_DAYS + MAX_CHANGE_GAP_DAYS));
+
+/** One branch's latest average, per quintal, and its move since that branch's report before. */
+export type CoopPepperRate = {
+  source: PepperCooperative["source"]; raw: boolean; branch: string; date: string; minimum: number; average: number; maximum: number; change: PriceChange | null;
+};
+type CoopApiRow = { branch: string; variety: string; reporting_date: string; minimum_price: number | null; average_price: number | null; maximum_price: number | null };
+
+export function coopPepperRates({ source, raw }: PepperCooperative, rows: CoopApiRow[]): CoopPepperRate[] {
+  const newest = new Map<string, CoopApiRow>();
+  for (const row of rows) if (row.average_price !== null && row.reporting_date > (newest.get(row.branch)?.reporting_date ?? "")) newest.set(row.branch, row);
+  return [...newest.values()].flatMap((row) => row.minimum_price === null || row.average_price === null || row.maximum_price === null ? []
+    : [{ source, raw, branch: row.branch, date: row.reporting_date, minimum: row.minimum_price, average: row.average_price, maximum: row.maximum_price,
+      // TUMCOS sometimes re-dates one record, which would read as "no change" since yesterday.
+      change: source === "tumcos" ? null : priceChange(row, rows) }]);
+}
+
+/** The town a branch is in; its slug names the pepper page when it has one. */
+export const coopPepperTown = (rate: Pick<CoopPepperRate, "source" | "branch">): { slug: string; en: string; kn: string } =>
+  MARKET_PLACES.find((place) => place.branches[rate.source] === rate.branch) ?? { slug: "", en: rate.branch, kn: rate.branch };
+
+/** Rates still recent enough to show, dry before raw, each cooperative together; one town's when `town` is given. */
+export function coopPepperOn(rates: CoopPepperRate[], today: string, town?: string): CoopPepperRate[] {
+  const since = shiftDays(today, -(COOP_PEPPER_DAYS - 1));
+  const rank = (rate: CoopPepperRate) => PEPPER_COOPERATIVES.findIndex((item) => item.source === rate.source && item.raw === rate.raw);
+  return rates.filter((rate) => rate.date >= since && rate.date <= today && (!town || coopPepperTown(rate).slug === town))
+    .sort((a, b) => rank(a) - rank(b) || b.date.localeCompare(a.date) || b.average - a.average);
+}
+
 /* ---------- calculators ---------- */
 
 /** Moisture the market expects of dry pepper: AGMARK's maximum for the lower (Standard) grade of cleaned pepper. */
 export const STANDARD_MOISTURE = 12;
 /** Dry pepper from 100 kg of threshed green berries (ICAR-IISR). */
 export const DRY_RECOVERY = { low: 33, high: 37 } as const;
+
+/** Percent from the fair price at which an offer stops being above, in line and a little below. */
+export const OFFER_BANDS = { above: 3, same: -3, slightly_below: -10 } as const;
 
 export type OfferCheck = {
   /** The reference per kg, adjusted for the pepper's own moisture. */
@@ -201,7 +269,7 @@ export function checkOffer(offerPerKg: number, kilos: number, moisture: number, 
   const fair = (referencePerQuintal / 100) * ((100 - moisture) / (100 - STANDARD_MOISTURE));
   const difference = offerPerKg - fair, percent = (difference / fair) * 100;
   return { fair, difference, percent, total: difference * kilos,
-    verdict: percent > 3 ? "above" : percent >= -3 ? "same" : percent >= -10 ? "slightly_below" : "well_below" };
+    verdict: percent > OFFER_BANDS.above ? "above" : percent >= OFFER_BANDS.same ? "same" : percent >= OFFER_BANDS.slightly_below ? "slightly_below" : "well_below" };
 }
 
 /** Dry pepper and its value from threshed green berries, and the green price per kg at which selling green pays the same. */

@@ -1,7 +1,7 @@
 import { ArrowRight, Leaf, Scale } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { checkOffer, DRY_RECOVERY, dryFromGreen, PEPPER_GUIDE_PATH, STANDARD_MOISTURE } from "../services/pepper";
+import { checkOffer, DRY_RECOVERY, dryFromGreen, OFFER_BANDS, PEPPER_GUIDE_PATH, STANDARD_MOISTURE } from "../services/pepper";
 import { defineCopy, useCopy } from "../services/language";
 import { useSlidingPill } from "./useSlidingPill";
 
@@ -11,6 +11,7 @@ const COPY = defineCopy({
     offerTitle: "Is this a fair price?", offerHint: "Enter what a trader offers you.",
     offer: "Price offered", quantity: "Quantity", moisture: "Moisture, if known", kgUnit: "kg",
     verdicts: { above: "Above the reference price", same: "In line with the reference price", slightly_below: "A little below the reference price", well_below: "Well below the reference price" },
+    over: (price: string) => `over ${price}`, under: (price: string) => `under ${price}`,
     difference: (perKg: string, percent: string, less: boolean) => `${perKg} a kg (${percent}) ${less ? "less" : "more"}`,
     total: (total: string, kilos: string, less: boolean) => `On ${kilos} kg that is ${total} ${less ? "less" : "more"}.`,
     adjusted: (moisture: string, fair: string) => `At ${moisture}% moisture, the price to compare with is ${fair} a kg.`,
@@ -28,6 +29,7 @@ const COPY = defineCopy({
     offerTitle: "ಈ ಬೆಲೆ ಸರಿಯೇ?", offerHint: "ವ್ಯಾಪಾರಿ ಹೇಳಿದ ಬೆಲೆ ಹಾಕಿ ನೋಡಿ.",
     offer: "ಹೇಳಿದ ಬೆಲೆ", quantity: "ಪ್ರಮಾಣ", moisture: "ತೇವಾಂಶ, ಗೊತ್ತಿದ್ದರೆ", kgUnit: "ಕೆ.ಜಿ.",
     verdicts: { above: "ಉಲ್ಲೇಖ ದರಕ್ಕಿಂತ ಹೆಚ್ಚು", same: "ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೊಂದುತ್ತದೆ", slightly_below: "ಉಲ್ಲೇಖ ದರಕ್ಕಿಂತ ಸ್ವಲ್ಪ ಕಡಿಮೆ", well_below: "ಉಲ್ಲೇಖ ದರಕ್ಕಿಂತ ತುಂಬಾ ಕಡಿಮೆ" },
+    over: (price: string) => `${price} ಕ್ಕಿಂತ ಹೆಚ್ಚು`, under: (price: string) => `${price} ಕ್ಕಿಂತ ಕಡಿಮೆ`,
     difference: (perKg: string, percent: string, less: boolean) => `ಕೆ.ಜಿ.ಗೆ ${perKg} (${percent}) ${less ? "ಕಡಿಮೆ" : "ಹೆಚ್ಚು"}`,
     total: (total: string, kilos: string, less: boolean) => `${kilos} ಕೆ.ಜಿ.ಗೆ ಒಟ್ಟು ${total} ${less ? "ಕಡಿಮೆ" : "ಹೆಚ್ಚು"}.`,
     adjusted: (moisture: string, fair: string) => `${moisture}% ತೇವಾಂಶಕ್ಕೆ ಹೋಲಿಸಬೇಕಾದ ಬೆಲೆ ಕೆ.ಜಿ.ಗೆ ${fair}.`,
@@ -73,6 +75,7 @@ export function PepperTools({ reference }: { reference: number }) {
   const check = checkOffer(Number(offer), Number(quantity), wet, reference);
   // Before an offer is typed, the box already says what to compare it with: the fair price for this moisture and lot.
   const fair = checkOffer(1, Number(quantity), wet, reference)?.fair ?? null;
+  const bandAt = (band: keyof typeof OFFER_BANDS) => rupees((fair ?? 0) * (1 + OFFER_BANDS[band] / 100));
   const dried = dryFromGreen(Number(green), reference);
   const less = check ? check.difference < 0 : false;
   const tone = check?.verdict === "well_below" ? "bad" : check?.verdict === "slightly_below" ? "warn" : "good";
@@ -96,6 +99,13 @@ export function PepperTools({ reference }: { reference: number }) {
           {Number(moisture) !== STANDARD_MOISTURE && moisture !== "" && <p>{t.adjusted(moisture, rupees(check.fair))}</p>}
         </> : fair !== null ? <><strong>{t.compareWith(rupees(fair))}</strong><p>{t.lotWorth(number(Number(quantity)), rupees(fair * Number(quantity)))}</p></> : <p>{t.offerInvalid}</p>}
       </div>
+      {/* Before an offer is typed there is room, on a wide page, to show where each verdict begins (pepper.css). */}
+      {!check && fair !== null && <dl className="pepper-facts pepper-bands">
+        <div><dt>{t.verdicts.above}</dt><dd>{t.over(bandAt("above"))}</dd></div>
+        <div><dt>{t.verdicts.same}</dt><dd>{t.range(bandAt("same"), bandAt("above"), "")}</dd></div>
+        <div><dt>{t.verdicts.slightly_below}</dt><dd>{t.range(bandAt("slightly_below"), bandAt("same"), "")}</dd></div>
+        <div><dt>{t.verdicts.well_below}</dt><dd>{t.under(bandAt("slightly_below"))}</dd></div>
+      </dl>}
       <p className="panel-note">{t.offerNote}</p>
     </section>
     <section className="panel pepper-tool" data-tool="green" aria-labelledby="pepper-green">

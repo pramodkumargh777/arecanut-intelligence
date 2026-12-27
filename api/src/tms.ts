@@ -16,8 +16,10 @@ export const tmsBundleUrl = (date: string) =>
 
 /** The portal's own statement of the unit. Without it nothing is stored, as for MAMCOS. */
 const UNIT_DECLARATION = /Rates in\s*(?:₹|INR|Rs\.?)\s*\/\s*quintal/i;
-/** TMS also trades pepper and farm supplies. None has appeared in the rate list, but one would not be filed as arecanut. */
-const NOT_ARECANUT = /pepper|menasu|coconut|copra|cocoa|cattle|cement/i;
+/** Its black pepper item, tendered about once a week and stored as black pepper. */
+const TMS_PEPPER = "PEPPER";
+/** Items that must never be filed as arecanut. BOL KAALU (ಬೋಳಕಾಳು) is white pepper, a different good from PEPPER. */
+const NOT_ARECANUT = /pepper|bol\s*kaalu|menasu|coconut|copra|cocoa|cattle|cement/i;
 /** The lot mean is compared with the published average to this many rupees, allowing for the source's rounding. */
 const LOT_MEAN_TOLERANCE = 1;
 
@@ -91,7 +93,8 @@ export async function parseTms(payload: unknown, requestedDate: string, fetchedA
   for (const raw of report.rates) {
     const row = rateRow.parse(raw);
     const variety = row.item.trim();
-    if (NOT_ARECANUT.test(variety)) { excluded += 1; continue; }
+    const pepper = variety === TMS_PEPPER;
+    if (!pepper && NOT_ARECANUT.test(variety)) { excluded += 1; continue; }
     if (seen.has(variety)) throw new Error(`Duplicate TMS item ${JSON.stringify(variety)} on ${date}.`);
     seen.add(variety);
     const { minimum, maximum, average } = row;
@@ -111,7 +114,7 @@ export async function parseTms(payload: unknown, requestedDate: string, fetchedA
     const totals = lot ? { lot_count: lot.lot_count, bag_count: lot.bag_count, reported_weight: lot.reported_weight } : null;
     quotes.push({
       id: await sha256Hex(JSON.stringify(["tms", TMS_BRANCH, date, row.code, rawRecord, "INR/quintal", "source_confirmed", totals])),
-      source_key: "tms", commodity: "arecanut", branch: TMS_BRANCH, reporting_date: date, variety,
+      source_key: "tms", commodity: pepper ? "black_pepper" : "arecanut", branch: TMS_BRANCH, reporting_date: date, variety,
       minimum_price: minimum, maximum_price: maximum, average_price: average, normal_price: null,
       price_type: "reported_average", price_unit: "INR/quintal", unit_status: "source_confirmed", source_unit_label: "₹/quintal",
       source_record_id: row.code, source_url: tmsBundleUrl(date), fetched_at: fetchedAt, raw_record: rawRecord,

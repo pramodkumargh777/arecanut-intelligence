@@ -42,6 +42,37 @@ Rules that follow:
 - Season: read from prices with the long climb removed (`detrended`). Against calendar-year averages, November–December
   looked 8% dearer than February–March; with the climb removed the largest usual gap is 3%.
 
+## Cooperative rates
+
+Under the reference price, one tile per branch in the home page's own style (each cooperative's colour, rolling figures,
+change since that branch's report before). Sirsi, Siddapur and Yellapur town pages show their own branches.
+
+| Source | Label | Where | How often | Unit |
+|---|---|---|---|---|
+| TSS | `PEPPER` | Sirsi, Siddapur, Yellapur | most tender days at Sirsi | assumed per quintal |
+| TSS | `RAW PEPPER` (ಹಸಿ ಕಾಳು ಮೆಣಸು) | Sirsi | a few times a month in season | assumed per quintal |
+| TMS | `PEPPER` | Sirsi | about once a week | TMS states ₹/quintal |
+| TUMCOS | `black pepper` | Channagiri | every few weeks | labelled "kg"; assumed per quintal |
+
+They arrive with the arecanut rates already collected from each source (09:00 and 20:00 IST), are stored in
+`cooperative_quotes` as `black_pepper` ([`0030_cooperative_black_pepper.sql`](../api/migrations/0030_cooperative_black_pepper.sql))
+and read through `/cooperative/prices?source=tss&commodity=black_pepper&variety=PEPPER`.
+
+- **TSS's unit.** Checked on 213 branch-days, 3 April to 26 Dec 2026: on 52 of 61 days both reported, TSS's Sirsi average
+  equals Sirsi APMC's modal price to the rupee, so per quintal is right. The rows still stay `assumed`.
+- **Never in the reference price.** For the same reason: Sirsi APMC would be counted twice.
+- **Raw pepper** ran from ₹6,001 to ₹19,510 a quintal. TSS does not say whether it is threshed, so it is not used in the
+  "green or dry" calculator, which is for threshed berries.
+- **Left out.** White pepper (TSS `WH PEPPER`, TMS `BOL KAALU`), light berries (`JIK PEPPER`) and second quality
+  (`PEPPER-11`, `WH PEP-11`) are other goods. `BOL KAALU` had been filed as an arecanut grade; migration 0030 unpublished it.
+- **TUMCOS** re-dates a record at times, so no change is shown for it. A rate older than 14 days is greyed, and one older
+  than 45 is not shown.
+- An average more than 20% from its branch's recent level waits for review, by the same rules as arecanut.
+
+Looked for on 27 Dec 2026 and not used: MAMCOS and Kadamba Marketing publish no pepper rate online; CAMPCO's site has none
+either (Puttur news sites repeat its daily range, e.g. ₹415–₹690 on 31 Aug 2026). Spices Board publishes IPSTA's Kochi price
+(24 Dec 2026: ungarbled ₹740, garbled ₹760 a kg); it is not a cooperative rate and is not collected.
+
 ## Data
 
 - **Source.** The same two data.gov.in resources, unit and checks as arecanut, commodity `Black pepper` (code 38).
@@ -57,6 +88,7 @@ Rules that follow:
   source's own total. Top-ups go date by date, as for arecanut.
 - **Recent days.** D1, through the existing import routes (`--commodity black_pepper`). An APMC reports arecanut and
   pepper on one day under the same labels ("Other", "Local"), so duplicate checks compare the commodity too.
+- **Cooperatives.** Read from the API at build time into `latest.json` (`coop`); an open page asks the API again.
 - **Joining.** The build merges archive and API and writes `/black-pepper-data/*.json`; the page adds the API's last
   14 days (what the reference price needs) and asks again every half hour, since reports are collected twice a day. If the API cannot be read, the pages show the archive, dated as it is.
 
@@ -72,8 +104,15 @@ Rules that follow:
 The pages follow the width of their own column (`@container rate-cards`), not the screen's, because the menu takes 232 px
 on a computer and can be collapsed. Below 680 px lists fold to six rows with "Show all" (every row stays in the page, and
 the reader's saved town leads its list); from 680 px cards pair up; from 900 px the history and waiting cards sit side by
-side; from 1060 px each town takes one line. Checked at 360, 390, 430, 768, 844, 1024, 1280, 1366, 1440, 1536, 1920 and
+side; from 1120 px each town takes one line. Checked at 360, 390, 430, 768, 844, 1024, 1280, 1366, 1440, 1536, 1920 and
 2560 px, in both languages.
+
+A town's page uses the main page's board: its price (or the reference price, when its APMC has been silent for 30 days)
+beside its own history, both prices as bars on one scale, then a strip with the share of its reports within 20% of the
+reference over a year. Below the calculators, [`PepperYears.tsx`](../frontend/src/components/PepperYears.tsx) draws every
+year's middle price against the reference, with a table view. It names the newest, highest and lowest years and any year the
+price turned back by 25% or more (`turningYears`); a label with no clear room is left out, and a year without reports is a
+gap in the line. The bars are the gap from the reference in percent.
 
 ## Limits
 

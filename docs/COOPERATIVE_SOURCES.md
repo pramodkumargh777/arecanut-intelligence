@@ -32,7 +32,7 @@ Robots and terms were checked on 2026-11-04. Every source is seeded as follows:
 |---|---|---|---|---|---|
 | MAMCOS (`https://mamcos.info/areca-market-rates`) | Public HTML page | robots.txt disallows only `/admin` and `/api/`. No terms or data-reuse licence found; footer says "All rights reserved". | The page declares "All market rates are in ₹ per Quintal". The parser fails closed if this declaration is missing. | Exact source names | Reviewed rows can be verified. UI label: **Permission not confirmed**. |
 | TSS (`https://web.tssindia.in/`, via the public `webapi.tssindia.in` endpoints used by that page) | Public JSON used by the public site | robots.txt files contain only Cloudflare content-signal definitions, with no rules. No terms found. | **No unit anywhere**. INR/quintal is an assumption (`unit_status='assumed'`, enforced by trigger). | Exact labels `RASHI`, `BETTE`, `CHALI`, `MURI`, `KOLE`, `ARECANUT`. Other items are archived but excluded. | Kept in the review queue. Approval gives `accepted_unit_unconfirmed`, so nothing is published. |
-| TMS Sirsi (`https://members.tmssirsi.com/`, via the public `/api/onprem/api/market-rates/bundle` endpoint that page uses) | Public JSON used by the public member-portal page, no login | robots.txt contains only Cloudflare content-signal definitions, with no rules. Terms of Use (2026-08-25) cover the members' app; no data-reuse licence for the public rates. Checked 2026-11-16. | The page states "Rates in ₹/quintal". Every refresh checks it first and stores nothing if it is missing. | Exact TMS labels (`RASHI`, `CHALI`, `CH - II`, `HO RASHI`, `GOTU ADIKE`, …). All items seen are arecanut grades; pepper, coconut and similar items would be excluded. | Seeded `not_requested` like the others (migration 0025). Scheduled runs are blocked until a grant is recorded; manual refreshes and auto-publishing work. |
+| TMS Sirsi (`https://members.tmssirsi.com/`, via the public `/api/onprem/api/market-rates/bundle` endpoint that page uses) | Public JSON used by the public member-portal page, no login | robots.txt contains only Cloudflare content-signal definitions, with no rules. Terms of Use (2026-08-25) cover the members' app; no data-reuse licence for the public rates. Checked 2026-11-16. | The page states "Rates in ₹/quintal". Every refresh checks it first and stores nothing if it is missing. | Exact TMS labels (`RASHI`, `CHALI`, `CH - II`, `HO RASHI`, `GOTU ADIKE`, …). `PEPPER` is stored as black pepper (migration 0030); `BOL KAALU` (white pepper), coconut and similar items are excluded. | Seeded `not_requested` like the others (migration 0025). Scheduled runs are blocked until a grant is recorded; manual refreshes and auto-publishing work. |
 | TUMCOS (`https://www.tumcos.com/market-rates.php?lang=en`) | Public HTML page with embedded JSON | robots.txt returns HTTP 404. Footer says "All rights reserved". Disclaimer: "Rates are indicative and may vary." | Every record declares `unit: "kg"`, but values are about 22,000–70,000, which is only plausible per quintal. Stored as `unit_status='source_conflict'`, `price_unit='unconfirmed'`, with the source label preserved. | **Not reported.** The source's commodity name is stored with `variety_reported=0` and the flag `variety_not_reported`. | Kept in the review queue. Approval gives `accepted_unit_unconfirmed`, so nothing is published. |
 
 TUMCOS covers **Channagiri** only, for arecanut and black pepper. Its page
@@ -104,7 +104,8 @@ If the flag is on but permission is missing, the run is recorded as a `blocked` 
 
 Public:
 - `GET /api/v1/cooperative/prices?source=mamcos|tss|tms|tumcos&commodity=arecanut|black_pepper&variety=`
-  - `black_pepper` is accepted only for `tumcos`.
+  - `black_pepper` is accepted for `tumcos`, `tss` and `tms` ([labels](BLACK_PEPPER.md#cooperative-rates)).
+  - They are never merged with each other or with arecanut.
   - The response includes `publication` (published flag, blocked reason, latest archived reporting date) and `permission`.
 
 Admin (`Authorization: Bearer <ADMIN_TOKEN>`):
@@ -238,8 +239,8 @@ and `tabIndex=0` for Sirsi, Siddapur and Yellapur. It requires the returned
 date to match the requested date exactly. Empty days stay empty. The raw
 JSON is archived, including excluded categories. Only exact labels `RASHI`,
 `BETTE`, `CHALI`, `MURI`, `KOLE` and `ARECANUT` are currently published.
-Pepper, ambiguous abbreviations and other unsupported labels are excluded,
-not silently mapped to arecanut. This is intentionally a partial taxonomy.
+`PEPPER` and `RAW PEPPER` are stored as black pepper (migration 0030). Ambiguous
+abbreviations and other unsupported labels are excluded, not silently mapped to arecanut. This is intentionally a partial taxonomy.
 
 `avgrate` supplies the reported average. `norrate` is retained and displayed
 as a separate **normal rate**, never substituted for the average or called

@@ -87,7 +87,7 @@ export async function parseCooperativeCsv(source: CooperativeSource, csv: string
     const flags: string[] = ["manual_csv_import"];
     const commodity = record.commodity.toLowerCase().replace(/\s+/g, "_") as CooperativeCommodity;
     if (commodity !== "arecanut" && commodity !== "black_pepper") problems.push("Unsupported commodity.");
-    else if (commodity === "black_pepper" && source !== "tumcos") problems.push("Black pepper is only supported for TUMCOS.");
+    else if (commodity === "black_pepper" && source !== "tumcos" && source !== "tss") problems.push("Black pepper is only supported for TUMCOS and TSS.");
     if (!validTssDate(record.reporting_date)) problems.push("Invalid reporting date.");
     else if (record.reporting_date > today) problems.push("Future reporting date.");
     if (!record.branch) problems.push("Missing branch or market.");

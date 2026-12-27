@@ -6,6 +6,7 @@ import { app, type Env } from "./index";
 import { parseCsv } from "./monthly";
 import { toCsv } from "../../frontend/src/services/csv";
 import { refreshMonthly } from "./monthly";
+import { autoPublishPending } from "./cooperative-auto-publish";
 
 let db: LocalDatabase;
 let env: Env["Bindings"];
@@ -249,13 +250,26 @@ describe("TSS source routes with migrated storage", () => {
       expect((await refresh(body)).status).toBe(400);
     }
   });
+  it("publishes TSS pepper and raw pepper as black pepper, never among arecanut rates", async () => {
+    const pepper = { ...row, iname: "PEPPER", iname_en: "PEPPER", mnrate: 66699, mxrate: 73100, avgrate: 71328, norrate: 69900 };
+    const raw = { ...row, iname: "RAW PEPPER", iname_en: "RAW PEPPER", mnrate: 9599, mxrate: 9599, avgrate: 9599, norrate: 9599 };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response(JSON.stringify({ success: true, data: [row, pepper, raw] }),
+      { headers: { "content-type": "application/json" } })));
+    expect(await (await refresh()).json()).toMatchObject({ inserted_count: 9, excluded_count: 0 });
+    await autoPublishPending(db as never, "tss");
+    const read = async (path: string) => (await app.request(`/api/v1/cooperative/${path}`, {}, env)).json() as Promise<{ varieties?: string[]; data: { variety: string; average_price: number }[] }>;
+    expect((await read("prices?source=tss")).varieties).toEqual(["RASHI"]);
+    expect((await read("prices?source=tss&commodity=black_pepper")).varieties).toEqual(["PEPPER", "RAW PEPPER"]);
+    expect((await read("prices?source=tss&commodity=black_pepper&variety=RAW%20PEPPER")).data.map((quote) => quote.average_price)).toEqual([9599, 9599, 9599]);
+    expect(db.sqlite.prepare("SELECT DISTINCT commodity FROM cooperative_quotes WHERE variety='RASHI'").all()).toEqual([{ commodity: "arecanut" }]);
+  });
   it("publishes TSS only after review, labelled as an operator-assumed INR/quintal unit", async () => {
     let average = 46055;
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response(JSON.stringify({
-      success: true, data: [{ ...row, avgrate: average }, { ...row, iname_en: "PEPPER" }],
+      success: true, data: [{ ...row, avgrate: average }, { ...row, iname_en: "COCONUT" }],
     }), { headers: { "content-type": "application/json" } })));
     expect(await (await refresh()).json()).toMatchObject({ received_count: 6, inserted_count: 3, excluded_count: 3 });
-    expect(db.sqlite.prepare("SELECT COUNT(*) AS count FROM cooperative_fetches WHERE raw_snapshot LIKE '%PEPPER%'").get()?.count).toBe(3);
+    expect(db.sqlite.prepare("SELECT COUNT(*) AS count FROM cooperative_fetches WHERE raw_snapshot LIKE '%COCONUT%'").get()?.count).toBe(3);
     const read = () => app.request("/api/v1/cooperative/prices?source=tss", {}, env);
     expect(await (await read()).json()).toMatchObject({ data: [], series: [] });
     const quotes = db.sqlite.prepare("SELECT id FROM cooperative_quotes WHERE source_key='tss'").all();
