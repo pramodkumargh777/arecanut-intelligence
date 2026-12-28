@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Minus, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Minus, Search, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { calendarDateToTime, calendarTodayIST, DAY_MS, formatCalendarDate, formatPeriodKannada, MONTH_NAMES_EN, MONTH_NAMES_EN_SHORT, MONTH_NAMES_KN } from "../../../shared/dates";
 import { holdBreakEvenPercent, holdHistory } from "../../../shared/hold-history";
 import { AboutData } from "../components/AboutData";
@@ -18,10 +18,11 @@ import { usePhone } from "../components/usePhone";
 import { useSlidingPill } from "../components/useSlidingPill";
 import { api } from "../services/api";
 import { ageText, defineCopy, type Language, useLanguage } from "../services/language";
+import { searchPlaces } from "../services/markets";
 import { useMyTown } from "../services/myTown";
 import { monthRange } from "../services/townHistory";
 import {
-  coopPepperFrom, coopPepperOn, coopPepperRates, coopPepperTown, fromTuple, IN_LINE, latestQuotes, mergeRows, PEPPER_COMMODITY_CODE, PEPPER_COOPERATIVES, PEPPER_FILE, PEPPER_PATH, PEPPER_PLACES, PEPPER_RECENT_DAYS, pepperMarketName,
+  coopPepperFrom, coopPepperOn, coopPepperRates, coopPepperTown, fromTuple, IN_LINE, latestQuotes, mergeRows, PEPPER_COMMODITY_CODE, PEPPER_COOPERATIVES, PEPPER_FILE, PEPPER_LISTED, PEPPER_PATH, PEPPER_PLACES, PEPPER_RECENT_DAYS, pepperMarketName, pepperSources,
   pepperPlaceBySlug, pepperPlaceOf, pepperTownFile, pepperTownPath, REFERENCE_WINDOW_DAYS, referenceChange, referenceOn,
   type CoopPepperRate, type LatestQuote, type PepperHub, type PepperPlace, type PepperTownData, type Reference,
 } from "../services/pepper";
@@ -73,6 +74,8 @@ const COPY = defineCopy({
     versus: "ಉಲ್ಲೇಖ ದರದ ಪಕ್ಕದಲ್ಲಿ", versusGap: (date: string, amount: string, percent: number, less: boolean) => `${date} ರಂದು ಉಲ್ಲೇಖ ದರಕ್ಕಿಂತ ${amount} (${percent}%) ${less ? "ಕಡಿಮೆ" : "ಹೆಚ್ಚು"}.`, versusSame: (date: string) => `${date} ರಂದು ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಸಮ.`,
     trustShare: (reports: number) => `12 ತಿಂಗಳ ${reports} ವರದಿಗಳಲ್ಲಿ ಉಲ್ಲೇಖ ದರದ 20% ಒಳಗಿದ್ದವು`,
     trust: { good: () => "ಇಲ್ಲಿನ ವರದಿಗಳು ಸಾಮಾನ್ಯವಾಗಿ ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೊಂದುತ್ತವೆ.", mixed: () => "ಇಲ್ಲಿನ ವರದಿಗಳು ಎಲ್ಲ ಸಲ ಹೊಂದುವುದಿಲ್ಲ; ಪ್ರತಿ ಬಾರಿ ಉಲ್ಲೇಖ ದರದೊಂದಿಗೆ ಹೋಲಿಸಿ.", poor: (place: string) => `${place} ಎಪಿಎಂಸಿಯ ವರದಿಯನ್ನು ನಿಮ್ಮ ಮಾಲಿನ ಬೆಲೆ ಎಂದು ಭಾವಿಸಬೇಡಿ.` }, townHistoryHint: "ತಿಂಗಳುವಾರು ದರ.",
+    townsTitle: "ಊರಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ", townsIntro: "ನಿಮ್ಮ ಊರನ್ನು ಆರಿಸಿ. ಎಪಿಎಂಸಿಯ ಇತ್ತೀಚಿನ ದರ ಪ್ರತಿ ಕೆ.ಜಿ.ಗೆ.", townsFar: (price: string) => `ಕಿತ್ತಳೆ ಬಣ್ಣದ ದರ ಉಲ್ಲೇಖ ದರಕ್ಕಿಂತ (${price}/ಕೆ.ಜಿ.) ತುಂಬಾ ಬೇರೆ.`,
+    find: "ಊರು ಹುಡುಕಿ", findHint: "ಊರು ಅಥವಾ ಜಿಲ್ಲೆ, ಉದಾ: ಕೊಡಗು", district: (name: string) => `${name} ಜಿಲ್ಲೆ`, townCount: (count: number) => `${count} ಊರು${count === 1 ? "" : "ಗಳು"}`, noTown: (text: string) => `“${text}” ಹೆಸರಿನ ಊರು ಇಲ್ಲ.`, noRecent: "ಇತ್ತೀಚಿನ ವರದಿ ಇಲ್ಲ",
     recordTitle: "ಈ ವರದಿಗಳನ್ನು ಎಷ್ಟು ನಂಬಬಹುದು?", townChart: (place: string) => `${place} ಎಪಿಎಂಸಿ ಮತ್ತು ಉಲ್ಲೇಖ ದರ, ತಿಂಗಳುವಾರು`,
     nearby: (district: string) => `${district} ಜಿಲ್ಲೆಯ ಇತರ ಎಪಿಎಂಸಿಗಳು`, otherTowns: "ಇತರ ಊರುಗಳು", yearCol: "ವರ್ಷ", adike: (place: string) => `${place} ಅಡಿಕೆ ಧಾರಣೆ`,
   },
@@ -117,6 +120,8 @@ const COPY = defineCopy({
     versus: "Beside the reference price", versusGap: (date: string, amount: string, percent: number, less: boolean) => `On ${date} it was ${amount} (${percent}%) ${less ? "below" : "above"} the reference price.`, versusSame: (date: string) => `On ${date} it matched the reference price.`,
     trustShare: (reports: number) => `of ${reports} reports in 12 months were within 20% of the reference price`,
     trust: { good: () => "Reports here usually agree with the reference price.", mixed: () => "Reports here do not always agree, so check each one against the reference price.", poor: (place: string) => `Do not take ${place} APMC's report as the price of your pepper.` }, townHistoryHint: "Month by month.",
+    townsTitle: "Black pepper rates by town", townsIntro: "Choose your town. Prices are its APMC's latest, per kg.", townsFar: (price: string) => `Prices in orange are far from the reference price (${price}/kg).`,
+    find: "Find a town", findHint: "Town or district, e.g. Kodagu", district: (name: string) => `${name} district`, townCount: (count: number) => `${count} town${count === 1 ? "" : "s"}`, noTown: (text: string) => `No town matches “${text}”.`, noRecent: "No recent report",
     recordTitle: "How far can you rely on these reports?", townChart: (place: string) => `${place} APMC and the reference price by month`,
     nearby: (district: string) => `Other APMCs in ${district}`, otherTowns: "Other towns", yearCol: "Year", adike: (place: string) => `${place} arecanut rates`,
   },
@@ -293,13 +298,15 @@ function HistoryPanel({ id, hint, description, series, unit, language, note }: {
   const [years, setYears] = useState<(typeof RANGES)[number]>(5);
   const pill = useSlidingPill<HTMLDivElement>(`${years}|${language}`);
   const first = series[0].months[0][0], last = series[0].months.at(-1)![0];
+  // A period longer than the record would draw the same line again, so it is not offered.
+  const span = monthRange(first, last).length, ranges = RANGES.filter((value) => !value || value * 12 < span);
   const from = years ? `${Number(last.slice(0, 4)) - years}${last.slice(4)}` : first;
   // Every month in the span, so a month without enough reports is a gap in the line, not skipped over.
   const months = monthRange(from < first ? first : from, last);
   const marked = note ? months.indexOf(note.month) : -1;
   return <div className="pepper-board-chart">
     <header><div><h2 id={id}>{copy.history}</h2><span>{hint} {copy[unit]}</span></div>
-      <div ref={pill} className="fx-segmented" role="group" aria-label={copy.range}>{RANGES.map((value) => <button key={value} type="button" aria-pressed={years === value} onClick={() => setYears(value)}>{value ? copy.years(value) : copy.sinceYear(first.slice(0, 4))}</button>)}</div></header>
+      {ranges.length > 1 && <div ref={pill} className="fx-segmented" role="group" aria-label={copy.range}>{ranges.map((value) => <button key={value} type="button" aria-pressed={(ranges.includes(years) ? years : 0) === value} onClick={() => setYears(value)}>{value ? copy.years(value) : copy.sinceYear(first.slice(0, 4))}</button>)}</div>}</header>
     <LazyLineChart categories={months.map((month) => monthText(month, language))} height={phone ? 190 : 290} description={description} mark={marked >= 0 ? marked : undefined}
       series={series.map((line) => { const prices = new Map(line.months); return { name: line.name, dashed: line.dashed, color: line.color, values: months.map((month) => { const price = prices.get(month); return price === undefined ? null : Math.round(unit === "kg" ? price / 100 : price); }) }; })} />
     {note && <p>{marked >= 0 && <i aria-hidden="true" />}{note.text}</p>}
@@ -404,7 +411,7 @@ function TownRates({ quotes, unit, today, language }: { quotes: LatestQuote[]; u
   // Opens on the list the reader's own town is in, so a phone never hides it behind the other tab.
   const view = chosen ?? (apart.some((quote) => quote.market === mine) && !inLine.some((quote) => quote.market === mine) ? "apart" : "in_line");
   const pill = useSlidingPill<HTMLDivElement>(`${view}|${language}|${quotes.length}`);
-  const reported = new Set(quotes.map((quote) => quote.market)), silent = PEPPER_PLACES.filter((place) => !reported.has(place.market));
+  const reported = new Set(quotes.map((quote) => quote.market)), silent = PEPPER_LISTED.filter((place) => !reported.has(place.market));
   const count = (list: LatestQuote[]) => <span className="market-district-count">{list.length}</span>;
   return <section className="rate-card pepper-towns" data-source="apmc" id={sectionId("towns")} aria-labelledby="pepper-towns">
     <header><div><h2 id="pepper-towns">{copy.towns}</h2><p className="rate-caption">{copy.townsHint(PEPPER_RECENT_DAYS)}</p></div></header>
@@ -475,6 +482,23 @@ export function PepperPage() {
   const coop = useCoopPepper(hub, today);
   const age = reference ? ageDays(reference.newest, today) : 0;
   const past = hub !== null && hub.months.length > 12;
+  // "Sell or wait" and "Decision tools" lead to a part of this page, which exists only once the prices have loaded.
+  const { hash } = useLocation();
+  useEffect(() => {
+    const target = past && hash.startsWith(`#${sectionId("" as Section)}`) ? document.getElementById(hash.slice(1)) : null;
+    if (!target) return;
+    const align = () => target.scrollIntoView();
+    align();
+    if (typeof ResizeObserver === "undefined") return;
+    // The charts above load after the text and push it down, so it is kept in place until they have, or the reader scrolls.
+    const observer = new ResizeObserver(align);
+    observer.observe(document.body);
+    const stop = () => { observer.disconnect(); events.forEach((name) => window.removeEventListener(name, stop)); };
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    events.forEach((name) => window.addEventListener(name, stop, { passive: true }));
+    const timer = window.setTimeout(stop, 4000);
+    return () => { window.clearTimeout(timer); stop(); };
+  }, [past, hash]);
   const other = unit === "kg" ? "quintal" : "kg";
   return <div className="page-stack home pepper pepper-hub" lang={language}>
     <section className="home-hero"><div><h1>{copy.title}</h1><p>{copy.intro}</p></div>
@@ -516,6 +540,44 @@ export function PepperPage() {
   </div>;
 }
 
+/** Every pepper town by district, each with its latest price: "Rates by town" once black pepper is chosen in the top bar. */
+export function PepperTownsPage() {
+  const { language } = useLanguage();
+  const copy = COPY[language];
+  const today = calendarTodayIST();
+  const { rows, reference, pending } = usePepper(today);
+  const mine = useMyTown()?.slug;
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const typed = query.trim();
+  const { towns, best } = searchPlaces(PEPPER_PLACES, query, (place) => pepperSources(place.slug));
+  const quotes = useMemo(() => latestQuotes(rows, today), [rows, today]);
+  const districts = [...new Map(towns.map((place) => [place.district.en, place.district])).values()];
+  return <div className="page-stack home market-page pepper" lang={language}>
+    <section className="home-heading market-directory-head"><div><h1>{copy.townsTitle}</h1><p>{copy.townsIntro}{reference && ` ${copy.townsFar(money(reference.price, "kg"))}`}</p></div></section>
+    <form className="market-find" data-nosnippet="" role="search" onSubmit={(event) => { event.preventDefault(); if (best) navigate(pepperTownPath(best.slug)); }}>
+      <label className="market-find-field"><Search size={18} aria-hidden="true" /><span className="sr-only">{copy.find}</span>
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.findHint} autoComplete="off" enterKeyHint="go" /></label>
+      <p className="market-find-status" aria-live="polite">{typed ? (towns.length ? copy.townCount(towns.length) : copy.noTown(typed)) : ""}</p>
+    </form>
+    {districts.length > 0 && <div className="market-districts market-districts-flow">{districts.map((district) => {
+      const places = towns.filter((place) => place.district.en === district.en), id = `pepper-district-${district.en.toLowerCase().replace(/\s+/g, "-")}`;
+      return <section className="market-district" key={district.en} aria-labelledby={id}>
+        <header className="market-district-head"><h2 id={id}>{copy.district(district[language])}</h2><span className="market-district-count">{copy.townCount(places.length)}</span></header>
+        <ul className="market-rows">{places.map((place) => {
+          // An APMC that reported two labels in one day shows both prices, as on its own page.
+          const own = quotes.filter((quote) => quote.market === place.market).sort((a, b) => a.modal - b.modal), far = own.length > 0 && own.every((quote) => quote.standing !== null && quote.standing !== "in_line");
+          return <li key={place.slug}><Link to={pepperTownPath(place.slug)} className={mine === place.slug ? "is-mine" : undefined} aria-current={mine === place.slug ? "true" : undefined}>
+            <span className="market-row-name"><strong>{place[language]}</strong>{mine === place.slug && <span className="market-row-mine">{copy.mine}</span>}
+              <span className="market-row-sources" lang="en">{pepperSources(place.slug).map((source) => <span key={source} data-source={source}>{source.toUpperCase()}</span>)}</span></span>
+            <span className={`pepper-row-rate${far ? " is-far" : ""}`}>{own.length ? <><strong>{own.map((quote) => money(quote.modal, "kg")).join(" / ")}{far && <span className="sr-only"> ({copy.apartShort})</span>}</strong><time dateTime={own[0].date}>{shortDate(own[0].date, language)}</time></> : !pending && <small>{copy.noRecent}</small>}</span>
+            <ArrowRight size={16} aria-hidden="true" /></Link></li>;
+        })}</ul>
+      </section>;
+    })}</div>}
+  </div>;
+}
+
 /** One APMC's pepper: its latest report beside the reference price, how reliable its reports have been, and its history. */
 export function PepperTownPage() {
   const { slug } = useParams();
@@ -535,7 +597,7 @@ export function PepperTownPage() {
   const others = nearby.length ? nearby : PEPPER_PLACES.filter((other) => ["sirsi", "sagara", "madikeri", "mudigere"].includes(other.slug) && other.slug !== place.slug);
   const age = quotes.length ? ageDays(quotes[0].date, today) : 0;
   const far = quotes.length > 0 && quotes.every((quote) => quote.standing !== null && quote.standing !== "in_line");
-  const charted = hub !== null && (town.data?.months.length ?? 0) > 6;
+  const charted = hub !== null && (town.data?.months.length ?? 0) > 3;
   return <div className="page-stack home market-page pepper" lang={language}>
     <section className="home-hero pepper-town-head"><div>
       <Link className="market-back" to={PEPPER_PATH}><ArrowLeft size={16} aria-hidden="true" />{copy.allTowns}</Link>

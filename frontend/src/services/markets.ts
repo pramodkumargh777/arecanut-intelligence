@@ -117,23 +117,26 @@ export const marketRedirects = () =>
 
 const searchText = (text: string) => text.toLocaleLowerCase("en-IN").normalize("NFC").replace(/[\s.\-_/()]+/g, " ").trim();
 /** A town's own names: English, Kannada, its address and every other spelling (Tumkur, Tumakur). */
-const ownNames = (place: MarketPlace) => [place.en, place.kn, place.slug, ...(place.alias ? [place.alias] : []), ...placeSpellings(place.en)].map(searchText);
+type NamedPlace = Pick<MarketPlace, "slug" | "en" | "kn" | "alias" | "district">;
+const ownNames = (place: NamedPlace) => [place.en, place.kn, place.slug, ...(place.alias ? [place.alias] : []), ...placeSpellings(place.en)].map(searchText);
 /** What else finds a town: its district, and the cooperatives that publish there (typing "TSS" lists TSS towns). */
-const otherTerms = (place: MarketPlace) => [place.district.en, place.district.kn,
-  ...COOPERATIVE_ORDER.filter((source) => place.branches[source]).flatMap((source) => [COOPERATIVE_NAMES[source].en, COOPERATIVE_NAMES[source].kn])].map(searchText);
+const otherTerms = (place: NamedPlace, sources: CooperativeSource[]) => [place.district.en, place.district.kn,
+  ...sources.flatMap((source) => [COOPERATIVE_NAMES[source].en, COOPERATIVE_NAMES[source].kn])].map(searchText);
 
 /**
  * The towns the town list shows for typed text, in list order, and the one Enter opens: a town whose own name starts
  * with the text, else one whose name contains it, else the first listed ("Chikkamagaluru" opens the town, not Koppa).
  */
-export function townSearch(query: string): { towns: MarketPlace[]; best?: MarketPlace } {
+export function searchPlaces<T extends NamedPlace>(places: T[], query: string, sourcesOf: (place: T) => CooperativeSource[]): { towns: T[]; best?: T } {
   const text = searchText(query);
-  if (!text) return { towns: MARKET_PLACES };
-  const towns = MARKET_PLACES.filter((place) => [...ownNames(place), ...otherTerms(place)].some((term) => term.includes(text)));
+  if (!text) return { towns: places };
+  const towns = places.filter((place) => [...ownNames(place), ...otherTerms(place, sourcesOf(place))].some((term) => term.includes(text)));
   const best = towns.find((place) => ownNames(place).some((name) => name.startsWith(text)))
     ?? towns.find((place) => ownNames(place).some((name) => name.includes(text))) ?? towns[0];
   return { towns, best };
 }
+
+export const townSearch = (query: string) => searchPlaces(MARKET_PLACES, query, (place) => COOPERATIVE_ORDER.filter((source) => place.branches[source]));
 
 /** Cooperatives in the order the page shows them. */
 export const COOPERATIVE_ORDER: CooperativeSource[] = ["mamcos", "tss", "tms", "tumcos"];

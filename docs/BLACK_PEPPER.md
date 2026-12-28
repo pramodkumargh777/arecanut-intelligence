@@ -1,6 +1,6 @@
 # Black pepper
 
-`/black-pepper` (today's price, every APMC, an offer check, history), `/black-pepper/<town>` (22 APMCs) and
+`/black-pepper` (today's price, every APMC, an offer check, history), `/black-pepper/<town>` (34 APMCs) and
 `/guide/black-pepper` (harvest, drying, grades). Pepper is grown on the palms of most arecanut gardens, so these pages
 serve the same growers.
 
@@ -113,6 +113,13 @@ reference over a year. Below the calculators, [`PepperYears.tsx`](../frontend/sr
 year's middle price against the reference, with a table view. It names the newest, highest and lowest years and any year the
 price turned back by 25% or more (`turningYears`); a label with no clear room is left out, and a year without reports is a
 gap in the line. The bars are the gap from the reference in percent.
+
+Every APMC that reported pepper in the 12 months to December 2026 has a page, so every row of the town list opens one. Five
+with under 5 reports (Malur, Mandya, Srirangapattana, Vijayapura, Bhadravathi) are `noindex` and left out of the sitemap.
+
+**Choosing the crop.** The crop menu on the home page, the pepper page and "Rates by town" (`CropSwitch`) and the top-bar
+list on the data pages set the crop. `/market?commodity=black_pepper` lists pepper's towns with prices; an arecanut page
+with a pepper counterpart leads to it (`pepperAddress`). The top-bar list holds only crops with a price source.
 
 ## Limits
 

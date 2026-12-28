@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { formatCalendarDate, formatPeriodKannada, MONTH_NAMES_KN } from "../shared/dates";
 import {
-  buildPepperHub, buildPepperTown, coopPepperFrom, coopPepperOn, coopPepperRates, coopPepperTown, latestQuotes, mergeRows, PEPPER_COMMODITY_CODE, PEPPER_COOPERATIVES, PEPPER_GUIDE_PATH, PEPPER_PATH, PEPPER_PLACES, pepperMarketName,
+  buildPepperHub, buildPepperTown, coopPepperFrom, coopPepperOn, coopPepperRates, coopPepperTown, latestQuotes, mergeRows, PEPPER_COMMODITY_CODE, PEPPER_COOPERATIVES, PEPPER_GUIDE_PATH, PEPPER_LISTED, PEPPER_PATH, PEPPER_PLACES, pepperMarketName,
   pepperPlaceOf, pepperTownPath, referenceChange, referenceOn, type CoopPepperRate, type LatestQuote, type PepperHub, type PepperPlace, type PepperRow, type PepperTownData,
 } from "./src/services/pepper";
 import { PEPPER_GRADES, PEPPER_GUIDE, PEPPER_PRODUCTION, PEPPER_SOURCES, pepperFaq, pepperTownFaq, recordSentence, seasonSentence, COOP_PEPPER_NOTES } from "./src/services/pepperContent";
@@ -145,7 +145,7 @@ export function pepperHubHtml(build: PepperBuild) {
     + `<h2>ವರ್ಷವಾರು ಕಾಳುಮೆಣಸು ದರ · Black pepper price by year, per kg</h2><table><thead><tr><th>ವರ್ಷ · Year</th><th>ಸರಾಸರಿ · Average</th><th>ಕಡಿಮೆ ತಿಂಗಳು · Lowest month</th><th>ಹೆಚ್ಚು ತಿಂಗಳು · Highest month</th></tr></thead><tbody>`
     + yearly(hub.months).map((item) => `<tr><td>${item.year}</td><td>${kg(item.average)}</td><td>${kg(item.low)}</td><td>${kg(item.high)}</td></tr>`).join("") + `</tbody></table>`
     // Every town page, so one whose APMC has not reported this month is still linked from here.
-    + `<h2>ಎಲ್ಲ ಊರುಗಳ ಕಾಳುಮೆಣಸು ಪುಟಗಳು · Black pepper pages for every town</h2><ul>${PEPPER_PLACES.map((place) => `<li><a href="${pepperTownPath(place.slug)}">${escapeHtml(place.kn)} · ${escapeHtml(place.en)}</a></li>`).join("")}</ul>`
+    + `<h2>ಎಲ್ಲ ಊರುಗಳ ಕಾಳುಮೆಣಸು ಪುಟಗಳು · Black pepper pages for every town</h2><ul>${PEPPER_LISTED.map((place) => `<li><a href="${pepperTownPath(place.slug)}">${escapeHtml(place.kn)} · ${escapeHtml(place.en)}</a></li>`).join("")}</ul>`
     + `<p><a href="${PEPPER_GUIDE_PATH}">${escapeHtml(PEPPER_GUIDE.title.kn)} · ${escapeHtml(PEPPER_GUIDE.title.en)}</a></p>`
     + `${sources([PEPPER_SOURCES.agmarknet])}</main>`;
 }

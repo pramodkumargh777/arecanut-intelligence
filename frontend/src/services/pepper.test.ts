@@ -1,7 +1,8 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildPepperHub, checkOffer, coopPepperOn, coopPepperRates, detrended, dryFromGreen, latestQuotes, mergeRows, PEPPER_COOPERATIVES, PEPPER_PLACES, pepperPlaceBySlug, pepperRedirects, referenceMonths, referenceOn, turningYears, type PepperRow } from "./pepper";
+import { buildPepperHub, checkOffer, coopPepperOn, coopPepperRates, detrended, dryFromGreen, latestQuotes, mergeRows, PEPPER_COOPERATIVES, PEPPER_LISTED, PEPPER_PLACES, pepperAddress, pepperPlaceBySlug, pepperPlaceOf, pepperSources, pepperRedirects, referenceMonths, referenceOn, turningYears, type PepperRow } from "./pepper";
 import { pepperFaq, pepperTownFaq, seasonSentence } from "./pepperContent";
+import { searchPlaces } from "./markets";
 import { pepperTownSeo, seoPage } from "./seo-pages";
 import { searchablePath } from "../components/AppShell";
 import { loadPepper, pepperHubHtml, pepperLead } from "../../pepper-build";
@@ -89,11 +90,28 @@ describe("black pepper calculators", () => {
   });
 });
 
+describe("choosing black pepper in the top bar", () => {
+  it("leads each arecanut page to the pepper page that answers the same question", () => {
+    expect(pepperAddress("/")).toBe("/black-pepper");
+    expect(pepperAddress("/market/sirsi")).toBe("/black-pepper/sirsi");
+    expect(pepperAddress("/market/tumakuru")).toBe("/market?commodity=black_pepper");
+    expect(pepperAddress("/sell-or-hold")).toBe("/black-pepper#pepper-at-wait");
+    for (const path of ["/market", "/compare", "/prices", "/analytics", "/overview", "/forecasts"]) expect(pepperAddress(path), path).toBeUndefined();
+  });
+
+  it("finds a pepper town by name, older spelling, district or cooperative", () => {
+    const find = (text: string) => searchPlaces(PEPPER_PLACES, text, (place) => pepperSources(place.slug));
+    expect(find("bangalore").best?.slug).toBe("bengaluru");
+    expect(find("kodagu").towns.map((place) => place.slug)).toEqual(["madikeri", "gonikoppal", "somwarpet", "kushalnagar"]);
+    expect(find("tss").towns.map((place) => place.slug)).toEqual(["sirsi", "siddapur", "yellapur"]);
+  });
+});
+
 describe("black pepper pages", () => {
   it("are searchable, short enough for a results page, and reachable under older spellings", () => {
     for (const place of PEPPER_PLACES) {
       const page = pepperTownSeo(place);
-      expect(searchablePath(page.path), page.path).toBe(true);
+      expect(searchablePath(page.path), page.path).toBe(place.history !== "few");
       // Dated in front at build time ("23 ಡಿಸೆಂಬರ್: ಕೆ.ಜಿ.ಗೆ ₹698. "), and still whole in a results page.
       expect(page.kn.description.length + pepperLead("2026-12-23", 69800, "2026-12-25").length, page.path).toBeLessThanOrEqual(130);
       expect(page.kn.title.length, page.path).toBeLessThanOrEqual(76);
@@ -109,9 +127,11 @@ describe("black pepper pages", () => {
     const dir = "data-platform/forecasting/daily_archive_black_pepper";
     const build = (await loadPepper(dir))!;
     expect(build.hub.months.length).toBeGreaterThan(280);
-    for (const place of PEPPER_PLACES) expect(build.towns.get(place.slug)?.months.length, place.slug).toBeGreaterThan(12);
+    // Every APMC of the last year has a page, so no row of the town list is left without a link.
+    expect(Object.keys(build.hub.records).filter((market) => !pepperPlaceOf(market) && market !== "Bangalore APMC")).toEqual([]);
+    for (const place of PEPPER_PLACES) expect(build.towns.get(place.slug)?.months.length, place.slug).toBeGreaterThan(place.history ? 0 : 12);
     const html = pepperHubHtml(build);
-    for (const place of PEPPER_PLACES) expect(html, place.slug).toContain(`href="/black-pepper/${place.slug}"`);
+    for (const place of PEPPER_LISTED) expect(html, place.slug).toContain(`href="/black-pepper/${place.slug}"`);
     const last = readdirSync(dir).filter((name) => name.endsWith(".gz")).sort().at(-1)!.slice(0, 7);
     expect(build.hub.months.at(-1)![0] <= last).toBe(true);
     const rows = [...YARDS, row("Belur APMC", "2026-12-23", 35000)];
