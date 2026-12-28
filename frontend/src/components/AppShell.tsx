@@ -132,7 +132,7 @@ const SHELL_COPY = defineCopy({
     region: "Karnataka", tagline: "Know the market. See the opportunity.", taglineHint: "Prices, trends, and insights for your next move.",
     notFound: "Page not found", noSource: "No data",
     noSourceFor: (name: string) => `No integrated source for ${name}`, unknown: (code: string) => `Unknown: ${code}`,
-    darkMode: "Dark mode", switchDark: "Switch to dark mode", switchLight: "Switch to light mode",
+    switchDark: "Switch to dark mode", switchLight: "Switch to light mode",
     collapse: "Collapse menu", expand: "Expand menu",
   },
   kn: {
@@ -141,7 +141,7 @@ const SHELL_COPY = defineCopy({
     region: "ಕರ್ನಾಟಕ", tagline: "ಮಾರುಕಟ್ಟೆ ತಿಳಿಯಿರಿ. ಅವಕಾಶ ಗುರುತಿಸಿ.", taglineHint: "ದರ, ಏರಿಳಿತ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ ಒಂದೇ ಕಡೆ.",
     notFound: "ಪುಟ ಸಿಗಲಿಲ್ಲ", noSource: "ದತ್ತಾಂಶ ಇಲ್ಲ",
     noSourceFor: (name: string) => `${name} ಗೆ ದತ್ತಾಂಶ ಮೂಲ ಇಲ್ಲ`, unknown: (code: string) => `ಗೊತ್ತಿಲ್ಲ: ${code}`,
-    darkMode: "ಡಾರ್ಕ್ ಮೋಡ್", switchDark: "ಡಾರ್ಕ್ ಮೋಡ್‌ಗೆ ಬದಲಿಸಿ", switchLight: "ಲೈಟ್ ಮೋಡ್‌ಗೆ ಬದಲಿಸಿ",
+    switchDark: "ಡಾರ್ಕ್ ಮೋಡ್‌ಗೆ ಬದಲಿಸಿ", switchLight: "ಲೈಟ್ ಮೋಡ್‌ಗೆ ಬದಲಿಸಿ",
     collapse: "ಮೆನು ಕಿರಿದಾಗಿಸಿ", expand: "ಮೆನು ವಿಸ್ತರಿಸಿ",
   },
 });
@@ -343,8 +343,8 @@ export function AppShell() {
         </nav>
         <div className="sidebar-bottom">
           {/* Phones: the theme switch lives here, so the top bar keeps to the menu, the name and the language. */}
-          <button type="button" className="drawer-theme" role="switch" aria-checked={theme === "dark"} onClick={(event) => setTheme(theme === "dark" ? "light" : "dark", event.currentTarget)}>
-            <Moon size={18} aria-hidden="true" /><span>{copy.darkMode}</span><i className="drawer-switch" aria-hidden="true" /></button>
+          <button type="button" className="drawer-theme" onClick={(event) => setTheme(theme === "dark" ? "light" : "dark", event.currentTarget)}>
+            {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}<span>{theme === "dark" ? copy.switchLight : copy.switchDark}</span></button>
           <div className="sidebar-caption"><p>{copy.tagline}</p><small>{copy.taglineHint}</small></div>
         </div>
       </aside>

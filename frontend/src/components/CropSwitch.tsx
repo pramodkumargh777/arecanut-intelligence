@@ -53,9 +53,10 @@ export function CropSwitch({ current, pathname }: { current: CropKey; pathname: 
   </nav>;
 }
 
-/** The same choice as small photos at the top of the phone menu; the chosen crop has a ring and a bolder name. */
+/** The same choice as photo cards at the top of the phone menu; the chosen crop has a lime border and a tick. */
 export function DrawerCrops({ current, pathname, onChoose }: { current: CropKey; pathname: string; onChoose: () => void }) {
   const { language } = useLanguage();
   return <nav className="drawer-crops" aria-label={language === "kn" ? "ಬೆಳೆ ಆಯ್ಕೆ" : "Choose a crop"}>{CROP_CHOICES.map((crop) => <Link key={crop.key} to={samePageFor(crop, pathname)} aria-current={crop.key === current ? "true" : undefined} onClick={onChoose}>
-    <img src={TILES[crop.key]} alt="" width={288} height={216} loading="lazy" decoding="async" /><span>{crop.name[language]}</span></Link>)}</nav>;
+    <img src={TILES[crop.key]} alt="" width={288} height={216} loading="lazy" decoding="async" /><span>{crop.name[language]}</span>
+    {crop.key === current && <i aria-hidden="true"><Check size={14} /></i>}</Link>)}</nav>;
 }
