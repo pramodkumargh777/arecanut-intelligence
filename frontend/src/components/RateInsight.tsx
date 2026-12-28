@@ -14,7 +14,7 @@ const rupees = (value: number) => `₹${Math.round(value).toLocaleString("en-IN"
 /**
  * Under a rate: where it has been for 30 days, and how the day's lowest and highest lots sit around it. The line takes
  * its source's colour and not red or green, because the change beside the price is since the last report and can point
- * the other way. The bar runs from the lowest to the highest price with a mark at the rate itself.
+ * the other way; only the 30-day percentage beside it is green (rise) or red (fall). The bar runs from the lowest to the highest price with a mark at the rate itself.
  */
 export function RateInsight({ trend, minimum, price, maximum, format = rupees }: {
   trend: DatedValue[] | null; minimum: number | null; price: number | null; maximum: number | null; format?: (value: number) => string;
@@ -36,7 +36,7 @@ export function RateInsight({ trend, minimum, price, maximum, format = rupees }:
         </svg>
         <i style={{ left: `${end!.x}%`, top: `${(end!.y / TREND_BOX.height) * 100}%` }} />
       </div>
-      <p aria-hidden="true"><span>{t.days}</span><span>{percent}</span></p>
+      <p aria-hidden="true"><span>{t.days}</span><span className={`rate-trend-change${moved > 0 ? " hold-up" : moved < 0 ? " hold-down" : ""}`}>{percent}</span></p>
       <span className="sr-only">{t.trend(format(trend[0].price), format(trend.at(-1)!.price), percent)}</span>
     </div>}
     {ranged && (maximum === minimum ? <p className="rate-span is-one"><i aria-hidden="true" />{t.one}</p> : <div className="rate-span">
