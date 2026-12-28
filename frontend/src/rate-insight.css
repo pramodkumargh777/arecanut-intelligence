@@ -71,3 +71,7 @@
 }
 @media (max-width: 640px) { .then-now > header { padding: 14px 14px 10px; } .then-now ol { padding: 0 14px; } .then-now-town a::after { inset-inline: -14px; } .then-now .then-now-note { padding-inline: 14px; } }
 @media (prefers-reduced-motion: reduce) { .rate-trend-plot svg, .rate-trend-plot i, .then-now-track i:nth-child(3) { animation: none; } }
+/* The 30-day change reads green for a rise and red for a fall, like every other change on the site. */
+.rate-insight .rate-trend-change { font-weight: 650; font-variant-numeric: tabular-nums; }
+.rate-insight .rate-trend-change.hold-up { color: var(--up); }
+.rate-insight .rate-trend-change.hold-down { color: var(--down); }
