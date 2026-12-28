@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildPepperHub, checkOffer, coopPepperOn, coopPepperRates, detrended, dryFromGreen, latestQuotes, mergeRows, PEPPER_COOPERATIVES, PEPPER_LISTED, PEPPER_PLACES, pepperAddress, pepperPlaceBySlug, pepperPlaceOf, pepperSources, pepperRedirects, referenceMonths, referenceOn, turningYears, type PepperRow } from "./pepper";
+import { buildPepperHub, checkOffer, coopPepperOn, coopPepperRates, detrended, dryFromGreen, latestQuotes, mergeRows, PEPPER_COOPERATIVES, PEPPER_LISTED, PEPPER_PLACES, pepperPlaceBySlug, pepperPlaceOf, pepperSources, pepperRedirects, referenceMonths, referenceOn, turningYears, type PepperRow } from "./pepper";
 import { pepperFaq, pepperTownFaq, seasonSentence } from "./pepperContent";
 import { searchPlaces } from "./markets";
 import { pepperTownSeo, seoPage } from "./seo-pages";
@@ -90,15 +90,7 @@ describe("black pepper calculators", () => {
   });
 });
 
-describe("choosing black pepper in the top bar", () => {
-  it("leads each arecanut page to the pepper page that answers the same question", () => {
-    expect(pepperAddress("/")).toBe("/black-pepper");
-    expect(pepperAddress("/market/sirsi")).toBe("/black-pepper/sirsi");
-    expect(pepperAddress("/market/tumakuru")).toBe("/market?commodity=black_pepper");
-    expect(pepperAddress("/sell-or-hold")).toBe("/black-pepper#pepper-at-wait");
-    for (const path of ["/market", "/compare", "/prices", "/analytics", "/overview", "/forecasts"]) expect(pepperAddress(path), path).toBeUndefined();
-  });
-
+describe("the black pepper town list", () => {
   it("finds a pepper town by name, older spelling, district or cooperative", () => {
     const find = (text: string) => searchPlaces(PEPPER_PLACES, text, (place) => pepperSources(place.slug));
     expect(find("bangalore").best?.slug).toBe("bengaluru");

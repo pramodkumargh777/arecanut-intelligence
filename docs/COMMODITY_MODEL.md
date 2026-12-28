@@ -109,8 +109,17 @@ Current behaviour:
 | Commodity | Behaviour |
 |---|---|
 | Arecanut | All existing pages, unchanged. |
-| Black pepper | Its own pages at `/black-pepper` ([BLACK_PEPPER.md](BLACK_PEPPER.md)). Market-data pages also offer the TUMCOS and AGMARKNET feeds; all other pages show the profile. |
+| Black pepper | Its own pages under `/black-pepper` ([BLACK_PEPPER.md](BLACK_PEPPER.md)). |
+| Cardamom | Its own pages under `/cardamom` ([CARDAMOM.md](CARDAMOM.md)). |
 | Others | Every commodity-dependent page shows the profile. Data quality is commodity-independent. |
+
+**A crop with its own pages** is one entry in [`services/crops.ts`](../frontend/src/services/crops.ts), which says which
+kinds of page it has (rates, towns, compare, sell or wait, prices, trends, guide). The menu, the phone tab bar, the footer
+and the crop menu all read it:
+
+- They list only that crop's pages. A page the crop does not have is not shown.
+- Changing the crop keeps the reader on the same kind of page (`samePageFor`), or opens the crop's prices when it has none.
+- An older `?commodity=black_pepper` address opens the crop's own page (`addressForCommodity`).
 
 ## Adding a commodity or source
 

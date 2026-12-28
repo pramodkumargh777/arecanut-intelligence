@@ -1,7 +1,8 @@
 # Black pepper
 
-`/black-pepper` (today's price, every APMC, an offer check, history), `/black-pepper/<town>` (34 APMCs) and
-`/guide/black-pepper` (harvest, drying, grades). Pepper is grown on the palms of most arecanut gardens, so these pages
+`/black-pepper` (today's price, every APMC, an offer check, history), `/black-pepper/towns`, `/black-pepper/<town>`
+(34 APMCs), `/black-pepper/compare`, `/black-pepper/sell-or-wait`, `/black-pepper/prices` and `/guide/black-pepper`
+(harvest, drying, grades). Pepper is grown on the palms of most arecanut gardens, so these pages
 serve the same growers.
 
 | Part | Where |
@@ -121,9 +122,12 @@ the main page lists only APMCs with 80% or more of a year's reports in line with
 Every APMC that reported pepper in the 12 months to December 2026 has a page, so every row of the town list opens one. Five
 with under 5 reports (Malur, Mandya, Srirangapattana, Vijayapura, Bhadravathi) are `noindex` and left out of the sitemap.
 
-**Choosing the crop.** The crop menu on the home page, the pepper page and "Rates by town" (`CropSwitch`) and the top-bar
-list on the data pages set the crop. `/market?commodity=black_pepper` lists pepper's towns with prices; an arecanut page
-with a pepper counterpart leads to it (`pepperAddress`). The top-bar list holds only crops with a price source.
+**Compare, sell or wait, explore** ([`PepperMarketPages.tsx`](../frontend/src/pages/PepperMarketPages.tsx)) are the pages
+cardamom uses too. Compare ranks only reports in line with the reference; a far-off one can be chosen, and says so. Explore
+reads one file a year (`/black-pepper-data/year-2026.json`, about 30 KB compressed); far-off reports stay in its table,
+marked, but not in the year's figures or chart. There a report is measured against its month's reference price.
+
+**Choosing the crop.** See "A crop with its own pages" in [COMMODITY_MODEL.md](COMMODITY_MODEL.md).
 
 ## Limits
 

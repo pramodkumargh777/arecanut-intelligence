@@ -1,0 +1,171 @@
+/*
+ * Compare, explore and sell-or-wait for black pepper and cardamom (components/CropCompare.tsx, CropPrices.tsx), and the
+ * parts of the cardamom pages black pepper has no need of. Sizes follow the card's own width, never the screen's, as in
+ * pepper.css, because the menu takes 232px of a computer and can be collapsed.
+ */
+.crop-page > .rate-card { container: crop-card / inline-size; }
+.crop-page .rate-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.crop-page .rate-card h2 { margin: 0; font-size: var(--text-section-title); font-weight: 650; line-height: 1.4; color: var(--ink); }
+
+/* ---------- Side by side ---------- */
+.rate-card.crop-side { display: block; padding: 0; overflow: hidden; }
+.page-stack > .crop-side > ul { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.crop-side li { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 14px 16px; border-top: 1px solid var(--card-line); font-variant-numeric: tabular-nums; }
+.crop-side li:first-child { border-top: 0; }
+.crop-side li p { margin: 0; }
+.crop-side li > header { display: grid; grid-template-columns: auto minmax(0, 1fr) 32px; align-items: center; gap: 8px; min-height: 32px; }
+.crop-side li > header strong { font-size: 15.5px; font-weight: 640; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.crop-side li > header a { color: inherit; text-decoration: none; }
+.crop-side li > header a:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.crop-side li .icon-button { width: 32px; height: 32px; border-color: transparent; background: none; box-shadow: none; color: var(--muted); }
+/* The line this place has in the chart below, so the card is the chart's legend. */
+.crop-key { width: 14px; height: 0; border-top: 3px solid var(--brand); border-radius: 2px; }
+.crop-key[data-line="1"] { border-color: #b98a3c; }
+.crop-key[data-line="2"] { border-top-style: dashed; border-color: #3f7fbf; }
+.crop-key[data-line="3"] { border-top-style: dashed; border-color: #a2567f; }
+.crop-side-price { display: flex; align-items: baseline; gap: 5px; color: var(--muted); font-size: 14px; }
+.crop-side-price strong { font-size: 27px; font-weight: 720; line-height: 1.2; letter-spacing: -.03em; color: var(--ink); }
+.crop-side-detail, .crop-side-none { color: var(--muted); font-size: 13px; line-height: 1.5; }
+p.crop-side-note { width: fit-content; padding: 2px 9px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-ink); font-size: 12.5px; font-weight: 600; line-height: 1.5; }
+.crop-side .rate-insight { margin-top: 8px; }
+.crop-side-year { display: flex; justify-content: space-between; gap: 8px; padding-top: 6px; color: var(--muted); font-size: 13px; }
+.crop-side-year b { color: var(--ink); font-weight: 650; }
+.crop-side-year b.hold-up { color: var(--up); }
+.crop-side-year b.hold-down { color: var(--bad-ink); }
+.crop-side .crop-side-add { grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 10px; color: var(--brand); }
+.crop-side-add .select-trigger { height: 44px; font-size: 14.5px; }
+.crop-side-add > :last-child > span:first-child:not(:only-child) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.crop-side .pepper-board-chart { padding: 16px; border-top: 1px solid var(--card-line); }
+.crop-side > .crop-side-none { margin: 0; padding: 14px 16px; border-top: 1px solid var(--card-line); }
+.crop-side .fx-segmented { height: 36px; }
+.crop-side .fx-segmented button { height: 28px; padding: 0 12px; font-size: 13px; }
+@container crop-card (max-width: 519px) {
+  .crop-side .fx-segmented { display: flex; width: 100%; }
+  .crop-side .fx-segmented button { flex: 1 1 auto; padding-inline: 4px; white-space: nowrap; }
+}
+/* Two abreast, then all of them; a rule between neighbours and none at an edge. */
+@container crop-card (min-width: 520px) {
+  .page-stack > .crop-side > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crop-side li { padding: 16px 20px; }
+  .crop-side li:nth-child(2) { border-top: 0; }
+  .crop-side li:nth-child(even) { border-left: 1px solid var(--card-line); }
+  .crop-side .pepper-board-chart { padding: 18px 20px; }
+}
+@container crop-card (min-width: 880px) {
+  .page-stack > .crop-side > ul { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
+  .crop-side li { border-top: 0; }
+  .crop-side li + li { border-left: 1px solid var(--card-line); }
+}
+
+/* ---------- What the difference is worth ---------- */
+.crop-rank-fields { grid-template-columns: 7.5em minmax(0, 1fr) !important; align-items: end; max-width: 520px; margin: 14px 0 6px; }
+.crop-rank-fields .select-trigger { height: 42px; font-size: 15px; }
+/* The smallest phones: a name such as "Average of all auctions" needs the whole line. */
+@container crop-card (max-width: 309px) { .crop-rank-fields { grid-template-columns: minmax(0, 1fr) !important; } }
+.crop-rank ol { display: grid; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.crop-rank li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--card-line); }
+.crop-rank li:first-child { border-top: 0; }
+.crop-rank li.is-base { background: color-mix(in srgb, var(--brand-tint) 55%, transparent); box-shadow: -10px 0 0 color-mix(in srgb, var(--brand-tint) 55%, transparent), 10px 0 0 color-mix(in srgb, var(--brand-tint) 55%, transparent); }
+.crop-rank-name { min-width: 0; line-height: 1.4; }
+.crop-rank-name strong { font-size: 15px; font-weight: 600; color: var(--ink); }
+.crop-rank-name a { color: inherit; text-decoration: none; }
+.crop-rank-name a::after { content: ""; position: absolute; inset: 0; }
+.crop-rank-name a:focus-visible { outline: 0; }
+.crop-rank-name a:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -2px; }
+.crop-rank-name em { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--brand-leaf) 16%, transparent); color: var(--brand); font-size: 11.5px; font-style: normal; font-weight: 600; }
+.crop-rank-name small { display: block; color: var(--muted); font-size: 12.5px; }
+.crop-rank-price { font-size: 17px; font-weight: 680; letter-spacing: -.02em; text-align: right; color: var(--ink); }
+.crop-rank-bar { grid-column: 1; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.crop-rank-bar i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--brand-leaf) 72%, var(--surface-2)); }
+.crop-rank-gap { color: var(--muted); font-size: 13px; font-weight: 600; text-align: right; white-space: nowrap; }
+.crop-rank-gap.hold-up { color: var(--up); }
+.crop-rank-gap.hold-down { color: var(--bad-ink); }
+@media (hover: hover) { .crop-rank li:has(a):hover .crop-rank-name strong { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; } }
+@container crop-card (min-width: 620px) {
+  .crop-rank li { grid-template-columns: minmax(150px, 1.5fr) minmax(0, 2fr) 5em 11em; min-height: 46px; padding: 6px 0; }
+  .crop-rank-bar { grid-column: auto; height: 8px; }
+}
+
+/* ---------- Explore: filters, the year, the records ---------- */
+.rate-card.crop-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px 12px; }
+.crop-filters .select-trigger { height: 42px; font-size: 14.5px; }
+.crop-filter-actions { display: flex; grid-column: 1 / -1; gap: 8px; }
+.crop-filter-actions .button-secondary { flex: 1 1 0; justify-content: center; min-height: 42px; white-space: nowrap; }
+.crop-year dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0 0 14px; }
+.crop-year dt { color: var(--muted); font-size: 13px; }
+.crop-year dd { margin: 0; color: var(--ink); font-size: 21px; font-weight: 700; line-height: 1.3; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.crop-year .rate-caption { margin: 8px 0 0; }
+.crop-records th[scope="row"] { background: none; color: var(--ink); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.crop-records th a { color: inherit; text-underline-offset: 3px; }
+.crop-records td { font-size: 14px; }
+.crop-records .sort-button { gap: 4px; }
+.crop-records td[data-cell="detail"], .crop-records td[data-cell="date"] { color: var(--muted); }
+.crop-records td[data-cell="price"] strong { font-size: 15.5px; font-weight: 680; color: var(--ink); }
+.crop-records .is-far td[data-cell="price"] strong, .crop-far-note i { color: var(--warn-ink); }
+.crop-far-note { margin: 12px 0 0; }
+.crop-far-note i { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: currentColor; }
+@container crop-card (min-width: 760px) {
+  .crop-year dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* A phone gives the auctioneer or town, and the order, a line each, so no name is cut short. */
+@media (max-width: 479px) {
+  .rate-card.crop-filters { grid-template-columns: 6.4em minmax(0, 1fr); }
+  .crop-filters > :nth-child(3), .crop-filters > :nth-child(4) { grid-column: 1 / -1; }
+}
+/* A tablet or small laptop: the four choices, then the buttons under them. Everything on one line once there is room. */
+@media (min-width: 900px) {
+  .rate-card.crop-filters { grid-template-columns: 7em 10em minmax(12em, 1fr) 11em; }
+  .crop-filter-actions { justify-content: flex-end; }
+  .crop-filter-actions .button-secondary { flex: none; }
+}
+@media (min-width: 1240px) {
+  .rate-card.crop-filters { grid-template-columns: 7em 10em minmax(12em, 1fr) 11em auto; }
+  .crop-filter-actions { grid-column: auto; }
+}
+/* A narrow card has no room for seven columns, so each record becomes two lines: place and price, then the rest. */
+@container crop-card (max-width: 599px) {
+  .crop-records .table-scroll { overflow: visible; }
+  .crop-records thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .crop-records table, .crop-records tbody { display: block; white-space: normal; }
+  .crop-records tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; padding: 10px 0; border-top: 1px solid var(--card-line); }
+  .crop-records tr:first-child { border-top: 0; }
+  .crop-records tbody tr > * { position: static; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
+  .crop-records [data-cell="place"] { grid-area: 1 / 1; font-size: 15px; }
+  .crop-records [data-cell="price"] { grid-area: 1 / 2; }
+  .crop-records [data-cell="price"] strong { font-size: 17px; }
+  .crop-records [data-cell="date"] { grid-area: 2 / 1; font-size: 13px; }
+  .crop-records [data-cell="detail"] { grid-area: 3 / 1; font-size: 12.5px; }
+  .crop-records [data-cell="min"], .crop-records [data-cell="max"], .crop-records [data-cell="quantity"] { color: var(--muted); font-size: 12.5px; text-align: right; }
+  .crop-records [data-cell="min"] { grid-area: 2 / 2; }
+  .crop-records [data-cell="max"] { grid-area: 3 / 2; }
+  .crop-records [data-cell="quantity"] { display: none; }
+  .crop-records [data-label]::before { content: attr(data-label) " "; }
+}
+
+/* ---------- Cardamom ---------- */
+/* Three figures abreast on every screen: the month, the year and the week's average. */
+.cardamom .pepper-changes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cardamom .pepper-change { padding-left: 12px; }
+.cardamom .pepper-change:first-child { padding-left: 0; border-left: 0; }
+/* An auction day's move since the one before it: green up, red down, quiet when flat. */
+.pepper-gap.hold-up { background: color-mix(in srgb, var(--up) 12%, transparent); color: var(--up); }
+.pepper-gap.hold-down { background: color-mix(in srgb, var(--bad-ink) 11%, transparent); color: var(--bad-ink); }
+.cardamom-basis time { font-size: 12.5px; color: var(--muted); }
+.pepper-hub .cardamom-basis li > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 10px; padding: 6px 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.45; }
+/* The smallest phones: "ಡಿಸೆಂಬರ್" and a four-figure price need a closer gap to share half a line. */
+@media (max-width: 359px) { .cardamom-basis ul { gap: 0 14px; } .pepper-hub .cardamom-basis li > div { gap: 0 6px; font-size: 13px; } .cardamom-basis strong { font-size: 15.5px; } }
+.pepper-year-card li.is-current strong { color: var(--brand); }
+.pepper-year-card li.is-current::before { background: var(--brand) !important; }
+/* Up to 385px the date and what was sold wrap inside their column instead of running under the price. */
+@media (max-width: 385px) {
+  .pepper-hub .pepper-quotes.is-plain li { grid-template-columns: minmax(0, 1fr) auto 46px; gap: 8px; }
+  .pepper-hub .pepper-quotes.is-plain .pepper-quote-place :is(time, span) { white-space: normal; }
+}
+/* An auction list has no 30-day line, so its bar takes less room and the names keep one line. */
+@container rate-cards (min-width: 1120px) {
+  .pepper-groups .pepper-quotes.is-plain li { grid-template-columns: minmax(0, 1fr) 116px 3.6em 54px; gap: 12px; }
+  .pepper-groups .pepper-quotes.is-plain li > .rate-insight { grid-template-columns: minmax(0, 1fr); }
+  .pepper-groups .pepper-quotes.is-plain .rate-span { grid-column: 1; }
+}
+.crop-two-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.crop-two-fields > :first-child, .crop-rank-fields > :first-child { grid-column: auto !important; }

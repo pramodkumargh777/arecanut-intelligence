@@ -9,10 +9,12 @@ import { gunzipSync } from "node:zlib";
 import { formatCalendarDate, formatPeriodKannada, MONTH_NAMES_KN } from "../shared/dates";
 import {
   buildPepperHub, buildPepperTown, coopPepperFrom, coopPepperOn, coopPepperRates, coopPepperTown, latestQuotes, mergeRows, PEPPER_COMMODITY_CODE, PEPPER_COOPERATIVES, PEPPER_GUIDE_PATH, PEPPER_LISTED, PEPPER_PATH, PEPPER_PLACES, pepperMarketName,
-  pepperPlaceOf, pepperTownPath, referenceChange, referenceOn, type CoopPepperRate, type LatestQuote, type PepperHub, type PepperPlace, type PepperRow, type PepperTownData,
+  pepperPlaceOf, pepperTownFile, pepperTownPath, pepperYearFile, PEPPER_FILE, PEPPER_TOWNS_PATH, toTuple, referenceChange, referenceOn, type CoopPepperRate, type LatestQuote, type PepperHub, type PepperPlace, type PepperRow, type PepperTownData,
 } from "./src/services/pepper";
 import { PEPPER_GRADES, PEPPER_GUIDE, PEPPER_PRODUCTION, PEPPER_SOURCES, pepperFaq, pepperTownFaq, recordSentence, seasonSentence, COOP_PEPPER_NOTES } from "./src/services/pepperContent";
+import { sellHtml } from "./cardamom-build";
 import type { FaqItem } from "./src/services/faq";
+import { guideFigure, guidePhotos, PEPPER_GUIDE_DATA } from "./src/services/cropGuides";
 import { linkableUrl } from "./src/services/sourceLinks";
 
 export type PepperBuild = { rows: PepperRow[]; hub: PepperHub; towns: Map<string, PepperTownData>; today: string };
@@ -92,6 +94,15 @@ export async function loadPepper(archiveDir: string, apiUrl?: string): Promise<P
   return { rows, hub, towns, today };
 }
 
+/** Every data file the pages read, by address: the main page's, one a town, and one a year for "Explore prices". */
+export function pepperFiles({ rows, hub, towns }: PepperBuild): Map<string, unknown> {
+  const files = new Map<string, unknown>([[PEPPER_FILE, hub], ...[...towns].map(([slug, town]): [string, unknown] => [pepperTownFile(slug), town])]);
+  const years = new Map<string, PepperRow[]>();
+  for (const row of rows) years.set(row.date.slice(0, 4), [...(years.get(row.date.slice(0, 4)) ?? []), row]);
+  for (const [year, list] of years) files.set(pepperYearFile(Number(year)), list.map(toTuple));
+  return files;
+}
+
 /* ---------- HTML ---------- */
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -126,6 +137,28 @@ const yearly = (months: [string, number][]) => {
   return [...years].reverse().map(([year, prices]) => ({ year, average: prices.reduce((sum, price) => sum + price, 0) / prices.length, low: Math.min(...prices), high: Math.max(...prices) }));
 };
 
+/** The crop's other pages, linked from each of them. */
+const links = () => `<ul>${[[PEPPER_PATH, "ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper price today"], [PEPPER_TOWNS_PATH, "ಊರಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper rates by town"], [`${PEPPER_PATH}/compare`, "ಊರುಗಳ ಹೋಲಿಕೆ · Compare black pepper prices"],
+  [`${PEPPER_PATH}/sell-or-wait`, "ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ · Sell black pepper now or wait"], [`${PEPPER_PATH}/prices`, "ಎಲ್ಲ ದರಗಳು · Black pepper price history since 2002"], [PEPPER_GUIDE_PATH, `${escapeHtml(PEPPER_GUIDE.title.kn)} · ${escapeHtml(PEPPER_GUIDE.title.en)}`]]
+  .map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join("")}</ul>`;
+
+/** The town list, the comparison, the full record and sell-or-wait, by address. */
+export function pepperPagesHtml({ rows, hub, today }: PepperBuild): Map<string, string> {
+  const quotes = latestQuotes(rows, today), inLine = quotes.filter((quote) => quote.standing === "in_line"), page = (title: string, body: string) => `<main class="static-page"><h1>${title}</h1>${body}${links()}${sources([PEPPER_SOURCES.agmarknet])}</main>`;
+  const districts = [...new Map(PEPPER_LISTED.map((place) => [place.district.en, place.district])).values()];
+  const newest = [...rows].sort((a, b) => b.date.localeCompare(a.date) || b.modal - a.modal).slice(0, 40);
+  return new Map([
+    [PEPPER_TOWNS_PATH, page("ಊರಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper rates by town", districts.map((district) => `<h2>${escapeHtml(district.kn)} · ${escapeHtml(district.en)}</h2><ul>${PEPPER_LISTED.filter((place) => place.district.en === district.en).map((place) => {
+      const own = quotes.filter((quote) => quote.market === place.market);
+      return `<li><a href="${pepperTownPath(place.slug)}">${escapeHtml(place.kn)} · ${escapeHtml(place.en)}</a>${own.length ? `: ${own.map((quote) => kg(quote.modal)).join(" / ")}, ${dated(own[0].date)}` : ""}</li>`;
+    }).join("")}</ul>`).join(""))],
+    [`${PEPPER_PATH}/compare`, page("ಕಾಳುಮೆಣಸು ಧಾರಣೆ ಹೋಲಿಕೆ · Compare black pepper prices", both({ kn: "ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೊಂದುವ ಎಪಿಎಂಸಿಗಳ ಇತ್ತೀಚಿನ ದರ, ಹೆಚ್ಚಿನದು ಮೊದಲು.", en: "The latest price at each APMC in line with the reference price, dearest first." }) + quotesTable(inLine))],
+    [`${PEPPER_PATH}/prices`, page("ಎಲ್ಲ ಕಾಳುಮೆಣಸು ದರಗಳು · Black pepper price history since 2002", both({ kn: `${hub.first} ರಿಂದ ಕರ್ನಾಟಕದ ಎಪಿಎಂಸಿಗಳ ${rows.length.toLocaleString("en-IN")} ವರದಿಗಳು. ಇತ್ತೀಚಿನವು:`, en: `${rows.length.toLocaleString("en-IN")} reports from Karnataka's APMCs since ${hub.first}. The latest:` })
+      + `<table><thead><tr><th>ದಿನಾಂಕ · Date</th><th>ಎಪಿಎಂಸಿ · APMC</th><th>₹/ಕೆ.ಜಿ. · ₹/kg</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${newest.map((row) => { const name = pepperMarketName(row.market); return `<tr><td>${dated(row.date)}</td><td>${escapeHtml(name.kn)} · ${escapeHtml(name.en)}</td><td>${kg(row.modal)}</td><td>${kg(row.minimum)} – ${kg(row.maximum)}</td></tr>`; }).join("")}</tbody></table>`)],
+    [`${PEPPER_PATH}/sell-or-wait`, `<main class="static-page">${sellHtml({ months: hub.months, today, format: kg, title: "ಕಾಳುಮೆಣಸು: ಈಗ ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ? · Black pepper: sell now or wait?", note: { kn: "2002 ರಿಂದ ಶಿರಸಿ, ಸಿದ್ದಾಪುರ, ಯಲ್ಲಾಪುರ ಮತ್ತು ಸಾಗರ ಎಪಿಎಂಸಿಗಳ ತಿಂಗಳ ಮಧ್ಯಮ ದರದ ಆಧಾರದಲ್ಲಿ, ಪ್ರತಿ ಕೆ.ಜಿ.ಗೆ.", en: "From the monthly median of Sirsi, Siddapur, Yellapur and Sagara APMCs since 2002, per kg." } })}${links()}${sources([PEPPER_SOURCES.agmarknet])}</main>`],
+  ]);
+}
+
 export function pepperHubHtml(build: PepperBuild) {
   const { rows, hub, today } = build;
   const reference = referenceOn(rows, today), quotes = latestQuotes(rows, today);
@@ -146,7 +179,7 @@ export function pepperHubHtml(build: PepperBuild) {
     + yearly(hub.months).map((item) => `<tr><td>${item.year}</td><td>${kg(item.average)}</td><td>${kg(item.low)}</td><td>${kg(item.high)}</td></tr>`).join("") + `</tbody></table>`
     // Every town page, so one whose APMC has not reported this month is still linked from here.
     + `<h2>ಎಲ್ಲ ಊರುಗಳ ಕಾಳುಮೆಣಸು ಪುಟಗಳು · Black pepper pages for every town</h2><ul>${PEPPER_LISTED.map((place) => `<li><a href="${pepperTownPath(place.slug)}">${escapeHtml(place.kn)} · ${escapeHtml(place.en)}</a></li>`).join("")}</ul>`
-    + `<p><a href="${PEPPER_GUIDE_PATH}">${escapeHtml(PEPPER_GUIDE.title.kn)} · ${escapeHtml(PEPPER_GUIDE.title.en)}</a></p>`
+    + links()
     + `${sources([PEPPER_SOURCES.agmarknet])}</main>`;
 }
 
@@ -169,8 +202,8 @@ export function pepperTownHtml(build: PepperBuild, place: PepperPlace) {
 
 export function pepperGuideHtml() {
   const guide = PEPPER_GUIDE, table = guide.grades, production = guide.production;
-  return `<main class="static-page"><h1>${escapeHtml(guide.title.kn)} · ${escapeHtml(guide.title.en)}</h1>${both(guide.intro)}`
-    + guide.sections.map((section) => `<h2>${escapeHtml(section.heading.kn)} · ${escapeHtml(section.heading.en)}</h2>${section.points.map(both).join("")}${sources(section.sources)}`).join("")
+  return `<main class="static-page"><h1>${escapeHtml(guide.title.kn)} · ${escapeHtml(guide.title.en)}</h1>${both(guide.intro)}${guideFigure(PEPPER_GUIDE_DATA.hero)}`
+    + guide.sections.map((section, index) => `<h2>${escapeHtml(section.heading.kn)} · ${escapeHtml(section.heading.en)}</h2>${index === 1 ? guidePhotos(PEPPER_GUIDE_DATA).slice(1).map(guideFigure).join("") : ""}${section.points.map(both).join("")}${sources(section.sources)}`).join("")
     + `<h2>${escapeHtml(table.heading.kn)} · ${escapeHtml(table.heading.en)}</h2>${both(table.intro)}<table><thead><tr><th>${table.tiers.kn} · ${table.tiers.en}</th><th>${table.columns.cleaned.kn} · ${table.columns.cleaned.en}</th><th>${table.columns.uncleaned.kn} · ${table.columns.uncleaned.en}</th></tr></thead><tbody>`
     + PEPPER_GRADES.map((row) => `<tr><th scope="row">${escapeHtml(row.label.kn)} · ${escapeHtml(row.label.en)}</th><td>${row.cleaned.join(" / ")}</td><td>${row.uncleaned.join(" / ")}</td></tr>`).join("") + `</tbody></table>${both(table.note)}${sources([PEPPER_SOURCES.agmark])}`
     + `<h2>${escapeHtml(production.heading.kn)} · ${escapeHtml(production.heading.en)}</h2>${both(production.text)}<table><thead><tr>${Object.values(production.columns).map((column) => `<th>${column.kn} · ${column.en}</th>`).join("")}</tr></thead><tbody>`

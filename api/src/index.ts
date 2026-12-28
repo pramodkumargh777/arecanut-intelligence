@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { cardamomRoutes } from "./cardamom";
 import { cooperativeRoutes } from "./cooperative-routes";
 import { historyRoutes } from "./history";
 import { decisionRoutes } from "./decisions";
@@ -47,6 +48,7 @@ app.route("/", sourceStatusRoutes);
 app.route("/", agmarknetHistoryRoutes);
 app.route("/", agmarknetV2ArrivalRoutes);
 app.route("/", dailyArrivalRoutes);
+app.route("/", cardamomRoutes);
 app.route("/", intelligenceRoutes);
 app.route("/", forecastRoutes);
 app.route("/", forecastingRoutes);

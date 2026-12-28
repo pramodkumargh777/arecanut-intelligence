@@ -641,7 +641,9 @@ describe("market experience", () => {
         expect(html.indexOf("theme-toggle", preferences)).toBeGreaterThan(preferences);
         if (path === "/prices" || path === "/analytics") {
           expect(html.indexOf('class="topbar-tools"')).toBeLessThan(preferences);
-          expect(html).toContain('class="commodity-select"');
+          // The crop is chosen in one place, the crop menu, not in the market tools too.
+          expect(html).toContain('class="crop-menu"');
+          expect(html).not.toContain('class="commodity-select"');
         } else {
           expect(html).not.toContain('class="topbar-tools"');
         }

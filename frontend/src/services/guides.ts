@@ -163,6 +163,29 @@ export const RASHI_CHALI_GUIDE = {
       },
     },
   ],
+  /** The same two sections as a picture and steps, for the app; the written HTML keeps the sentences above. */
+  kinds: [
+    { key: "rashi", name: { kn: "ರಾಶಿ (ಕೆಂಪು ಅಡಿಕೆ)", en: "Rashi (red arecanut)" }, lead: { kn: "ಎಳೆ ಕಾಯಿ, ಬೇಯಿಸಿ ಒಣಗಿಸಿದ್ದು", en: "Tender nuts, boiled and dried" },
+      steps: [
+        { title: { kn: "ಹಸಿರಾಗಿರುವಾಗ ಕೊಯ್ಲು", en: "Harvest while green" }, text: { kn: "ಸಿಪ್ಪೆ ಇನ್ನೂ ಹಸಿರಾಗಿರುವ ಎಳೆ ಕಾಯಿ.", en: "Tender nuts, the husk still green." } },
+        { title: { kn: "4–5 ದಿನದಲ್ಲಿ ಸುಲಿಯುವುದು", en: "Peel within 4–5 days" }, text: { kn: "ಕೊಯ್ಲಾದ ದಿನದಿಂದ ಲೆಕ್ಕ.", en: "Counted from the harvest." } },
+        { title: { kn: "ಸುಮಾರು ಒಂದು ಗಂಟೆ ಬೇಯಿಸುವುದು", en: "Boil for about an hour" }, text: { kn: "ತಾಮ್ರದ ಪಾತ್ರೆಯಲ್ಲಿ, ಕಾಯಿಯ ಕಣ್ಣು ಬಿಡುವವರೆಗೆ.", en: "In a copper vessel, until the nut's “eye” comes out." } },
+        { title: { kn: "7–10 ದಿನ ಬಿಸಿಲು", en: "Sun-dry for 7–10 days" }, text: { kn: "ದೊಡ್ಡ ಗಾತ್ರದ ಬೆಟ್ಟೆಗೆ 12 ದಿನಕ್ಕೂ ಹೆಚ್ಚು.", en: "The large Bette grade needs more than 12." } },
+        { title: { kn: "ಚೊಗರು ಲೇಪನ", en: "Coat with chogaru" }, text: { kn: "ಬೇಯಿಸಿದ ನೀರನ್ನು ಮತ್ತೆ ಕುದಿಸಿ ತಯಾರಿಸಿದ ಚೊಗರಿನಿಂದ ಹೊಳೆಯುವ ಕೆಂಪು ಬಣ್ಣ.", en: "The boiling water, reboiled into a thick extract, gives the glossy red." } },
+      ] },
+    { key: "chali", name: { kn: "ಚಾಲಿ (ಬಿಳಿ ಅಡಿಕೆ)", en: "Chali (white arecanut)" }, lead: { kn: "ಹಣ್ಣಾದ ಕಾಯಿ, ಸಿಪ್ಪೆ ಸಮೇತ ಒಣಗಿಸಿದ್ದು", en: "Ripe nuts, dried in the husk" },
+      steps: [
+        { title: { kn: "ಪೂರ್ತಿ ಹಣ್ಣಾದ ಮೇಲೆ ಕೊಯ್ಲು", en: "Harvest fully ripe" }, text: { kn: "ಕರಾವಳಿಯಲ್ಲಿ ಅಕ್ಟೋಬರ್ ಕೊನೆಯಿಂದ ಜನವರಿ ಕೊನೆಯವರೆಗೆ.", en: "On the coast, from the end of October to the end of January." } },
+        { title: { kn: "ಸಿಪ್ಪೆ ಸಮೇತ 40–45 ದಿನ ಬಿಸಿಲು", en: "Sun-dry in the husk, 40–45 days" }, text: { kn: "10–15 ದಿನಕ್ಕೊಮ್ಮೆ ಮಗುಚಿ ಹರಡಬೇಕು. ಒಣಗುವ ಮೊದಲು ಇದು ಸಿಪ್ಪೆಗೋಟು.", en: "Turned and re-spread every 10–15 days. Before drying it is Sippegotu." } },
+        { title: { kn: "ಸಿಪ್ಪೆ ತೆಗೆಯುವುದು", en: "Dehusk" }, text: { kn: "ಈಗ ಇದು ಚಾಲಿ. ಬಣ್ಣ ಹಾಕುವುದಿಲ್ಲ.", en: "Now it is Chali. It is not coloured." } },
+        { title: { kn: "ಧೂಮೀಕರಿಸಿ ದಾಸ್ತಾನು", en: "Fumigate and store" }, text: { kn: "ದೀರ್ಘಕಾಲ ಇಡಲು.", en: "So that it keeps for a long time." } },
+      ] },
+  ],
+  drying: { heading: { kn: "ಬಿಸಿಲಲ್ಲಿ ಎಷ್ಟು ದಿನ", en: "Days in the sun" },
+    rows: [
+      { label: { kn: "ರಾಶಿ", en: "Rashi" }, days: [7, 10], text: { kn: "7–10 ದಿನ", en: "7–10 days" } },
+      { label: { kn: "ಚಾಲಿ", en: "Chali" }, days: [40, 45], text: { kn: "40–45 ದಿನ", en: "40–45 days" } },
+    ] },
   table: {
     heading: { kn: "ಒಂದು ನೋಟದಲ್ಲಿ", en: "At a glance" },
     columns: { label: { kn: "", en: "" }, rashi: { kn: "ರಾಶಿ (ಕೆಂಪು)", en: "Rashi (red)" }, chali: { kn: "ಚಾಲಿ (ಬಿಳಿ)", en: "Chali (white)" } },

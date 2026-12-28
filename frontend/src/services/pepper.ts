@@ -16,10 +16,13 @@ import { median } from "./townHistory";
 
 export const PEPPER_PATH = "/black-pepper";
 export const PEPPER_GUIDE_PATH = "/guide/black-pepper";
+export const PEPPER_TOWNS_PATH = `${PEPPER_PATH}/towns`;
 export const PEPPER_FILE = "/black-pepper-data/latest.json";
 export const PEPPER_COMMODITY_CODE = "black_pepper";
 export const pepperTownPath = (slug: string) => `${PEPPER_PATH}/${slug}`;
 export const pepperTownFile = (slug: string) => `/black-pepper-data/${slug}.json`;
+/** Every report of one year, for "Explore prices". */
+export const pepperYearFile = (year: number) => `/black-pepper-data/year-${year}.json`;
 
 /**
  * The APMCs behind the reference price. Since 2014 each one's yearly median has been within 7% of the group's (within 2%
@@ -39,7 +42,7 @@ export type PepperRow = { date: string; market: string; variety: string; grade: 
 export type PepperTuple = [string, string, string, string, number, number, number];
 /** How an APMC's reports over the last 12 months compared with the reference price on the same days. */
 export type PepperRecord = { reports: number; in_line: number; typical_gap: number };
-export type PepperHub = { months: [month: string, price: number][]; rows: PepperTuple[]; records: Record<string, PepperRecord>; coop?: CoopPepperRate[]; yearly?: ThenNowData | null };
+export type PepperHub = { /** The first year with reports. */ first: string; months: [month: string, price: number][]; rows: PepperTuple[]; records: Record<string, PepperRecord>; coop?: CoopPepperRate[]; yearly?: ThenNowData | null };
 export type PepperTownData = { market: string; months: [month: string, price: number][]; years: [year: number, price: number, reference: number | null][]; record: PepperRecord | null };
 
 export const toTuple = (row: PepperRow): PepperTuple => [row.date, row.market, row.variety, row.grade, row.minimum, row.modal, row.maximum];
@@ -170,7 +173,7 @@ export function buildPepperHub(rows: PepperRow[], today: string): PepperHub {
   const year = shiftDays(today, -(366 + REFERENCE_WINDOW_DAYS)), recent = shiftDays(today, -(PEPPER_RECENT_DAYS + REFERENCE_WINDOW_DAYS + 15));
   const records = marketRecords(rows, today);
   return {
-    months: referenceMonths(rows), yearly: pepperYearly(rows, records),
+    first: rows.reduce((first, row) => row.date < first ? row.date : first, today).slice(0, 4), months: referenceMonths(rows), yearly: pepperYearly(rows, records),
     rows: rows.filter((row) => row.date >= (isReference(row.market) ? year : recent)).sort((a, b) => a.date.localeCompare(b.date) || a.market.localeCompare(b.market)).map(toTuple),
     records,
   };
@@ -350,15 +353,3 @@ export const pepperSources = (slug: string) => {
   const branches = MARKET_PLACES.find((place) => place.slug === slug)?.branches;
   return [...new Set(PEPPER_COOPERATIVES.map((item) => item.source))].filter((source) => branches?.[source]);
 };
-
-/**
- * Where a page written for arecanut leads once black pepper is chosen: the pepper page that answers the same question.
- * Undefined for pages that show either crop themselves (compare, prices, trends) or that have no pepper data.
- */
-export function pepperAddress(pathname: string): string | undefined {
-  const own: Record<string, string> = { "/": PEPPER_PATH, "/monthly-trends": PEPPER_PATH, "/sell-or-hold": `${PEPPER_PATH}#pepper-at-wait`, "/decision-tools": `${PEPPER_PATH}#pepper-at-check` };
-  const town = /^\/market\/([^/]+)$/.exec(pathname)?.[1];
-  if (!town) return own[pathname];
-  const place = pepperPlaceBySlug(town);
-  return place ? pepperTownPath(place.slug) : `/market?commodity=${PEPPER_COMMODITY_CODE}`;
-}

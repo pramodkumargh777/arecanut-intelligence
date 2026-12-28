@@ -57,7 +57,7 @@ export function UnitField({ label, unit, value, onChange, max, step = "1" }: { l
 const METER_REACH = 25;
 
 /** Where the offer falls around the fair price for this moisture, which is the middle of the bar. */
-function OfferMeter({ percent, fair }: { percent: number; fair: string }) {
+export function OfferMeter({ percent, fair }: { percent: number; fair: string }) {
   const at = 50 + (Math.max(-METER_REACH, Math.min(METER_REACH, percent)) / METER_REACH) * 50;
   return <div className="pepper-meter" aria-hidden="true"><div><i style={{ left: `${at}%` }} /></div><p><span>−{METER_REACH}%</span><span>{fair}</span><span>+{METER_REACH}%</span></p></div>;
 }

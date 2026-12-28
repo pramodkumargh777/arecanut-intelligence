@@ -1,3 +1,5 @@
+import { CROPS, cropOfPath, type CropKey, type PageKind } from "../services/crops";
+import { cleanPath } from "../services/seo-pages";
 import { Link, useLocation } from "react-router-dom";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import brandIcon from "../assets/areca-pulse-icon.svg";
@@ -25,12 +27,13 @@ const COPY = defineCopy({
     onFacebook: (handle: string) => `Areca Pulse on Facebook, ${handle} (opens Facebook)`,
     rights: "All rights reserved.",
     tagline: "Know the market. See the opportunity.",
-    made: "Daily arecanut rates for growers in Karnataka, in Kannada and English.",
-    madeShort: "Daily areca rates in Kannada and English.",
-    rates: "Rates", tools: "Tools", sources: "Data sources",
-    links: { "/": "Latest rates", "/prices": "Explore prices", "/analytics": "Price trends", "/compare": "Compare markets", "/black-pepper": "Black pepper price",
+    made: "Daily arecanut, black pepper and cardamom prices for growers in Karnataka, in Kannada and English.",
+    madeShort: "Daily crop prices in Kannada and English.",
+    rates: "Rates", tools: "Tools", crops: "Crops", sources: "Data sources",
+    kinds: { rates: "Latest rates", towns: "Rates by town", compare: "Compare", prices: "Explore prices", sell: "Sell or wait", guide: "Harvest and grades" } as Partial<Record<PageKind, string>>, cropPrice: (crop: string) => `${crop} price`,
+    links: { "/": "Latest rates", "/prices": "Explore prices", "/analytics": "Price trends", "/compare": "Compare markets",
       "/sell-or-hold": "Sell or wait", "/assistant": "Ask a question", "/intelligence": "Market intelligence" } as Record<string, string>,
-    sourceNotes: { MAMCOS: "Cooperative, Shivamogga", TSS: "Cooperative, Sirsi", TMS: "Cooperative, Sirsi", TUMCOS: "Cooperative, Channagiri", AGMARKNET: "APMC markets, data.gov.in" } as Record<string, string>,
+    sourceNotes: { MAMCOS: "Cooperative, Shivamogga", TSS: "Cooperative, Sirsi", TMS: "Cooperative, Sirsi", TUMCOS: "Cooperative, Channagiri", AGMARKNET: "APMC markets, data.gov.in", "Spices Board": "Cardamom auctions, Government of India" } as Record<string, string>,
     disclaimer: "Rates as each source publishes them, with the report date. Areca Pulse is independent, not affiliated with any cooperative or APMC. Market information only, not financial advice.",
     /** Phones: the same three points in three lines. */
     disclaimerShort: "Rates as published by each source, with dates. Independent, not affiliated with any cooperative or APMC. Not financial advice.",
@@ -53,12 +56,13 @@ const COPY = defineCopy({
     onFacebook: (handle: string) => `ಫೇಸ್‌ಬುಕ್‌ನಲ್ಲಿ ಅಡಿಕೆ ನಾಡಿ, ${handle} (ಫೇಸ್‌ಬುಕ್ ತೆರೆಯುತ್ತದೆ)`,
     rights: "ಎಲ್ಲ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ.",
     tagline: "ಮಾರುಕಟ್ಟೆ ತಿಳಿಯಿರಿ. ಅವಕಾಶ ಗುರುತಿಸಿ.",
-    made: "ಕರ್ನಾಟಕದ ಅಡಿಕೆ ಬೆಳೆಗಾರರಿಗೆ ದಿನದ ಧಾರಣೆ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ.",
-    madeShort: "ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ದಿನದ ಅಡಿಕೆ ಧಾರಣೆ.",
-    rates: "ದರಗಳು", tools: "ಸಾಧನಗಳು", sources: "ದತ್ತಾಂಶ ಮೂಲಗಳು",
-    links: { "/": "ಇತ್ತೀಚಿನ ಧಾರಣೆ", "/prices": "ಮಾರುಕಟ್ಟೆ ದರಗಳು", "/analytics": "ದರ ಪ್ರವೃತ್ತಿ", "/compare": "ಮಾರುಕಟ್ಟೆ ಹೋಲಿಕೆ", "/black-pepper": "ಕಾಳುಮೆಣಸು ಧಾರಣೆ",
+    made: "ಕರ್ನಾಟಕದ ಬೆಳೆಗಾರರಿಗೆ ದಿನದ ಅಡಿಕೆ, ಕಾಳುಮೆಣಸು ಮತ್ತು ಏಲಕ್ಕಿ ಧಾರಣೆ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ.",
+    madeShort: "ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ದಿನದ ಬೆಳೆ ಧಾರಣೆ.",
+    rates: "ದರಗಳು", tools: "ಸಾಧನಗಳು", crops: "ಬೆಳೆಗಳು", sources: "ದತ್ತಾಂಶ ಮೂಲಗಳು",
+    kinds: { rates: "ಇತ್ತೀಚಿನ ಧಾರಣೆ", towns: "ಊರಿನ ಧಾರಣೆ", compare: "ಹೋಲಿಕೆ", prices: "ಎಲ್ಲ ದರಗಳು", sell: "ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", guide: "ಕೊಯ್ಲು ಮತ್ತು ದರ್ಜೆ" } as Partial<Record<PageKind, string>>, cropPrice: (crop: string) => `${crop} ಧಾರಣೆ`,
+    links: { "/": "ಇತ್ತೀಚಿನ ಧಾರಣೆ", "/prices": "ಮಾರುಕಟ್ಟೆ ದರಗಳು", "/analytics": "ದರ ಪ್ರವೃತ್ತಿ", "/compare": "ಮಾರುಕಟ್ಟೆ ಹೋಲಿಕೆ",
       "/sell-or-hold": "ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", "/assistant": "ಪ್ರಶ್ನೆ ಕೇಳಿ", "/intelligence": "ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ" } as Record<string, string>,
-    sourceNotes: { MAMCOS: "ಸಹಕಾರಿ ಸಂಘ, ಶಿವಮೊಗ್ಗ", TSS: "ಸಹಕಾರಿ ಸಂಘ, ಶಿರಸಿ", TMS: "ಸಹಕಾರಿ ಸಂಘ, ಶಿರಸಿ", TUMCOS: "ಸಹಕಾರಿ ಸಂಘ, ಚನ್ನಗಿರಿ", AGMARKNET: "ಎಪಿಎಂಸಿ ಮಾರುಕಟ್ಟೆಗಳು, data.gov.in" } as Record<string, string>,
+    sourceNotes: { MAMCOS: "ಸಹಕಾರಿ ಸಂಘ, ಶಿವಮೊಗ್ಗ", TSS: "ಸಹಕಾರಿ ಸಂಘ, ಶಿರಸಿ", TMS: "ಸಹಕಾರಿ ಸಂಘ, ಶಿರಸಿ", TUMCOS: "ಸಹಕಾರಿ ಸಂಘ, ಚನ್ನಗಿರಿ", AGMARKNET: "ಎಪಿಎಂಸಿ ಮಾರುಕಟ್ಟೆಗಳು, data.gov.in", "Spices Board": "ಏಲಕ್ಕಿ ಹರಾಜು, ಭಾರತ ಸರ್ಕಾರ" } as Record<string, string>,
     disclaimer: "ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆಯೇ, ವರದಿ ದಿನಾಂಕದೊಂದಿಗೆ. ಅಡಿಕೆ ನಾಡಿ ಸ್ವತಂತ್ರ ತಾಣ, ಯಾವುದೇ ಸಹಕಾರಿ ಸಂಘ ಅಥವಾ ಎಪಿಎಂಸಿಗೆ ಸಂಬಂಧಿಸಿಲ್ಲ. ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ ಮಾತ್ರ, ಹಣಕಾಸು ಸಲಹೆ ಅಲ್ಲ.",
     /** Empty: the Kannada note keeps its full wording on phones. */
     disclaimerShort: "",
@@ -66,9 +70,11 @@ const COPY = defineCopy({
   },
 });
 
-const RATE_LINKS = ["/", "/prices", "/analytics", "/compare", "/black-pepper"];
+const RATE_LINKS = ["/", "/prices", "/analytics", "/compare"];
 const TOOL_LINKS = ["/sell-or-hold", "/assistant", "/intelligence"];
-const SOURCES = ["MAMCOS", "TSS", "TMS", "TUMCOS", "AGMARKNET"];
+const SOURCES: Record<CropKey, string[]> = { arecanut: ["MAMCOS", "TSS", "TMS", "TUMCOS", "AGMARKNET"], pepper: ["AGMARKNET", "TSS", "TMS", "TUMCOS"], cardamom: ["Spices Board"] };
+/** Another crop's footer lists the pages that crop has, in the same two columns. */
+const CROP_RATE_KINDS: PageKind[] = ["rates", "towns", "compare", "prices"], CROP_TOOL_KINDS: PageKind[] = ["sell", "guide"];
 
 /** Instagram and X marks, drawn inline like the WhatsApp one so they take the link's colour and need no extra request. */
 function InstagramIcon({ size = 18 }: { size?: number }) {
@@ -104,6 +110,10 @@ export function SiteFooter() {
   const page = `${typeof window === "undefined" ? "" : window.location.origin}${location.pathname}${location.search}`;
   const whatsapp = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(copy.reportMessage(page))}`;
   const reportEmail = `mailto:${CONTACT.email}?subject=${encodeURIComponent(copy.emailSubject)}&body=${encodeURIComponent(copy.reportMessage(page))}`;
+  const crop = cropOfPath(cleanPath(location.pathname));
+  const kinds = (list: PageKind[]) => list.flatMap((kind): [string, string][] => crop.pages[kind] ? [[crop.pages[kind]!, copy.kinds[kind]!]] : []);
+  const own = (list: string[]) => list.map((to): [string, string] => [to, copy.links[to]]);
+  const [rateLinks, toolLinks] = crop.key === "arecanut" ? [own(RATE_LINKS), own(TOOL_LINKS)] : [kinds(CROP_RATE_KINDS), kinds(CROP_TOOL_KINDS)];
   return <footer className="site-footer" lang={language}>
     <div className="site-footer-inner">
       <section className="footer-report" aria-labelledby="footer-report-title">
@@ -145,11 +155,13 @@ export function SiteFooter() {
           </ul>
         </div>
         <nav className="footer-column" aria-labelledby="footer-rates"><h2 id="footer-rates">{copy.rates}</h2>
-          <ul>{RATE_LINKS.map((to) => <li key={to}><Link to={to}>{copy.links[to]}</Link></li>)}</ul></nav>
+          <ul>{rateLinks.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}</ul></nav>
         <nav className="footer-column" aria-labelledby="footer-tools"><h2 id="footer-tools">{copy.tools}</h2>
-          <ul>{TOOL_LINKS.map((to) => <li key={to}><Link to={to}>{copy.links[to]}</Link></li>)}</ul></nav>
+          <ul>{toolLinks.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}</ul>
+          <h2 id="footer-crops" className="footer-crops-title">{copy.crops}</h2>
+          <ul aria-labelledby="footer-crops">{CROPS.map((item) => <li key={item.key}><Link to={item.pages.rates}>{copy.cropPrice(item.name[language])}</Link></li>)}</ul></nav>
         <div className="footer-column"><h2>{copy.sources}</h2>
-          <ul className="footer-sources">{SOURCES.map((name) => <li key={name}><span lang="en">{name}</span><small>{copy.sourceNotes[name]}</small></li>)}</ul></div>
+          <ul className="footer-sources">{SOURCES[crop.key].map((name) => <li key={name}><span lang="en">{name}</span><small>{copy.sourceNotes[name]}</small></li>)}</ul></div>
       </div>
 
       <p id="data-terms" className="footer-disclaimer">{copy.disclaimerShort

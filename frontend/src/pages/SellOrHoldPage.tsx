@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CalendarRange, Minus, TrendingDown, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { calendarTodayIST, formatCalendarMonth, formatPeriodKannada, MONTH_NAMES_EN, MONTH_NAMES_KN, shiftCalendarMonth } from "../../../shared/dates";
-import { HOLD_HORIZONS, holdBreakEvenPercent, holdHistory, MIN_HOLD_YEARS, priceContext, type PriceContext, seasonalPattern, stagedSelling } from "../../../shared/hold-history";
+import { HOLD_HORIZONS, holdBreakEvenPercent, holdHistory, MIN_HOLD_YEARS, type HoldPoint, priceContext, type PriceContext, seasonalPattern, stagedSelling } from "../../../shared/hold-history";
 import { ErrorState, LoadingState } from "../components/State";
 import { HoldOutcomeChart } from "../components/HoldOutcomeChart";
 import { SelectField } from "../components/SelectPopover";
@@ -66,7 +66,7 @@ const COPY = defineCopy({
     latestPrice: (price: string, month: string) => `ಇತ್ತೀಚಿನ ರಾಜ್ಯ ಸರಾಸರಿ: ${price}/ಕ್ವಿಂಟಾಲ್ (${month})`,
     caveat: "ಕೆಲವೇ ವರ್ಷಗಳ ದತ್ತಾಂಶ ಇದೆ. ಹಿಂದೆ ಆದದ್ದು ಈ ವರ್ಷವೂ ಆಗುತ್ತದೆ ಎಂದು ಹೇಳಲಾಗದು. ಮಾರಾಟದ ನಿರ್ಧಾರ ನಿಮ್ಮದು.",
     noData: "ಈ ತಳಿ ಮತ್ತು ತಿಂಗಳಿಗೆ ಸಾಕಷ್ಟು ದತ್ತಾಂಶ ಇಲ್ಲ.",
-    loading: "ಹಿಂದಿನ ದರಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ",
+    loading: "ಹಿಂದಿನ ದರಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ", failed: "ಹಿಂದಿನ ದರಗಳು ಲೋಡ್ ಆಗಲಿಲ್ಲ.",
     source: "ಮೂಲ: AGMARKNET ತಿಂಗಳ ವರದಿಗಳು",
     summaryNoteLong: (since: number) => `${since}ರಿಂದ, ಕರ್ನಾಟಕದ ಎಪಿಎಂಸಿಗಳ ದೈನಂದಿನ ಮಾದರಿ ದರದ ಮಧ್ಯಾಂಕ ಮೌಲ್ಯ (AGMARKNET ದೈನಂದಿನ). ಈ ತಳಿಗೆ ಇದು ತಿಂಗಳ ವರದಿಯ ದರಕ್ಕೆ ಹತ್ತಿರ, ಆದರೆ ಒಂದೇ ಲೆಕ್ಕ ಅಲ್ಲ. ನಿಮ್ಮ ಶಾಖೆಯ ದರ ಬೇರೆ ಇರಬಹುದು.`,
     latestPriceLong: (price: string, month: string) => `ಇತ್ತೀಚಿನ ಎಪಿಎಂಸಿ ಮಧ್ಯಾಂಕ ದರ: ${price}/ಕ್ವಿಂಟಾಲ್ (${month})`,
@@ -122,7 +122,7 @@ const COPY = defineCopy({
     latestPrice: (price: string, month: string) => `Latest state average: ${price}/quintal (${month})`,
     caveat: "These are only a few years of data. What happened before may not happen this year. The decision to sell is yours.",
     noData: "Not enough data for this variety and month.",
-    loading: "Loading past prices",
+    loading: "Loading past prices", failed: "Past prices could not be loaded.",
     source: "Source: AGMARKNET monthly reports",
     summaryNoteLong: (since: number) => `Since ${since}: the median of Karnataka APMCs' daily modal prices (AGMARKNET daily). For this variety it follows the monthly report closely, but it is not the same measure. Your branch's rate can differ.`,
     latestPriceLong: (price: string, month: string) => `Latest APMC median: ${price}/quintal (${month})`,
@@ -154,7 +154,17 @@ const signed = signedPercent;
 const tone = (value: number | null) => value === null || value === 0 ? "" : value > 0 ? "hold-up" : "hold-down";
 const rupees = (value: number) => `₹${Math.round(value).toLocaleString("en-IN")}`;
 
-export function SellOrHoldPage() {
+/**
+ * A crop with its own price history (services/crops.ts). `months` are ₹ a quintal, as the cost sums need; `format` writes
+ * them in the crop's own unit. `seasonPoints` are the months with the long climb removed, for reading the season.
+ */
+export type HoldCrop = {
+  name: string; months: [month: string, perQuintal: number][] | null; seasonPoints: { reporting_month: string; weighted_price: number }[]; pending: boolean; retry: () => void;
+  format: (perQuintal: number) => string; latest: (price: string, month: string) => string; note: string; source: string;
+};
+
+/** Arecanut by variety from AGMARKNET's monthly history; another crop from the months its own pages already hold. */
+export function SellOrHoldPage({ crop }: { crop?: HoldCrop } = {}) {
   const { language } = useLanguage();
   const copy = COPY[language];
   const today = calendarTodayIST();
@@ -165,12 +175,15 @@ export function SellOrHoldPage() {
   const [weightLoss, setWeightLoss] = useState("0");
   const [storage, setStorage] = useState("0");
   // The longest history for each variety: from 2014 where the daily-price series tracks the report, else the report.
-  const query = useQuery({ queryKey: ["sell-or-hold", variety, lastCompleted, "long"], queryFn: () => api.monthlyHistory(LONG_HISTORY_FROM, lastCompleted, variety, "long"),
+  const query = useQuery({ enabled: !crop, queryKey: ["sell-or-hold", variety, lastCompleted, "long"], queryFn: () => api.monthlyHistory(LONG_HISTORY_FROM, lastCompleted, variety, "long"),
     // The last variety's results stay on screen, dimmed, while the next loads, so the page never collapses to a loader.
     placeholderData: keepPreviousData });
   const swap = `fade-swap${query.isPlaceholderData ? " is-updating" : ""}`;
-  const data = query.data;
-  const long = isLongBasis(data);
+  // The running month is left out, as in the monthly history: a few days of it are not yet that month's price.
+  const cropPoints = useMemo(() => crop?.months?.filter(([month]) => month <= lastCompleted).map(([reporting_month, weighted_price]) => ({ reporting_month, weighted_price })), [crop?.months, lastCompleted]);
+  const data: { points: HoldPoint[]; from?: string; varieties: string[]; variety_coverage?: NonNullable<typeof query.data>["variety_coverage"] } | undefined = crop ? cropPoints && { points: cropPoints, varieties: [] } : query.data;
+  const money = crop?.format ?? rupees;
+  const long = Boolean(crop) || isLongBasis(query.data);
   const history = data ? holdHistory(data.points, startMonth) : null;
   const observed = (data?.points ?? []).filter((point) => point.weighted_price !== null);
   const latest = observed.at(-1);
@@ -188,9 +201,9 @@ export function SellOrHoldPage() {
   const others = usable.filter((name) => !COMMON_VARIETIES.some((item) => item.name === name))
     .sort((a, b) => (OTHER_NAMES[a]?.en ?? agmarknetVarietyName(a, "en")).localeCompare(OTHER_NAMES[b]?.en ?? agmarknetVarietyName(b, "en")));
   const otherName = (name: string) => OTHER_NAMES[name]?.[language] ?? agmarknetVarietyName(name, language);
-  const varietyName = language === "kn" ? COMMON_VARIETIES.find((item) => item.name === variety)?.kn ?? otherName(variety) : otherName(variety);
+  const varietyName = crop ? crop.name : language === "kn" ? COMMON_VARIETIES.find((item) => item.name === variety)?.kn ?? otherName(variety) : otherName(variety);
   // One sentence on the usual high and low months, from past years only; it does not depend on the month chosen.
-  const season = data ? seasonalPattern(data.points) : null;
+  const season = data ? seasonalPattern(crop?.seasonPoints ?? data.points) : null;
   // Where the latest price sits against its own past, and what followed similar moments: context, never a forecast.
   const context = data ? priceContext(data.points) : null;
   const percent = (fraction: number) => Math.round(Math.abs(fraction) * 100);
@@ -201,7 +214,7 @@ export function SellOrHoldPage() {
   const monthPair = ([a, b]: [number, number]) => language === "kn" ? `${MONTH_NAMES_KN[a - 1]}\u2060–\u2060${MONTH_NAMES_KN[b - 1]}` : `${MONTH_NAMES_EN[a - 1].slice(0, 3)}\u2060–\u2060${MONTH_NAMES_EN[b - 1].slice(0, 3)}`;
   // Phones show the key waiting periods and fold the cost inputs and year table away; both stay one tap from view.
   const phone = usePhone();
-  const latestText = latest?.weighted_price ? (long ? copy.latestPriceLong : copy.latestPrice)(rupees(latest.weighted_price), monthText(latest.reporting_month, language)) : "";
+  const latestText = latest?.weighted_price ? (crop?.latest ?? (long ? copy.latestPriceLong : copy.latestPrice))(money(latest.weighted_price), monthText(latest.reporting_month, language)) : "";
   const since = Number((observed[0]?.reporting_month ?? data?.from ?? "2021").slice(0, 4));
   const costInputs = <>
       <label className="filter-control"><span>{copy.interest}</span><input type="number" inputMode="decimal" min={0} max={100} step="any" value={interest} onChange={(event) => setInterest(event.target.value)} /></label>
@@ -210,12 +223,12 @@ export function SellOrHoldPage() {
   </>;
   return <div className="page-stack home" lang={language}>
     {/* The intro hides on phones (.page-intro); the caveat at the bottom still says this is not advice. */}
-    <section className="home-heading"><h1>{copy.title}</h1><p className="page-intro">{copy.intro}</p></section>
+    <section className="home-heading"><h1>{crop ? `${crop.name}: ` : ""}{copy.title}</h1><p className="page-intro">{copy.intro}</p></section>
 
     {/* Every input in one place: what to look at, and the reader's own cost of waiting. */}
     <section className="rate-card hold-settings" aria-label={copy.costsTitle}>
       <div className="hold-controls">
-      <SelectField
+      {!crop && <SelectField
         label={copy.variety}
         value={variety}
         onChange={setVariety}
@@ -233,7 +246,7 @@ export function SellOrHoldPage() {
               }]
             : []),
         ]}
-      />
+      />}
       <SelectField
         label={copy.month}
         value={String(startMonth)}
@@ -250,7 +263,7 @@ export function SellOrHoldPage() {
       <p className="rate-caption">{phone ? latestText && `${latestText}.` : <>{hiddenCount > 0 ? `${copy.hidden(hiddenCount)} ` : ""}{latestText ? `${latestText}.` : ""}</>}</p>
     </section>
 
-    {query.isLoading ? <LoadingState label={copy.loading} /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : !history?.years.length ? <p className="rate-empty">{copy.noData}</p> : <>
+    {(crop ? crop.pending : query.isLoading) ? <LoadingState label={copy.loading} /> : crop && !crop.months ? <ErrorState error={new Error(copy.failed)} onRetry={crop.retry} /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : !history?.years.length ? <p className="rate-empty">{copy.noData}</p> : <>
       {context ? <div className={`hold-insight-frame ${swap}`}><section className="hold-season hold-insight" aria-label={copy.insightTitle}>
         {context.band === "below" ? <TrendingDown size={18} aria-hidden="true" /> : context.band === "above" ? <TrendingUp size={18} aria-hidden="true" /> : <Minus size={18} aria-hidden="true" />}
         <div><div className="hold-insight-body">
@@ -271,8 +284,8 @@ export function SellOrHoldPage() {
         : copy.noSeason(season.first_year, varietyName)}</span></p>}
       <section className={`rate-card hold-outcomes ${swap}`} aria-labelledby="hold-summary" aria-busy={query.isPlaceholderData}>
         <header><h2 id="hold-summary">{copy.summaryTitle(monthNames[startMonth - 1])}</h2></header>
-        <p className="rate-caption"><span className="label-full">{copy.chartNote} {long ? copy.summaryNoteLong(since) : copy.summaryNote}</span>
-          <span className="label-short" aria-hidden="true">{long ? copy.summaryNoteLongShort(since) : copy.summaryNote}</span></p>
+        <p className="rate-caption"><span className="label-full">{copy.chartNote} {crop?.note ?? (long ? copy.summaryNoteLong(since) : copy.summaryNote)}</span>
+          <span className="label-short" aria-hidden="true">{crop?.note ?? (long ? copy.summaryNoteLongShort(since) : copy.summaryNote)}</span></p>
         <HoldOutcomeChart years={history.years} monthLabel={(month) => monthText(month, language)} description={copy.chartDescription(monthNames[startMonth - 1])}
           neededLabel={copy.needsLine} neededShort={copy.needsShort} paidLabel={copy.paid} notPaidLabel={copy.notPaid}
           legend={{ paid: copy.legendPaid, notPaid: copy.legendNotPaid, needed: copy.legendNeeded, zone: copy.legendZone }} legendShort={copy.legendShort}
@@ -301,7 +314,7 @@ export function SellOrHoldPage() {
         <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="hold-years" aria-describedby="hold-years-scroll-hint"><table className="hold-years-table">
           <thead><tr><th scope="col">{copy.startMonth}</th><th scope="col" className="numeric">{copy.start}</th>{HOLD_HORIZONS.map((months) => <th scope="col" className="numeric" key={months}>{copy.months(months)}</th>)}</tr></thead>
           <tbody>{history.years.map((year) => <tr key={year.start_month}>
-            <td>{monthText(year.start_month, language)}</td><td className="numeric">{rupees(year.start_price)}</td>
+            <td>{monthText(year.start_month, language)}</td><td className="numeric">{money(year.start_price)}</td>
             {year.changes.map((change) => <td key={change.months} className={`numeric ${tone(change.percent)}`}>{change.excluded ? "*" : signed(change.percent)}</td>)}
           </tr>)}</tbody>
         </table></div>
@@ -320,10 +333,10 @@ export function SellOrHoldPage() {
           {yearsBody}</details>;
       })()}
 
-      <p className={`home-note ${swap}`}>{long ? copy.caveatLong(Number(lastCompleted.slice(0, 4)) - since + 1) : copy.caveat} {long ? copy.sourceLong : copy.source}.{phone && hiddenCount > 0 ? ` ${copy.hidden(hiddenCount)}` : ""}</p>
+      <p className={`home-note ${swap}`}>{long ? copy.caveatLong(Number(lastCompleted.slice(0, 4)) - since + 1) : copy.caveat} {crop?.source ?? (long ? copy.sourceLong : copy.source)}.{phone && hiddenCount > 0 ? ` ${copy.hidden(hiddenCount)}` : ""}</p>
     </>}
 
     {/* Supply beside the price record: when arecanut usually reaches the yards (KRAMA daily arrivals). */}
-    <ArrivalSeasonCard />
+    {!crop && <ArrivalSeasonCard />}
   </div>;
 }

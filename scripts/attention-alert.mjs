@@ -5,6 +5,7 @@
  * what a person must fix, and prints nothing when all is well:
  *   - a cooperative source whose collection has not succeeded for COLLECTION_STALE_HOURS (site down or changed layout),
  *   - AGMARKNET ingestion that has not completed for INGESTION_STALE_HOURS,
+ *   - the cardamom auction collection not having run for INGESTION_STALE_HOURS,
  *   - the official monthly report refresh not succeeding for MONTHLY_STALE_HOURS (one failed day retries by itself),
  *   - a burst of held rates from one source (HELD_BURST in two days), which means a format or unit change, not odd lots.
  * Reads production D1 through wrangler. Read only.
@@ -25,6 +26,7 @@ const SOURCES = { mamcos: "MAMCOS", tss: "TSS", tumcos: "TUMCOS", tms: "TMS Sirs
 const QUERIES = {
   collections: "SELECT source_key, MAX(started_at) AS last_success FROM cooperative_fetches WHERE status='succeeded' GROUP BY source_key",
   ingestion: "SELECT MAX(completed_at) AS last_completed FROM ingestion_jobs WHERE status='completed'",
+  cardamom: "SELECT MAX(completed_at) AS last_completed FROM source_ingestion_runs WHERE source_id='source-spices-board-cardamom' AND accepted_count > 0",
   monthly: "SELECT MAX(started_at) AS last_success FROM monthly_refresh_runs WHERE status='succeeded'",
   held: `SELECT source_key, COUNT(*) AS n, MIN(hold_reason) AS example FROM cooperative_quotes
     WHERE status='pending' AND hold_reason IS NOT NULL AND reporting_date >= date('now','-2 day') GROUP BY source_key`,
@@ -46,6 +48,11 @@ export function problems(state, now = new Date()) {
   const ingested = state.ingestion[0]?.last_completed ?? null;
   if (hoursSince(ingested, now) > INGESTION_STALE_HOURS) {
     found.push(`**AGMARKNET ingestion has not completed since ${when(ingested)}.** Check the "AGMARKNET ingestion" workflow runs and the data.gov.in key.`);
+  }
+  const cardamom = state.cardamom?.[0]?.last_completed ?? null;
+  // Never having run is not a failure: the first run follows the deployment that added it.
+  if (cardamom && hoursSince(cardamom, now) > INGESTION_STALE_HOURS) {
+    found.push(`**Cardamom auctions have not been collected since ${when(cardamom)}.** Check the "Cardamom auctions" workflow runs; the Spices Board's page may be down or changed.`);
   }
   const monthly = state.monthly?.[0]?.last_success ?? null;
   if (state.monthly && hoursSince(monthly, now) > MONTHLY_STALE_HOURS) {

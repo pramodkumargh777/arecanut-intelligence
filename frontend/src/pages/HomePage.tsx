@@ -8,7 +8,6 @@ import { ShareButton } from "../components/ShareButton";
 import { useChangeFlash } from "../components/useChangeFlash";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { varietyBySlug, varietyPath } from "../services/seo-pages";
-import { PEPPER_PATH } from "../services/pepper";
 import { CARD_VARIETIES, MARKET_PLACES, marketBySlug } from "../services/markets";
 import { setMyTown, useMyTown } from "../services/myTown";
 import { agmarknetVarietyName, apmcCatalogueOrder, apmcLabelMatches } from "../services/agmarknetVarieties";
@@ -58,7 +57,7 @@ const COPY = defineCopy({
     sellOrHold: "ಈಗ ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ?",
     sellOrHoldHint: "ಹಿಂದಿನ ವರ್ಷಗಳಲ್ಲಿ ಏನಾಯಿತು ನೋಡಿ",
     ask: "ಪ್ರಶ್ನೆ ಕೇಳಿ",
-    askHint: "ದರ, ರೋಗ, ಹವಾಮಾನದ ಬಗ್ಗೆ", pepper: "ಕಾಳುಮೆಣಸು ಧಾರಣೆ", pepperHint: "ಇಂದಿನ ಬೆಲೆ, ಊರುವಾರು",
+    askHint: "ದರ, ರೋಗ, ಹವಾಮಾನದ ಬಗ್ಗೆ",
     longHistory: "2014ರಿಂದ ಧಾರಣೆ",
     longHistoryHint: "ಪ್ರತಿ ತಿಂಗಳ ದರ, 50ಕ್ಕೂ ಹೆಚ್ಚು ಮಾರುಕಟ್ಟೆಗಳಿಂದ",
     highest: "ಈ ದಿನದ ಅತಿ ಹೆಚ್ಚು ದರ",
@@ -148,7 +147,7 @@ const COPY = defineCopy({
     sellOrHold: "Sell now or wait?",
     sellOrHoldHint: "See what happened in past years",
     ask: "Ask a question",
-    askHint: "About rates, disease or weather", pepper: "Black pepper price", pepperHint: "Today's price, by town",
+    askHint: "About rates, disease or weather",
     longHistory: "Prices since 2014",
     longHistoryHint: "Every month, from 50+ markets",
     highest: "Highest that day",
@@ -827,7 +826,6 @@ export function HomePage() {
     <nav className="home-actions" aria-label={copy.otherTools}>
       <Link to="/sell-or-hold"><strong>{copy.sellOrHold}</strong><span>{copy.sellOrHoldHint}</span><ArrowRight size={18} aria-hidden="true" /></Link>
       <Link to="/monthly-trends?series=long"><strong>{copy.longHistory}</strong><span>{copy.longHistoryHint}</span><ArrowRight size={18} aria-hidden="true" /></Link>
-      <Link to={PEPPER_PATH}><strong>{copy.pepper}</strong><span>{copy.pepperHint}</span><ArrowRight size={18} aria-hidden="true" /></Link>
       <Link to="/assistant"><strong>{copy.ask}</strong><span>{copy.askHint}</span><ArrowRight size={18} aria-hidden="true" /></Link>
     </nav>
     </section>

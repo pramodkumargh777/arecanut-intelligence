@@ -3,8 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { AppShell } from "../components/AppShell";
 import { AppErrorBoundary } from "../components/AppErrorBoundary";
 import { LoadingState } from "../components/State";
-import { useCommodity } from "../services/commodity";
-import { PEPPER_COMMODITY_CODE } from "../services/pepper";
 import { MarketDataPage } from "../pages/CooperativeMarketPage";
 import { LanguageProvider } from "../services/language";
 
@@ -31,13 +29,16 @@ const MarketIndexPage = lazy(() => import("../pages/MarketPage").then((module) =
 const PepperPage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperPage })));
 const PepperTownsPage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperTownsPage })));
 const PepperTownPage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperTownPage })));
-const PepperGuidePage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperGuidePage })));
+const PepperComparePage = lazy(() => import("../pages/PepperMarketPages").then((module) => ({ default: module.PepperComparePage })));
+const PepperPricesPage = lazy(() => import("../pages/PepperMarketPages").then((module) => ({ default: module.PepperPricesPage })));
+const PepperSellPage = lazy(() => import("../pages/PepperMarketPages").then((module) => ({ default: module.PepperSellPage })));
+const CardamomPage = lazy(() => import("../pages/CardamomPages").then((module) => ({ default: module.CardamomPage })));
+const CardamomComparePage = lazy(() => import("../pages/CardamomPages").then((module) => ({ default: module.CardamomComparePage })));
+const CardamomPricesPage = lazy(() => import("../pages/CardamomPages").then((module) => ({ default: module.CardamomPricesPage })));
+const CardamomSellPage = lazy(() => import("../pages/CardamomPages").then((module) => ({ default: module.CardamomSellPage })));
+const CardamomGuidePage = lazy(() => import("../pages/CropGuidePages").then((module) => ({ default: module.CardamomGuidePage })));
+const PepperGuidePage = lazy(() => import("../pages/CropGuidePages").then((module) => ({ default: module.PepperGuidePage })));
 const ForecastsPage = lazy(() => import("../pages/ForecastsPage").then((module) => ({ default: module.ForecastsPage })));
-
-/** "Rates by town" for the crop chosen in the top bar. */
-function TownList() {
-  return useCommodity().code === PEPPER_COMMODITY_CODE ? <PepperTownsPage /> : <MarketIndexPage />;
-}
 
 export function App() {
   return (
@@ -51,12 +52,22 @@ export function App() {
           <Route path="guide/rashi-vs-chali" element={<Suspense fallback={<LoadingState />}><RashiChaliGuidePage /></Suspense>} />
           <Route path="variety/:key" element={<Suspense fallback={<LoadingState />}><HomePage /></Suspense>} />
           {/* One page per town, for searches such as "Sirsi adike rate". */}
-          <Route path="market" element={<Suspense fallback={<LoadingState />}><TownList /></Suspense>} />
+          <Route path="market" element={<Suspense fallback={<LoadingState />}><MarketIndexPage /></Suspense>} />
           <Route path="market/:slug" element={<Suspense fallback={<LoadingState />}><MarketPage /></Suspense>} />
           {/* Black pepper, which arecanut gardens grow on the palms: its price, one page per APMC, and a guide. */}
           <Route path="black-pepper" element={<Suspense fallback={<LoadingState />}><PepperPage /></Suspense>} />
+          <Route path="black-pepper/towns" element={<Suspense fallback={<LoadingState />}><PepperTownsPage /></Suspense>} />
+          <Route path="black-pepper/compare" element={<Suspense fallback={<LoadingState />}><PepperComparePage /></Suspense>} />
+          <Route path="black-pepper/prices" element={<Suspense fallback={<LoadingState />}><PepperPricesPage /></Suspense>} />
+          <Route path="black-pepper/sell-or-wait" element={<Suspense fallback={<LoadingState />}><PepperSellPage /></Suspense>} />
           <Route path="black-pepper/:slug" element={<Suspense fallback={<LoadingState />}><PepperTownPage /></Suspense>} />
           <Route path="guide/black-pepper" element={<Suspense fallback={<LoadingState />}><PepperGuidePage /></Suspense>} />
+          {/* Cardamom, from the Spices Board's auctions. It is not sold in APMC yards, so it has no town pages. */}
+          <Route path="cardamom" element={<Suspense fallback={<LoadingState />}><CardamomPage /></Suspense>} />
+          <Route path="cardamom/compare" element={<Suspense fallback={<LoadingState />}><CardamomComparePage /></Suspense>} />
+          <Route path="cardamom/prices" element={<Suspense fallback={<LoadingState />}><CardamomPricesPage /></Suspense>} />
+          <Route path="cardamom/sell-or-wait" element={<Suspense fallback={<LoadingState />}><CardamomSellPage /></Suspense>} />
+          <Route path="guide/cardamom" element={<Suspense fallback={<LoadingState />}><CardamomGuidePage /></Suspense>} />
           <Route path="sell-or-hold" element={<Suspense fallback={<LoadingState />}><SellOrHoldPage /></Suspense>} />
           <Route path="overview" element={<Suspense fallback={<LoadingState />}><MarketDataPage official={<OverviewPage />} /></Suspense>} />
           <Route path="prices" element={<Suspense fallback={<LoadingState />}><MarketDataPage official={<PricesPage />} /></Suspense>} />

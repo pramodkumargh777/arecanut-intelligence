@@ -448,3 +448,13 @@
 .pepper-town-label a { position: relative; }
 .pepper-town-label a::after { content: ""; position: absolute; inset: 50% -8px auto; height: 44px; transform: translateY(-50%); }
 @media (max-width: 340px) { .pepper .market-row-name strong { font-size: 14px; letter-spacing: -.01em; } }
+
+/* This year beside last, the averages of every year, and the crop's other pages. The list of years is the tall one, so on
+   a wide page it takes both rows and the links sit under the shorter card. */
+.pepper-record { display: grid; gap: 14px; }
+.pepper-record > * { min-width: 0; }
+@container rate-cards (min-width: 900px) {
+  .pepper-record { grid-template-columns: minmax(0, 8fr) minmax(300px, 5fr); grid-template-rows: auto 1fr; }
+  .pepper-record > .pepper-year-card { grid-column: 2; grid-row: 1 / span 2; }
+  .pepper-record > .home-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+}
