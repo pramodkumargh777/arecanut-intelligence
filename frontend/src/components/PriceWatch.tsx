@@ -1,10 +1,8 @@
 import { BellRing, Check, ChevronRight, Info, Target } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from "react";
 import gardenImage from "../assets/price-alert.webp";
-import { CONTACT } from "../services/brand";
 import { defineCopy, useLanguage } from "../services/language";
 import { isValidWatchPrice, setPriceWatch, suggestWatchPrice, usePriceWatch, WATCH_MAX, WATCH_MIN } from "../services/priceWatch";
-import { WhatsAppIcon } from "./WhatsAppIcon";
 
 const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 
@@ -32,9 +30,7 @@ const COPY = defineCopy({
     change: "Change price",
     remove: "Remove alert",
     note: "Checked each time you open Adike Naadi; no message is sent. Saved only on this device.",
-    channel: "Get daily rates on WhatsApp",
     adjust: "Adjust your price",
-    channelAria: "Join the Adike Naadi WhatsApp channel for daily rates (opens WhatsApp)",
     saved: "Price alert saved",
     cleared: "Price alert removed",
   },
@@ -61,9 +57,7 @@ const COPY = defineCopy({
     change: "ದರ ಬದಲಿಸಿ",
     remove: "ಅಲರ್ಟ್ ತೆಗೆಯಿರಿ",
     note: "ಅಡಿಕೆ ನಾಡಿ ತೆರೆದಾಗಲೆಲ್ಲ ಪರಿಶೀಲಿಸುತ್ತೇವೆ; ಸಂದೇಶ ಬರುವುದಿಲ್ಲ. ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ.",
-    channel: "ಪ್ರತಿದಿನದ ದರ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಪಡೆಯಿರಿ",
     adjust: "ನಿಮ್ಮ ದರ ಹೊಂದಿಸಿ",
-    channelAria: "ಪ್ರತಿದಿನದ ದರಕ್ಕೆ ಅಡಿಕೆ ನಾಡಿ ವಾಟ್ಸಾಪ್ ಚಾನೆಲ್ ಸೇರಿ (ವಾಟ್ಸಾಪ್ ತೆರೆಯುತ್ತದೆ)",
     saved: "ದರ ಅಲರ್ಟ್ ಉಳಿಸಲಾಗಿದೆ",
     cleared: "ದರ ಅಲರ್ಟ್ ತೆಗೆಯಲಾಗಿದೆ",
   },
@@ -100,8 +94,7 @@ function PriceInput({ id, value, onChange, invalid, describedBy }: { id: string;
 
 /**
  * The home page's price alert, kept on this device. It is honest about what it does: the price is checked when the page
- * is opened and nothing is sent, so the WhatsApp channel is offered beside it for daily rates. A reached price is also
- * announced at the top of the page by <PriceWatchHit>.
+ * is opened and nothing is sent. A reached price is also announced at the top of the page by <PriceWatchHit>.
  *
  * A banner says what it is; the ticket below holds today's best rate beside the reader's price, one bar for the
  * distance between them (drag it to move the price), and the box to set it. A saved price moved on the bar is stored a
@@ -207,7 +200,6 @@ export function PriceWatchCard({ variety, varietyLabel, best, today }: { variety
 
     <footer className="price-watch-foot">
       <p><Info size={16} aria-hidden="true" />{t.note}</p>
-      <a href={CONTACT.whatsappChannel} target="_blank" rel="noopener noreferrer" aria-label={t.channelAria}><WhatsAppIcon />{t.channel}</a>
     </footer>
     <span className="sr-only" role="status">{announce}</span>
   </div></section>;
