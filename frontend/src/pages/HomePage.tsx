@@ -22,12 +22,15 @@ import { useCommodity } from "../services/commodity";
 import type { CooperativeQuote, CooperativeSource } from "../services/cooperative";
 import { ageText, defineCopy, type Language, useLanguage } from "../services/language";
 import { placeName } from "../services/places";
+import { apmcTrend, readThenNow, trendOf, type DatedValue } from "../services/rateTrend";
 import { shareMessage } from "../services/share";
 import { VARIETIES } from "../services/varieties";
 import chaliImage from "../assets/varieties/chali.webp";
 import rashiImage from "../assets/varieties/rashi.webp";
 import sippeGotuImage from "../assets/varieties/sippe-gotu.webp";
+import { RateInsight } from "../components/RateInsight";
 import { RollingNumber } from "../components/RollingNumber";
+import { ThenNow } from "../components/ThenNow";
 import { TownPicker, type TownMarketStatus } from "../components/TownPicker";
 import { VarietyPicker } from "../components/VarietyPicker";
 import { WhatsAppIcon } from "../components/WhatsAppIcon";
@@ -84,7 +87,7 @@ const COPY = defineCopy({
     moreFrom: (source: string) => `${source} ದರಗಳನ್ನು ನೋಡಿ`,
     tumcosEmpty: "ಪ್ರಕಟಿತ ದರ ಇಲ್ಲ.",
     subtitle: "ಸಹಕಾರಿ ಸಂಘ ಮತ್ತು ಎಪಿಎಂಸಿ ಮಾರುಕಟ್ಟೆಗಳ ಪ್ರಕಟಿತ ದರಗಳು, ಪ್ರತಿ ದರದ ದಿನಾಂಕದೊಂದಿಗೆ.",
-    latestPill: "ಇತ್ತೀಚಿನ ಸಹಕಾರಿ ವರದಿ",
+    latestPill: "ಇತ್ತೀಚಿನ ಸಹಕಾರಿ ವರದಿ", latestPillShort: "ಇತ್ತೀಚಿನ ವರದಿ",
     cardSub: (date: string, count: number) => `ಇತ್ತೀಚಿನ ವರದಿ: ${date} · ಒಟ್ಟು ${count} ಶಾಖೆಗಳು`,
     cooperativeTitle: "ಸಹಕಾರಿ ಶಾಖೆಗಳ ದರಗಳು",
     cooperativeHint: "ಆಯ್ದ ತಳಿಯ ದರಗಳು · ಪ್ರತಿ ಶಾಖೆಯ ದಿನಾಂಕ ಪರಿಶೀಲಿಸಿ",
@@ -97,7 +100,7 @@ const COPY = defineCopy({
     showAllVarieties: (count: number) => `ಎಲ್ಲ ${count} ತಳಿಗಳನ್ನು ತೋರಿಸಿ`,
     onlyBranch: "ಈ ತಳಿಗೆ ವರದಿ ಮಾಡಿದ ಏಕೈಕ ಶಾಖೆ",
     unitFoot: "ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ ಸರಾಸರಿ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
-    rowKey: "ಸರಾಸರಿ · ಕನಿಷ್ಠ–ಗರಿಷ್ಠ /ಕ್ವಿಂ",
+    rowKey: "ಸರಾಸರಿ /ಕ್ವಿಂಟಾಲ್", yearNote: "AGMARKNET ವರದಿಗಳಿಂದ. ಮಾಲಿನ ಗುಣಮಟ್ಟ ಬದಲಾದರೂ ದರ ಬದಲಾಗಬಹುದು. ಎರಡೂ ತಿಂಗಳಲ್ಲಿ ಹೋಲಿಸಬಹುದಾದ ಕನಿಷ್ಠ 3 ವರದಿ ಇರುವ ಎಪಿಎಂಸಿಗಳು ಮಾತ್ರ; ಬೇರೆ ಗುಣಮಟ್ಟದ ಮಾಲು ವರದಿಯಾದ ಊರುಗಳನ್ನು ಸೇರಿಸಿಲ್ಲ.",
     tumcosSub: "ಚನ್ನಗಿರಿ · ತಳಿ ತಿಳಿಸಿಲ್ಲ", tumcosLabel: "ತಳಿ ತಿಳಿಸಿಲ್ಲ",
     officialSub: "AGMARKNET · ಮಾದರಿ ದರ · ಎಲ್ಲ ತಳಿಗಳು",
     explore: "ಎಲ್ಲ ದರಗಳು",
@@ -174,7 +177,7 @@ const COPY = defineCopy({
     moreFrom: (source: string) => `Explore ${source} prices`,
     tumcosEmpty: "No published rates available.",
     subtitle: "Published cooperative and APMC market rates, each with its reporting date.",
-    latestPill: "Latest cooperative report",
+    latestPill: "Latest cooperative report", latestPillShort: "Latest report",
     cardSub: (date: string, count: number) => `Latest report: ${date} · ${count} branch${count === 1 ? "" : "es"} in total`,
     cooperativeTitle: "Cooperative branch prices",
     cooperativeHint: "Selected variety · check each branch's reporting date",
@@ -187,7 +190,7 @@ const COPY = defineCopy({
     showAllVarieties: (count: number) => `Show all ${count} varieties`,
     onlyBranch: "The only branch reporting this variety",
     unitFoot: "average per quintal · minimum – maximum",
-    rowKey: "avg · min–max / qtl",
+    rowKey: "average / quintal", yearNote: "From AGMARKNET reports. A price can also move because the quality sold was different. Only APMCs with at least 3 comparable reports in both months; where a different quality was reported, the town is left out.",
     tumcosSub: "Channagiri · variety not stated", tumcosLabel: "variety not stated",
     officialSub: "AGMARKNET · modal price, ₹/quintal · all varieties",
     explore: "All rates",
@@ -275,12 +278,16 @@ function orderRows(all: CooperativeQuote[]) {
   return { latest, rows: [...usable].sort((a, b) => b.reporting_date.localeCompare(a.reporting_date) || (b.average_price! - a.average_price!) || a.branch.localeCompare(b.branch)) };
 }
 
-/** Two lines per branch: place, badge and date on the left; price, change and range on the right. */
+/** A branch's own reports of the same variety: never another branch's, nor another grade's. */
+const branchTrend = (row: CooperativeQuote, history: CooperativeQuote[]) => trendOf(history.filter((other) => other.branch === row.branch && varietyKey(other.variety) === varietyKey(row.variety))
+  .map((other) => ({ date: other.reporting_date, price: other.average_price })));
+
 /**
- * One branch. On phones the card header is hidden, so `sourceTag` names the cooperative beside the branch and `priceKey`
- * says which figure is the average and which the range; desktop keeps both in the card header and hides these.
+ * One branch: place, badge and date on the left, price and change on the right; under both, the 30-day line and the day's
+ * range. On phones the card header is hidden, so `sourceTag` names the cooperative beside the branch and `priceKey` says
+ * what the price is; desktop keeps both in the card header and hides these.
  */
-function RateRow({ row, today, language, highest, showLabel, change, reveal, sourceTag, priceKey, label }: { row: CooperativeQuote; today: string; language: Language; highest: boolean; showLabel: boolean; change: PriceChange | null; reveal?: "in" | "out"; sourceTag?: string; priceKey?: string; label?: string }) {
+function RateRow({ row, today, language, highest, showLabel, change, trend, reveal, sourceTag, priceKey, label }: { row: CooperativeQuote; today: string; language: Language; highest: boolean; showLabel: boolean; change: PriceChange | null; trend: DatedValue[] | null; reveal?: "in" | "out"; sourceTag?: string; priceKey?: string; label?: string }) {
   const copy = COPY[language];
   const age = ageDays(row.reporting_date, today);
   // A refresh that brings a new report or price for this branch marks the row briefly. It is visual only: announcing
@@ -294,9 +301,10 @@ function RateRow({ row, today, language, highest, showLabel, change, reveal, sou
     </div>
     <div className="rate-price">
       <strong><RollingNumber text={rupees(row.average_price)} /></strong>
-      <span className="rate-sub"><ChangeLine change={change} today={today} language={language} /><span className="rate-range">{rupees(row.minimum_price)} – {rupees(row.maximum_price)}</span></span>
+      <span className="rate-sub"><ChangeLine change={change} today={today} language={language} /></span>
       {priceKey && <span className="rate-key">{priceKey}</span>}
     </div>
+    <RateInsight trend={trend} minimum={row.minimum_price} price={row.average_price} maximum={row.maximum_price} />
   </li>;
 }
 
@@ -382,8 +390,8 @@ type TownTile = { key: string; label: string; sub: string; low: number; high: nu
  * The chosen town's APMC: the chosen variety's rate when the APMC reports it under the same name, otherwise every
  * variety it reports, labelled as such so an APMC "New Variety" is never passed off as a cooperative grade.
  */
-function TownApmcCard({ title, rows, matched, loading, failed, onRetry, today, language, shareLabels, shareUrl: url }: {
-  title: string; rows: PriceObservation[]; matched: boolean; loading: boolean; failed: boolean; onRetry: () => void;
+function TownApmcCard({ title, rows, history, matched, loading, failed, onRetry, today, language, shareLabels, shareUrl: url }: {
+  title: string; rows: PriceObservation[]; history: PriceObservation[]; matched: boolean; loading: boolean; failed: boolean; onRetry: () => void;
   today: string; language: Language; shareLabels: { share: string; opening: string; shared: string; whatsapp: string }; shareUrl: () => string;
 }) {
   const copy = COPY[language];
@@ -400,8 +408,8 @@ function TownApmcCard({ title, rows, matched, loading, failed, onRetry, today, l
         return <li className="rate-row" key={row.id}>
           <div className="rate-place"><strong>{agmarknetVarietyName(row.variety_name, language)}{row.grade ? ` · ${row.grade}` : ""}</strong>
             <span className="rate-meta"><span className={`rate-date${age > 2 ? " rate-date-old" : ""}`}>{dateText(row.reporting_date, language)} <span className="rate-age">{ageText(age, language)}</span></span></span></div>
-          <div className="rate-price"><strong><RollingNumber text={rupees(row.modal_price)} /></strong>
-            <span className="rate-sub"><span className="rate-range">{rupees(row.minimum_price)} – {rupees(row.maximum_price)}</span></span></div>
+          <div className="rate-price"><strong><RollingNumber text={rupees(row.modal_price)} /></strong></div>
+          <RateInsight trend={apmcTrend(row, history)} minimum={row.minimum_price} price={row.modal_price} maximum={row.maximum_price} />
         </li>;
       })}</ul>}
     {!loading && !failed && ordered.length > CARD_VARIETIES && <button type="button" className="rate-more-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -453,7 +461,7 @@ export function HomePage() {
   })) });
   const official = useQuery({
     queryKey: ["home-official-prices", HOME_APMC.name],
-    queryFn: () => api.prices({ commodity: DEFAULT_COMMODITY, q: HOME_APMC.name, district: HOME_APMC.district, limit: "30", sort: "reporting_date", order: "desc" }),
+    queryFn: () => api.prices({ commodity: DEFAULT_COMMODITY, q: HOME_APMC.name, district: HOME_APMC.district, limit: "200", sort: "reporting_date", order: "desc" }),
     enabled: code === DEFAULT_COMMODITY && !town,
     refetchInterval: 300_000,
   });
@@ -466,6 +474,8 @@ export function HomePage() {
     enabled: Boolean(townMarketId),
     refetchInterval: 300_000,
   });
+  // Written by each site build from the towns' APMC records (vite.config.ts); without it the comparison is left out.
+  const yearly = useQuery({ queryKey: ["then-now"], queryFn: () => readThenNow(), staleTime: Infinity, retry: 1 });
   // The rates here are arecanut's, so another commodity goes to the page that handles it.
   if (code !== DEFAULT_COMMODITY) return <Navigate to={`/overview?commodity=${encodeURIComponent(code)}`} replace />;
   if (pageVariety && resolvedPageVariety && resolvedPageVariety.key !== pageVariety) {
@@ -623,7 +633,7 @@ export function HomePage() {
           WhatsApp panel is for reporting a wrong rate, so the invitation lives up here, small, where it reads differently. */}
       <div className="home-hero-side">
         {newest && <ReportDatePill newest={newest} old={newestAge !== null && newestAge > 2}>
-          <span>{copy.latestPill}: <time dateTime={newest}><strong>{dateText(newest, language)}</strong></time> · {ageText(newestAge ?? 0, language)}</span></ReportDatePill>}
+          <span><span className="label-full">{copy.latestPill}</span><span className="label-short" aria-hidden="true">{copy.latestPillShort}</span>: <time dateTime={newest}><strong>{dateText(newest, language)}</strong></time> · {ageText(newestAge ?? 0, language)}</span></ReportDatePill>}
         <a className="home-follow-link" href={CONTACT.whatsappChannel} target="_blank" rel="noopener noreferrer" aria-label={copy.followAria}>
           <WhatsAppIcon size={16} /><span>{copy.followShort}</span></a>
       </div>
@@ -747,7 +757,7 @@ export function HomePage() {
               <span className={`market-breadth-median ${breadth.median_percent > 0 ? "hold-up" : breadth.median_percent < 0 ? "hold-down" : ""}`}>{copy.typical} <b>{signedPercent(breadth.median_percent).replace("-", "−")}</b></span>
             </div>}
             <ul className="rate-list">{(cards[source.key] ? rows : collapsed).map((row) => <RateRow key={`${row.branch}|${varietyKey(row.variety)}`} reveal={reveal(source.key, row, collapsed)} row={row} today={today} language={language} showLabel
-              highest={sameDay.length > 1 && row === sameDay[0]} change={priceChange(row, history)} sourceTag={source.en} priceKey={copy.rowKey} />)}</ul>
+              highest={sameDay.length > 1 && row === sameDay[0]} change={priceChange(row, history)} trend={branchTrend(row, history)} sourceTag={source.en} priceKey={copy.rowKey} />)}</ul>
             {moreToggle(source.key, rows.length)}
             </>}
           </>}
@@ -774,7 +784,7 @@ export function HomePage() {
           <div><h3 id="rates-tumcos">TUMCOS</h3><span className="rate-card-basis">{copy.unitFoot}</span><span className="rate-card-sub">{copy.tumcosSub}</span></div>
           {linkableUrl(tumcos[0]?.source_url) && <a className="rate-source" href={linkableUrl(tumcos[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
         </header>
-        {tumcosQuery?.isPending ? <SkeletonRows label={copy.loading} rows={1} /> : tumcosQuery?.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void tumcosQuery.refetch()} /> : tumcos.length ? <ul className="rate-list">{tumcos.map((row) => <RateRow key={row.branch} row={row} today={today} language={language} showLabel highest={false} change={priceChange(row, tumcosHistory)}
+        {tumcosQuery?.isPending ? <SkeletonRows label={copy.loading} rows={1} /> : tumcosQuery?.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void tumcosQuery.refetch()} /> : tumcos.length ? <ul className="rate-list">{tumcos.map((row) => <RateRow key={row.branch} row={row} today={today} language={language} showLabel highest={false} change={priceChange(row, tumcosHistory)} trend={branchTrend(row, tumcosHistory)}
           label={copy.tumcosLabel} sourceTag="TUMCOS" priceKey={copy.rowKey} />)}</ul> : <p className="rate-empty">{copy.tumcosEmpty}</p>}
         <footer className="rate-card-foot">{tumcos[0] && <ShareButton labels={shareLabels} ariaLabel={copy.shareAria("TUMCOS")} title={copy.shareTumcosTitle} message={() => shareMessage({
           title: copy.shareTumcosTitle, date: copy.shareReport(dateText(tumcos[0].reporting_date, language)),
@@ -784,7 +794,7 @@ export function HomePage() {
           <Link to="/prices?feed=tumcos" aria-label={copy.moreFrom("TUMCOS")}>{copy.explore} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
       </section>}
 
-    {town ? town.apmc && <TownApmcCard title={copy.townApmcTitle(townName)} rows={townApmcMatched.length ? townApmcMatched : townApmcLatest} matched={townApmcMatched.length > 0}
+    {town ? town.apmc && <TownApmcCard title={copy.townApmcTitle(townName)} rows={townApmcMatched.length ? townApmcMatched : townApmcLatest} history={townApmc.data?.data ?? []} matched={townApmcMatched.length > 0}
       loading={markets.isPending || (Boolean(townMarketId) && townApmc.isPending)} failed={markets.isError || townApmc.isError} onRetry={() => { void markets.refetch(); void townApmc.refetch(); }}
       today={today} language={language} shareLabels={shareLabels} shareUrl={() => varietyShareUrl(variety.key, town.slug)} /> : <section className="rate-card" data-source="apmc" aria-labelledby="rates-official">
       <header className="rate-card-head"><div><h3 id="rates-official">{copy.officialRates}</h3><span className="rate-card-basis">{copy.officialSub}</span></div></header>
@@ -792,6 +802,7 @@ export function HomePage() {
         <><ul className="rate-list">{[apmcRow].map((row) => <li className="rate-row" key={row.id}>
           <div className="rate-place"><strong>{row.market_name}</strong><span className="rate-meta"><span>{row.district} · {dateText(row.reporting_date, language)} · {ageText(ageDays(row.reporting_date, today), language)}</span><span className="rate-label" lang="en">{row.variety_name}{row.grade ? ` · ${copy.grade}: ${row.grade}` : ""}<span className="rate-label-source"> · {row.source_name}</span></span></span></div>
           <div className="rate-price"><strong><RollingNumber text={rupees(row.modal_price)} /></strong></div>
+          <RateInsight trend={apmcTrend(row, official.data?.data ?? [])} minimum={row.minimum_price} price={row.modal_price} maximum={row.maximum_price} />
         </li>)}</ul>
         <Link className="rate-more-toggle" to="/prices?feed=official">{copy.officialOthers}<ArrowRight size={16} aria-hidden="true" /></Link></>}
       <footer className="rate-card-foot">{apmcRow ? <ShareButton labels={shareLabels} ariaLabel={copy.shareAria("APMC")} title={copy.shareOfficialTitle} message={() => shareMessage({
@@ -803,6 +814,9 @@ export function HomePage() {
     </section>}
     </div>
     </section>}
+
+    {yearly.data?.[variety.key] && <ThenNow data={yearly.data[variety.key]} crop={varietyName(variety)} unitLabel={copy.perQuintalWord} format={rupees} mine={myTown?.slug} note={copy.yearNote}
+      nameOf={(slug) => MARKET_PLACES.find((place) => place.slug === slug)?.[language] ?? slug} linkOf={(slug) => `/market/${slug}`} />}
 
     <ArrivalsLeaders town={town} />
 

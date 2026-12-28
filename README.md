@@ -104,7 +104,7 @@ A town's other spellings are one town: `/market/shimoga` and `/market/tumkur` re
 `/market/tumakuru`, and search finds either name. The spellings are listed once, in `frontend/src/services/places.ts`.
 Town pages are search landing pages and are not linked from the app's menus. They read
 `GET /cooperative/branch-latest?source=&branch=`, which returns a branch's latest verified rate per variety from the
-last 45 days. A town's APMC card shows AGMARKNET's latest modal price per variety, or KRAMA's report of the same APMC
+last 45 days (`trend=1` adds the averages behind each rate's 30-day line). A town's APMC card shows AGMARKNET's latest modal price per variety, or KRAMA's report of the same APMC
 when that is newer (marked "KRAMA report"; `frontend/src/services/apmcRates.ts`). Each town page also charts its APMC's
 monthly median price since 2014, built at deploy time from the committed AGMARKNET daily archive
 ([AGMARKNET_HISTORY.md](docs/AGMARKNET_HISTORY.md)). `/workspace` stores organization or role dashboard profiles (filters and sections) in browser localStorage only.

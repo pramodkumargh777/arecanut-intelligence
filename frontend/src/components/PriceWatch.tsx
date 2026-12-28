@@ -1,106 +1,111 @@
-import { ArrowRight, BellRing, Check, Lock } from "lucide-react";
-import { useEffect, useId, useState, type CSSProperties, type FormEvent } from "react";
+import { BellRing, Check, ChevronRight, Info, Target } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from "react";
+import gardenImage from "../assets/price-alert.webp";
 import { CONTACT } from "../services/brand";
 import { defineCopy, useLanguage } from "../services/language";
 import { isValidWatchPrice, setPriceWatch, suggestWatchPrice, usePriceWatch, WATCH_MAX, WATCH_MIN } from "../services/priceWatch";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 
 const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 
 const COPY = defineCopy({
   en: {
-    kicker: "Price watch",
-    title: (variety: string) => `Know the moment ${variety} crosses your price.`,
-    lead: "Set the price you are waiting for. Each time you open Adike Naadi, it is checked against the latest cooperative rates.",
+    kicker: "Price alert",
+    title: ["Set your price.", "We’ll watch the market."],
+    lead: (variety: string) => `See an alert here when ${variety} reaches it.`,
+    best: (variety: string) => `Best ${variety} rate`,
+    target: "Your price",
+    unit: "/quintal",
+    set: "Set your price",
     label: "Your price, ₹ per quintal",
-    save: "Watch price",
+    save: "Set price alert",
+    update: "Update alert",
     cancel: "Cancel",
     invalid: `Enter a price between ${rupees(WATCH_MIN)} and ${rupees(WATCH_MAX)}.`,
-    watchLabel: (variety: string) => `Watching ${variety}`,
-    hitLabel: (variety: string) => `${variety} crossed your price`,
-    best: "Best today",
-    gap: "Still to go",
-    paid: "Paid",
-    noRate: "No cooperative rate for this variety yet today.",
-    hitTitle: (variety: string, price: string) => `${variety} crossed your ${price}`,
+    reached: "Reached",
+    toGo: (gap: string) => `${gap} to go`,
+    on: "Alert is on",
+    onHint: (variety: string, price: string) => `Waiting for ${variety} to reach ${price}.`,
+    noRate: "No cooperative rate for this variety yet.",
+    hitTitle: (variety: string, price: string) => `${variety} reached your ${price}`,
     hitBody: (best: string, source: string, date: string) => `${source} paid ${best} on ${date}.`,
     change: "Change price",
-    remove: "Stop watching",
-    privacy: "Saved only on this device, in this browser. Nothing is sent anywhere.",
-    channel: "Daily morning rates on WhatsApp",
-    vault: "On this device only",
-    target: "Target",
-    spot: "Best today",
-    delta: "Difference",
-    adjust: "Adjust your target price",
-    drag: "Drag to adjust",
+    remove: "Remove alert",
+    note: "Checked each time you open Adike Naadi; no message is sent. Saved only on this device.",
+    channel: "Get daily rates on WhatsApp",
+    adjust: "Adjust your price",
     channelAria: "Join the Adike Naadi WhatsApp channel for daily rates (opens WhatsApp)",
-    saved: "Price watch saved",
-    cleared: "Price watch removed",
+    saved: "Price alert saved",
+    cleared: "Price alert removed",
   },
   kn: {
-    kicker: "ದರದ ಕಾವಲು",
-    title: (variety: string) => `${variety} ನಿಮ್ಮ ದರ ದಾಟಿದ ಕೂಡಲೇ ತಿಳಿಯಿರಿ.`,
-    lead: "ನೀವು ಕಾಯುತ್ತಿರುವ ದರ ಹಾಕಿ. ಅಡಿಕೆ ನಾಡಿ ತೆರೆದಾಗಲೆಲ್ಲ ಇತ್ತೀಚಿನ ಸಹಕಾರಿ ದರದೊಂದಿಗೆ ಹೋಲಿಸಲಾಗುತ್ತದೆ.",
+    kicker: "ದರ ಅಲರ್ಟ್",
+    title: ["ನಿಮ್ಮ ದರ ಹಾಕಿ.", "ಮಾರುಕಟ್ಟೆ ನಾವು ಗಮನಿಸುತ್ತೇವೆ."],
+    lead: (variety: string) => `${variety} ಆ ದರ ತಲುಪಿದಾಗ ಇಲ್ಲಿ ತಿಳಿಸುತ್ತೇವೆ.`,
+    best: (variety: string) => `${variety} ಗರಿಷ್ಠ ದರ`,
+    target: "ನಿಮ್ಮ ದರ",
+    unit: "/ಕ್ವಿಂಟಾಲ್",
+    set: "ನಿಮ್ಮ ದರ ಹಾಕಿ",
     label: "ನಿಮ್ಮ ದರ, ₹ ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್",
-    save: "ದರ ಕಾಯಿರಿ",
+    save: "ದರ ಅಲರ್ಟ್ ಇಡಿ",
+    update: "ಅಲರ್ಟ್ ಬದಲಿಸಿ",
     cancel: "ರದ್ದು",
     invalid: `${rupees(WATCH_MIN)} ಮತ್ತು ${rupees(WATCH_MAX)} ನಡುವಿನ ದರ ಹಾಕಿ.`,
-    watchLabel: (variety: string) => `${variety}: ಕಾಯುತ್ತಿರುವ ದರ`,
-    hitLabel: (variety: string) => `${variety} ನಿಮ್ಮ ದರ ದಾಟಿದೆ`,
-    best: "ಇಂದಿನ ಗರಿಷ್ಠ",
-    gap: "ಇನ್ನೂ ಬೇಕು",
-    paid: "ಕೊಟ್ಟ ದರ",
-    noRate: "ಈ ತಳಿಗೆ ಇಂದು ಇನ್ನೂ ಸಹಕಾರಿ ದರ ಬಂದಿಲ್ಲ.",
-    hitTitle: (variety: string, price: string) => `${variety} ನಿಮ್ಮ ${price} ದಾಟಿದೆ`,
+    reached: "ತಲುಪಿದೆ",
+    toGo: (gap: string) => `ಇನ್ನೂ ${gap}`,
+    on: "ಅಲರ್ಟ್ ಆನ್ ಆಗಿದೆ",
+    onHint: (variety: string, price: string) => `${variety} ${price} ತಲುಪಲು ಕಾಯುತ್ತಿದ್ದೇವೆ.`,
+    noRate: "ಈ ತಳಿಗೆ ಇನ್ನೂ ಸಹಕಾರಿ ದರ ಬಂದಿಲ್ಲ.",
+    hitTitle: (variety: string, price: string) => `${variety} ನಿಮ್ಮ ${price} ತಲುಪಿದೆ`,
     hitBody: (best: string, source: string, date: string) => `${date} ರಂದು ${source} ${best} ಕೊಟ್ಟಿದೆ.`,
     change: "ದರ ಬದಲಿಸಿ",
-    remove: "ಕಾವಲು ನಿಲ್ಲಿಸಿ",
-    privacy: "ಈ ಸಾಧನದ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ. ಎಲ್ಲಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
-    channel: "ಪ್ರತಿದಿನ ಬೆಳಿಗ್ಗೆ ದರ, ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ",
-    vault: "ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ",
-    target: "ನಿಮ್ಮ ದರ",
-    spot: "ಇಂದಿನ ಗರಿಷ್ಠ",
-    delta: "ವ್ಯತ್ಯಾಸ",
+    remove: "ಅಲರ್ಟ್ ತೆಗೆಯಿರಿ",
+    note: "ಅಡಿಕೆ ನಾಡಿ ತೆರೆದಾಗಲೆಲ್ಲ ಪರಿಶೀಲಿಸುತ್ತೇವೆ; ಸಂದೇಶ ಬರುವುದಿಲ್ಲ. ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ.",
+    channel: "ಪ್ರತಿದಿನದ ದರ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಪಡೆಯಿರಿ",
     adjust: "ನಿಮ್ಮ ದರ ಹೊಂದಿಸಿ",
-    drag: "ಎಳೆದು ಹೊಂದಿಸಿ",
     channelAria: "ಪ್ರತಿದಿನದ ದರಕ್ಕೆ ಅಡಿಕೆ ನಾಡಿ ವಾಟ್ಸಾಪ್ ಚಾನೆಲ್ ಸೇರಿ (ವಾಟ್ಸಾಪ್ ತೆರೆಯುತ್ತದೆ)",
-    saved: "ದರದ ಕಾವಲು ಉಳಿಸಲಾಗಿದೆ",
-    cleared: "ದರದ ಕಾವಲು ತೆಗೆಯಲಾಗಿದೆ",
+    saved: "ದರ ಅಲರ್ಟ್ ಉಳಿಸಲಾಗಿದೆ",
+    cleared: "ದರ ಅಲರ್ಟ್ ತೆಗೆಯಲಾಗಿದೆ",
   },
 });
 
-/**
- * The watch's own mark, drawn for this card: a ringing bell with a rising-arrow badge ("tell me when the price goes up
- * to mine"). Strokes follow currentColor, so it takes the brand colour in both themes; the tile behind it is CSS.
- */
-function WatchEmblem() {
-  return <span className="price-watch-emblem" aria-hidden="true">
-    <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6.5 22.5h15" strokeWidth="2" />
-      <path d="M8.5 22.5V15a5.5 5.5 0 0 1 11 0v7.5" strokeWidth="2" />
-      <path d="M12.2 26a1.9 1.9 0 0 0 3.6 0" strokeWidth="2" />
-      <path d="M14 9.5V7.6" strokeWidth="2" />
-      <path d="M4.2 13.6a9 9 0 0 1 2.2-4.4" strokeWidth="1.6" opacity=".6" />
-      <circle cx="23.6" cy="9.4" r="5.9" fill="currentColor" stroke="none" />
-      <path d="M23.6 12.2V6.8M21.4 9l2.2-2.2L25.8 9" strokeWidth="1.7" style={{ stroke: "var(--surface)" }} />
-    </svg>
-  </span>;
-}
-
 export type WatchBest = { price: number; source: string; date: string } | null;
 
-/** Scrub steps: ₹500 suits arecanut's quintal prices, so a drag lands on round figures growers actually ask for. */
+/** ₹500 suits arecanut's quintal prices, so a drag lands on round figures growers actually ask for. */
 const STEP = 500;
+/** The buttons under the price: one step down, one up, and a bigger one up. */
+const NUDGES = [-500, 500, 1_000];
 const roundTo = (value: number) => Math.round(value / STEP) * STEP;
+const digitsOf = (text: string) => text.replace(/\D/g, "").slice(0, 6);
+const grouped = (digits: string) => digits ? Number(digits).toLocaleString("en-IN") : "";
+
+/** The price box: groups the digits as they are typed (43,500) and keeps the cursor beside the digit it was on. */
+function PriceInput({ id, value, onChange, invalid, describedBy }: { id: string; value: string; onChange: (digits: string) => void; invalid: boolean; describedBy?: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const element = input.current, digits = caret.current;
+    caret.current = null;
+    if (!element || digits === null) return;
+    let position = 0;
+    for (let seen = 0; position < element.value.length && seen < digits; position += 1) if (/\d/.test(element.value[position])) seen += 1;
+    element.setSelectionRange(position, position);
+  });
+  function change(event: ChangeEvent<HTMLInputElement>) {
+    caret.current = digitsOf(event.target.value.slice(0, event.target.selectionStart ?? undefined)).length;
+    onChange(digitsOf(event.target.value));
+  }
+  return <input ref={input} id={id} inputMode="numeric" autoComplete="off" value={grouped(value)} aria-invalid={invalid || undefined} aria-describedby={describedBy} onChange={change} />;
+}
 
 /**
- * The home page's closing invitation: a price watch kept on this device, and the WhatsApp channel for daily rates.
- * It never claims to message anyone; the check happens when the page is opened. A crossed watch is also announced at the
- * top of the page by <PriceWatchHit>.
+ * The home page's price alert, kept on this device. It is honest about what it does: the price is checked when the page
+ * is opened and nothing is sent, so the WhatsApp channel is offered beside it for daily rates. A reached price is also
+ * announced at the top of the page by <PriceWatchHit>.
  *
- * Set up like a price-trigger ticket: TARGET · SPOT · DELTA in one hairline ledger, and a scrub bar inside the ticket to
- * move the target by drag, tap or arrow keys (saved a moment after it settles). Privacy is a pill beside the mark; the
- * channel is a quiet text action under the pitch.
+ * A banner says what it is; the ticket below holds today's best rate beside the reader's price, one bar for the
+ * distance between them (drag it to move the price), and the box to set it. A saved price moved on the bar is stored a
+ * moment after the hand rests.
  */
 export function PriceWatchCard({ variety, varietyLabel, best, today }: { variety: string; varietyLabel: string; best: WatchBest; today: string }) {
   const { language } = useLanguage();
@@ -108,7 +113,6 @@ export function PriceWatchCard({ variety, varietyLabel, best, today }: { variety
   const watch = usePriceWatch(variety);
   const inputId = useId();
   const errorId = useId();
-  const scrubId = useId();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [invalid, setInvalid] = useState(0);
@@ -118,17 +122,19 @@ export function PriceWatchCard({ variety, varietyLabel, best, today }: { variety
   // A fresh suggestion whenever the variety or the day's best rate changes and nothing has been typed.
   const suggestion = suggestWatchPrice(best?.price ?? null);
   useEffect(() => { setDraft(watch && editing ? String(watch.price) : suggestion ? String(suggestion) : ""); setInvalid(0); }, [variety, suggestion, editing, watch?.price]);
+  useEffect(() => { setEditing(false); }, [variety]);
   useEffect(() => { setPreview(null); }, [variety, watch?.price]);
-  // A scrubbed target is saved once the hand rests for a moment, so a drag is one change, not dozens.
+  // A dragged target is saved once the hand rests for a moment, so a drag is one change, not dozens.
   useEffect(() => {
-    if (preview === null || !watch || preview === watch.price || !isValidWatchPrice(preview)) return;
+    if (preview === null || !watch || editing || preview === watch.price || !isValidWatchPrice(preview)) return;
     const timer = setTimeout(() => { setPriceWatch(variety, preview, today); setAnnounce(t.saved); }, 450);
     return () => clearTimeout(timer);
-  }, [preview, watch, variety, today, t.saved]);
+  }, [preview, watch, editing, variety, today, t.saved]);
 
+  const edit = (digits: string) => { setDraft(digits); if (invalid) setInvalid(0); };
   function save(event: FormEvent) {
     event.preventDefault();
-    const price = Number(draft.replace(/[^\d]/g, ""));
+    const price = Number(draft);
     if (!isValidWatchPrice(price)) { setInvalid((count) => count + 1); return; }
     setPriceWatch(variety, price, today);
     setEditing(false);
@@ -141,69 +147,70 @@ export function PriceWatchCard({ variety, varietyLabel, best, today }: { variety
     setAnnounce(t.cleared);
   }
 
-  const target = preview ?? watch?.price ?? 0;
-  const hit = Boolean(watch && best && best.price >= target);
-  const delta = best ? best.price - target : null;
-  // The scrub is anchored on today's best rate (−20% to +25%), so it holds still while you drag; it only widens when a
-  // saved target sits outside that span.
+  const target = showForm ? Number(draft) : preview ?? watch.price;
+  // A half-typed price ("12") is not compared with anything yet.
+  const comparable = isValidWatchPrice(target);
+  const reached = Boolean(best && comparable && best.price >= target);
+  const gap = best && comparable ? target - best.price : null;
+  // The bar is anchored on today's best rate (−20% to +25%), so it holds still while it is dragged; it only widens when a
+  // saved price sits outside that span.
   const anchor = best?.price ?? watch?.price ?? 0;
   const saved = watch?.price ?? anchor;
   const low = Math.max(WATCH_MIN, Math.min(roundTo(anchor * 0.8), roundTo(saved * 0.95)));
   const high = Math.min(WATCH_MAX, Math.max(roundTo(anchor * 1.25), roundTo(saved * 1.05)));
-  const at = (value: number) => `${Math.max(0, Math.min(100, ((value - low) / (high - low || 1)) * 100))}%`;
+  const at = (value: number) => Math.max(0, Math.min(1, (value - low) / (high - low || 1)));
 
-  return <section className={`price-watch${hit ? " is-hit" : ""}`} aria-labelledby="price-watch-title" data-nosnippet="">
-    <div className="price-watch-copy">
-      <div className="price-watch-brand">
-        <WatchEmblem /><p className="price-watch-kicker">{t.kicker}</p>
-        <span className="price-watch-vault" title={t.privacy}><Lock size={14} aria-hidden="true" />{t.vault}<span className="sr-only">. {t.privacy}</span></span>
+  return <section className="price-watch" aria-labelledby="price-watch-title" data-nosnippet=""><div className="price-watch-layout">
+    <header className="price-watch-banner">
+      <img src={gardenImage} alt="" width={840} height={840} loading="lazy" decoding="async" />
+      <div>
+        <p className="price-watch-kicker"><BellRing size={16} aria-hidden="true" />{t.kicker}</p>
+        <h2 id="price-watch-title"><span>{t.title[0]}</span> <span>{t.title[1]}</span></h2>
+        <p className="price-watch-lead">{t.lead(varietyLabel)}</p>
       </div>
-      <h2 id="price-watch-title" className="price-watch-title">{t.title(varietyLabel)}</h2>
-      <p className="price-watch-lead">{t.lead}</p>
-      <a className="price-watch-channel" href={CONTACT.whatsappChannel} target="_blank" rel="noopener noreferrer" aria-label={t.channelAria}>{t.channel}<ArrowRight size={16} aria-hidden="true" /></a>
-    </div>
+    </header>
 
-    <div className="price-watch-control">
-      {showForm ? <form className="price-watch-form" onSubmit={save} noValidate>
-        <label htmlFor={inputId}>{t.label}</label>
-        <div className="price-watch-entry">
-          <div key={invalid} className={`price-watch-field${invalid ? " is-invalid" : ""}`}>
-            <span aria-hidden="true">₹</span>
-            <input id={inputId} inputMode="numeric" autoComplete="off" value={draft} aria-invalid={invalid > 0 || undefined} aria-describedby={invalid ? errorId : undefined}
-              onChange={(event) => { setDraft(event.target.value.replace(/[^\d,]/g, "")); if (invalid) setInvalid(0); }} />
-          </div>
-          <button type="submit" className="pw-button pw-button-primary">{t.save}</button>
+    <div className="price-watch-ticket">
+      <dl className="price-watch-prices">
+        <div><dt>{t.best(varietyLabel)}</dt><dd>{best ? <><strong>{rupees(best.price)}</strong><span>{t.unit}</span></> : <strong>—</strong>}</dd>
+          <dd className="price-watch-source">{best ? `${best.source} · ${best.date}` : t.noRate}</dd></div>
+        <div className="is-target"><dt>{t.target}</dt><dd><strong>{target ? rupees(target) : "—"}</strong>{target > 0 && <span>{t.unit}</span>}</dd></div>
+      </dl>
+      {anchor > 0 && <div className="price-watch-distance">
+        <div className="price-watch-bar" style={{ "--best": best ? at(best.price) : 0, "--target": at(target) } as CSSProperties}>
+          <i aria-hidden="true" />
+          <input type="range" min={low} max={high} step={STEP} value={Math.max(low, Math.min(high, target))} aria-label={t.adjust} aria-valuetext={rupees(target)}
+            onChange={(event) => showForm ? edit(event.target.value) : setPreview(Number(event.target.value))} />
         </div>
-        {invalid > 0 && <p id={errorId} className="price-watch-error" role="alert">{t.invalid}</p>}
-        {editing && <div className="price-watch-actions"><button type="button" className="pw-button pw-button-quiet" onClick={() => setEditing(false)}>{t.cancel}</button></div>}
-      </form> : watch && <div className="price-watch-ticket">
-        <p className="price-watch-label">
-          {hit ? <Check key="hit" size={16} aria-hidden="true" /> : <BellRing key="bell" size={16} aria-hidden="true" />}
-          {hit ? t.hitLabel(varietyLabel) : t.watchLabel(varietyLabel)}
-          {best && <time className="price-watch-when">{best.date}</time>}
-        </p>
-        <dl className="price-watch-ledger">
-          <div><dt>{t.target}</dt><dd>{rupees(target)}</dd></div>
-          <div><dt>{t.spot}</dt><dd>{best ? <>{rupees(best.price)}<span className="price-watch-tag">{best.source}</span></> : "—"}</dd></div>
-          <div><dt>{t.delta}</dt><dd className={delta === null ? undefined : delta >= 0 ? "price-watch-up" : "price-watch-down"}>
-            {delta === null ? "—" : `${delta >= 0 ? "+" : "\u2212"}${rupees(Math.abs(delta))}`}</dd></div>
-        </dl>
-        {!best && <p className="price-watch-note">{t.noRate}</p>}
-        <div className="price-watch-scrub" style={{ "--fill": at(target), "--spot-n": best ? String(Math.max(0, Math.min(1, (best.price - low) / (high - low || 1)))) : "0" } as CSSProperties}>
-          <label htmlFor={scrubId} className="sr-only">{t.adjust}</label>
-          <input id={scrubId} type="range" min={low} max={high} step={STEP} value={target} aria-valuetext={rupees(target)}
-            onChange={(event) => setPreview(Number(event.target.value))} />
-          {best && <i className="price-watch-spot" aria-hidden="true" />}
-          <div className="price-watch-scale" aria-hidden="true"><span>{rupees(low)}</span><span>{t.drag}</span><span>{rupees(high)}</span></div>
+        {gap !== null && <span className={`price-watch-gap${reached ? " is-reached" : ""}`}>{reached ? <><Check size={16} aria-hidden="true" />{t.reached}</>
+          : t.toGo(`${rupees(gap)} (${((gap / best!.price) * 100).toFixed(1)}%)`)}</span>}
+      </div>}
+
+      {showForm ? <form onSubmit={save} noValidate>
+        <div className="price-watch-set">
+          <label htmlFor={inputId}><Target size={18} aria-hidden="true" /><span aria-hidden="true">{t.set}</span><span className="sr-only">{t.label}</span></label>
+          <div key={invalid} className={`price-watch-field${invalid ? " is-invalid" : ""}`}><span aria-hidden="true">₹</span>
+            <PriceInput id={inputId} value={draft} onChange={edit} invalid={invalid > 0} describedBy={invalid ? errorId : undefined} /><span aria-hidden="true">{t.unit}</span></div>
+          {invalid > 0 && <p id={errorId} className="price-watch-error" role="alert">{t.invalid}</p>}
+          <div className="price-watch-nudges">{NUDGES.map((step) => <button key={step} type="button" disabled={!isValidWatchPrice(Number(draft) + step)} onClick={() => edit(String(Number(draft) + step))}>
+            {step < 0 ? "−" : "+"} {rupees(Math.abs(step))}</button>)}</div>
         </div>
-        <div className="price-watch-actions">
-          <button type="button" className="pw-button pw-button-soft" onClick={() => setEditing(true)}>{t.change}</button>
-          <button type="button" className="pw-button pw-button-quiet" onClick={clear}>{t.remove}</button>
-        </div>
+        <button type="submit" className="price-watch-save"><BellRing size={18} aria-hidden="true" />{watch ? t.update : t.save}<ChevronRight size={18} aria-hidden="true" /></button>
+        {editing && <button type="button" className="price-watch-cancel" onClick={() => setEditing(false)}>{t.cancel}</button>}
+      </form> : <div className={`price-watch-on${reached ? " is-reached" : ""}`}>
+        <p><span className="price-watch-badge" aria-hidden="true">{reached ? <Check key="hit" size={18} /> : <BellRing key="bell" size={18} />}</span>
+          <span><strong>{reached ? t.hitTitle(varietyLabel, rupees(target)) : t.on}</strong>
+            <span>{reached ? t.hitBody(rupees(best!.price), best!.source, best!.date) : t.onHint(varietyLabel, rupees(target))}</span></span></p>
+        <div><button type="button" onClick={() => setEditing(true)}>{t.change}</button><button type="button" onClick={clear}>{t.remove}</button></div>
       </div>}
     </div>
+
+    <footer className="price-watch-foot">
+      <p><Info size={16} aria-hidden="true" />{t.note}</p>
+      <a href={CONTACT.whatsappChannel} target="_blank" rel="noopener noreferrer" aria-label={t.channelAria}><WhatsAppIcon />{t.channel}</a>
+    </footer>
     <span className="sr-only" role="status">{announce}</span>
-  </section>;
+  </div></section>;
 }
 
 /** A one-line notice at the top of the home page when today's rates have crossed the watched price. */

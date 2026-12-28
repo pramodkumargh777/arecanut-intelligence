@@ -10,7 +10,9 @@ import { LazyLineChart } from "../components/LazyCharts";
 import { PageFaq } from "../components/PageFaq";
 import { PepperYears } from "../components/PepperYears";
 import { PepperTools, UnitField } from "../components/PepperTools";
+import { RateInsight } from "../components/RateInsight";
 import { RollingNumber } from "../components/RollingNumber";
+import { ThenNow } from "../components/ThenNow";
 import { SelectField } from "../components/SelectPopover";
 import { ShareButton } from "../components/ShareButton";
 import { ErrorState, SkeletonRows } from "../components/State";
@@ -24,9 +26,10 @@ import { monthRange } from "../services/townHistory";
 import {
   coopPepperFrom, coopPepperOn, coopPepperRates, coopPepperTown, fromTuple, IN_LINE, latestQuotes, mergeRows, PEPPER_COMMODITY_CODE, PEPPER_COOPERATIVES, PEPPER_FILE, PEPPER_LISTED, PEPPER_PATH, PEPPER_PLACES, PEPPER_RECENT_DAYS, pepperMarketName, pepperSources,
   pepperPlaceBySlug, pepperPlaceOf, pepperTownFile, pepperTownPath, REFERENCE_WINDOW_DAYS, referenceChange, referenceOn,
-  type CoopPepperRate, type LatestQuote, type PepperHub, type PepperPlace, type PepperTownData, type Reference,
+  type CoopPepperRate, type LatestQuote, type PepperHub, type PepperPlace, type PepperRow, type PepperTownData, type Reference,
 } from "../services/pepper";
 import { PEPPER_GRADES, PEPPER_GUIDE, PEPPER_PRODUCTION, PEPPER_SOURCES, recordSentence, seasonSentence, COOP_PEPPER_NOTES } from "../services/pepperContent";
+import { trendOf } from "../services/rateTrend";
 import { shareMessage } from "../services/share";
 import { linkableUrl } from "../services/sourceLinks";
 import { NotFoundPage } from "./NotFoundPage";
@@ -48,7 +51,7 @@ const COPY = defineCopy({
     towns: "ಊರಿನ ಧಾರಣೆ", townsHint: (days: number) => `ಕಳೆದ ${days} ದಿನಗಳಲ್ಲಿ ಪ್ರತಿ ಎಪಿಎಂಸಿಯ ಇತ್ತೀಚಿನ ಮಾದರಿ ದರ. ಶೇಕಡಾವಾರು: ಅದೇ ದಿನದ ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೋಲಿಸಿದರೆ.`,
     inLine: "ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೊಂದುವ ವರದಿಗಳು", apart: "ಇವನ್ನು ನಿಮ್ಮ ಬೆಲೆ ಎಂದು ಭಾವಿಸಬೇಡಿ",
     apartNote: (percent: number) => `ಈ ವರದಿಗಳು ಉಲ್ಲೇಖ ದರಕ್ಕಿಂತ ${percent}% ಕ್ಕೂ ಹೆಚ್ಚು ಬೇರೆಯಾಗಿವೆ. ಹಲವು ಎಪಿಎಂಸಿಗಳು ₹350/ಕೆ.ಜಿ. ಆಸುಪಾಸಿನ ದರವನ್ನು ಪದೇ ಪದೇ ವರದಿ ಮಾಡುತ್ತವೆ; ಕಾರಣವನ್ನು AGMARKNET ತಿಳಿಸುವುದಿಲ್ಲ.`,
-    minMax: "ಕನಿಷ್ಠ – ಗರಿಷ್ಠ", readRates: "ದೊಡ್ಡ ಅಂಕಿ: ಅತಿ ಹೆಚ್ಚು ಮಾಲು ಮಾರಾಟವಾದ ದರ. ಸಣ್ಣ ಅಂಕಿಗಳು: ಆ ದಿನದ ಕನಿಷ್ಠ ಮತ್ತು ಗರಿಷ್ಠ ದರ. ವ್ಯತ್ಯಾಸ ದೊಡ್ಡದಿದ್ದರೆ ಕಾರಣವನ್ನು AGMARKNET ತಿಳಿಸುವುದಿಲ್ಲ; ದೊಡ್ಡ ಅಂಕಿಯನ್ನೇ ಹೋಲಿಸಿ.", loading: "ದರಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ", failed: "ದರಗಳು ಲೋಡ್ ಆಗಲಿಲ್ಲ.", retry: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    readRates: "ದೊಡ್ಡ ಅಂಕಿ: ಅತಿ ಹೆಚ್ಚು ಮಾಲು ಮಾರಾಟವಾದ ದರ. ಅಡ್ಡ ಪಟ್ಟಿ: ಆ ದಿನದ ಕನಿಷ್ಠ ದರದಿಂದ ಗರಿಷ್ಠ ದರದವರೆಗೆ. ವ್ಯತ್ಯಾಸ ದೊಡ್ಡದಿದ್ದರೆ ಕಾರಣವನ್ನು AGMARKNET ತಿಳಿಸುವುದಿಲ್ಲ; ದೊಡ್ಡ ಅಂಕಿಯನ್ನೇ ಹೋಲಿಸಿ.", loading: "ದರಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ", failed: "ದರಗಳು ಲೋಡ್ ಆಗಲಿಲ್ಲ.", retry: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
     gap: (percent: string) => `${percent}`, gapAria: (percent: string) => `ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೋಲಿಸಿದರೆ ${percent}`,
     history: "ದರದ ಇತಿಹಾಸ", historyHint: "ಉಲ್ಲೇಖ ದರ, ತಿಂಗಳುವಾರು.", chart: "ಕಾಳುಮೆಣಸಿನ ತಿಂಗಳುವಾರು ಉಲ್ಲೇಖ ದರ", range: "ಅವಧಿ", years: (n: number) => `${n} ವರ್ಷ`, sinceYear: (year: string) => `${year} ರಿಂದ`,
     yearAverage: "ವರ್ಷದ ಸರಾಸರಿ", soFar: "ಈವರೆಗೆ",
@@ -70,7 +73,8 @@ const COPY = defineCopy({
     allTowns: "ಎಲ್ಲ ಕಾಳುಮೆಣಸು ಧಾರಣೆ", townTitle: (place: string) => `${place} ಕಾಳುಮೆಣಸು ಧಾರಣೆ`, townIntro: (district: string) => `${district} ಜಿಲ್ಲೆ. ಎಪಿಎಂಸಿಯ ಇತ್ತೀಚಿನ ವರದಿ, ಉಲ್ಲೇಖ ದರದ ಪಕ್ಕದಲ್ಲಿ.`,
     apmcReport: (place: string) => `${place} ಎಪಿಎಂಸಿ`, noReport: (days: number) => `ಕಳೆದ ${days} ದಿನಗಳಲ್ಲಿ ವರದಿ ಇಲ್ಲ.`,
     warnBelow: (place: string) => `${place} ಎಪಿಎಂಸಿಯ ಈ ವರದಿ ಉಲ್ಲೇಖ ದರಕ್ಕಿಂತ ತುಂಬಾ ಬೇರೆ. ಮಾರುವಾಗ ಉಲ್ಲೇಖ ದರವನ್ನು ಹೋಲಿಸಿ.`,
-    coop: "ಸಹಕಾರಿ ಸಂಘಗಳ ದರ", coopHint: "ಪ್ರತಿ ಶಾಖೆಯ ಇತ್ತೀಚಿನ ಸರಾಸರಿ ದರ · ದಿನಾಂಕ ನೋಡಿ", rawPepper: "ಹಸಿ ಕಾಳುಮೆಣಸು", onePrice: "ಒಂದೇ ದರ", noPrior: "ಹಿಂದಿನ ವರದಿ ಇಲ್ಲ", coopStale: (days: number) => `${days} ದಿನಗಳಿಂದ ಹೊಸ ದರ ಇಲ್ಲ`, since: (date: string) => `${date} ರ ವರದಿಗೆ ಹೋಲಿಸಿದರೆ`,
+    coop: "ಸಹಕಾರಿ ಸಂಘಗಳ ದರ", coopHint: "ಪ್ರತಿ ಶಾಖೆಯ ಇತ್ತೀಚಿನ ಸರಾಸರಿ ದರ · ದಿನಾಂಕ ನೋಡಿ", rawPepper: "ಹಸಿ ಕಾಳುಮೆಣಸು", noPrior: "ಹಿಂದಿನ ವರದಿ ಇಲ್ಲ", coopStale: (days: number) => `${days} ದಿನಗಳಿಂದ ಹೊಸ ದರ ಇಲ್ಲ`, since: (date: string) => `${date} ರ ವರದಿಗೆ ಹೋಲಿಸಿದರೆ`,
+    cropName: "ಕಾಳುಮೆಣಸು", yearNote: "AGMARKNET ವರದಿಗಳಿಂದ. ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಸಾಮಾನ್ಯವಾಗಿ ಹೊಂದುವ ಎಪಿಎಂಸಿಗಳು ಮಾತ್ರ.",
     versus: "ಉಲ್ಲೇಖ ದರದ ಪಕ್ಕದಲ್ಲಿ", versusGap: (date: string, amount: string, percent: number, less: boolean) => `${date} ರಂದು ಉಲ್ಲೇಖ ದರಕ್ಕಿಂತ ${amount} (${percent}%) ${less ? "ಕಡಿಮೆ" : "ಹೆಚ್ಚು"}.`, versusSame: (date: string) => `${date} ರಂದು ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಸಮ.`,
     trustShare: (reports: number) => `12 ತಿಂಗಳ ${reports} ವರದಿಗಳಲ್ಲಿ ಉಲ್ಲೇಖ ದರದ 20% ಒಳಗಿದ್ದವು`,
     trust: { good: () => "ಇಲ್ಲಿನ ವರದಿಗಳು ಸಾಮಾನ್ಯವಾಗಿ ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೊಂದುತ್ತವೆ.", mixed: () => "ಇಲ್ಲಿನ ವರದಿಗಳು ಎಲ್ಲ ಸಲ ಹೊಂದುವುದಿಲ್ಲ; ಪ್ರತಿ ಬಾರಿ ಉಲ್ಲೇಖ ದರದೊಂದಿಗೆ ಹೋಲಿಸಿ.", poor: (place: string) => `${place} ಎಪಿಎಂಸಿಯ ವರದಿಯನ್ನು ನಿಮ್ಮ ಮಾಲಿನ ಬೆಲೆ ಎಂದು ಭಾವಿಸಬೇಡಿ.` }, townHistoryHint: "ತಿಂಗಳುವಾರು ದರ.",
@@ -94,7 +98,7 @@ const COPY = defineCopy({
     towns: "Rates by town", townsHint: (days: number) => `Each APMC's latest modal price in the last ${days} days. The percentage compares it with the reference price on the same day.`,
     inLine: "In line with the reference price", apart: "Do not take these as your price",
     apartNote: (percent: number) => `These reports are more than ${percent}% away from the reference price. Several APMCs report about ₹350 a kg again and again; AGMARKNET does not say why.`,
-    minMax: "Minimum – maximum", readRates: "Large figure: the price most pepper sold at. Small figures: that day's lowest and highest. Where they are far apart AGMARKNET does not say why, so compare with the large one.", loading: "Loading prices", failed: "Prices could not be loaded.", retry: "Try again",
+    readRates: "Large figure: the price most pepper sold at. The bar runs from that day's lowest price to its highest. Where they are far apart AGMARKNET does not say why, so compare with the large one.", loading: "Loading prices", failed: "Prices could not be loaded.", retry: "Try again",
     gap: (percent: string) => percent, gapAria: (percent: string) => `${percent} against the reference price`,
     history: "Price history", historyHint: "The reference price, month by month.", chart: "Black pepper reference price by month", range: "Period", years: (n: number) => `${n} years`, sinceYear: (year: string) => `Since ${year}`,
     yearAverage: "Average each year", soFar: "so far",
@@ -116,7 +120,8 @@ const COPY = defineCopy({
     allTowns: "All black pepper prices", townTitle: (place: string) => `${place} black pepper price`, townIntro: (district: string) => `${district} district. The APMC's latest report beside the reference price.`,
     apmcReport: (place: string) => `${place} APMC`, noReport: (days: number) => `No report in the last ${days} days.`,
     warnBelow: (place: string) => `This report from ${place} APMC is far from the reference price. Compare any offer with the reference price instead.`,
-    coop: "Cooperative rates", coopHint: "Each branch's latest average · check its date", rawPepper: "Raw pepper", onePrice: "One price", noPrior: "No earlier report", coopStale: (days: number) => `No new rate for ${days} days`, since: (date: string) => `compared with the ${date} report`,
+    coop: "Cooperative rates", coopHint: "Each branch's latest average · check its date", rawPepper: "Raw pepper", noPrior: "No earlier report", coopStale: (days: number) => `No new rate for ${days} days`, since: (date: string) => `compared with the ${date} report`,
+    cropName: "Black pepper", yearNote: "From AGMARKNET reports. Only APMCs whose reports usually agree with the reference price.",
     versus: "Beside the reference price", versusGap: (date: string, amount: string, percent: number, less: boolean) => `On ${date} it was ${amount} (${percent}%) ${less ? "below" : "above"} the reference price.`, versusSame: (date: string) => `On ${date} it matched the reference price.`,
     trustShare: (reports: number) => `of ${reports} reports in 12 months were within 20% of the reference price`,
     trust: { good: () => "Reports here usually agree with the reference price.", mixed: () => "Reports here do not always agree, so check each one against the reference price.", poor: (place: string) => `Do not take ${place} APMC's report as the price of your pepper.` }, townHistoryHint: "Month by month.",
@@ -214,23 +219,28 @@ function FoldToggle({ open, count, onToggle, language }: { open: boolean; count:
   return <button type="button" className="rate-more-toggle pepper-fold" aria-expanded={open} onClick={onToggle}>{open ? copy.showFewer : copy.showAll(count)}<ChevronDown size={16} aria-hidden="true" /></button>;
 }
 
-function QuoteList({ quotes, unit, today, language }: { quotes: LatestQuote[]; unit: Unit; today: string; language: Language }) {
+/** One APMC's reports under one label and grade. */
+const quoteKey = (row: Pick<PepperRow, "market" | "variety" | "grade">) => `${row.market}|${row.variety}|${row.grade}`;
+const quoteTrend = (quote: LatestQuote, rows: PepperRow[]) => trendOf(rows.filter((row) => quoteKey(row) === quoteKey(quote)).map((row) => ({ date: row.date, price: row.modal })));
+
+function QuoteList({ quotes, rows, unit, today, language }: { quotes: LatestQuote[]; rows: PepperRow[]; unit: Unit; today: string; language: Language }) {
   const copy = COPY[language];
   const [open, setOpen] = useState(false);
   const mine = useMyTown()?.apmc;
   const folds = quotes.length > FOLDED_ROWS;
+  const trends = useMemo(() => new Map(quotes.map((quote) => [quoteKey(quote), quoteTrend(quote, rows)])), [quotes, rows]);
   const repeated = new Set(quotes.map((quote) => quote.market).filter((market, index, all) => all.indexOf(market) !== index));
   // The reader's saved town leads its list, so a folded phone list never hides it.
   const ordered = !mine ? quotes : [...quotes.filter((quote) => quote.market === mine), ...quotes.filter((quote) => quote.market !== mine)];
   return <><ul className={`pepper-quotes${folds && !open ? " is-folded" : ""}`}>{ordered.map((quote) => {
     const name = pepperMarketName(quote.market)[language], place = pepperPlaceOf(quote.market), age = ageDays(quote.date, today);
     const gap = quote.gap === null ? null : signed(quote.gap);
-    return <li key={`${quote.market}|${quote.variety}|${quote.grade}`}>
+    return <li key={quoteKey(quote)}>
       <div className="pepper-quote-place"><strong>{place ? <Link to={pepperTownPath(place.slug)}>{name}</Link> : name}{quote.market === mine && <em>{copy.mine}</em>}</strong>
         <span className={age > 7 ? "rate-date-old" : undefined}><time dateTime={quote.date}>{shortDate(quote.date, language)}</time><span className="pepper-age">{ageText(age, language)}</span>
           {repeated.has(quote.market) && <span lang="en">{quote.variety}</span>}</span></div>
-      <div className="pepper-quote-price"><strong><RollingNumber text={money(quote.modal, unit)} /></strong>
-        {quote.maximum > quote.minimum && <span title={copy.minMax}>{money(quote.minimum, unit)} – {money(quote.maximum, unit)}</span>}</div>
+      <div className="pepper-quote-price"><strong><RollingNumber text={money(quote.modal, unit)} /></strong></div>
+      <RateInsight trend={trends.get(quoteKey(quote)) ?? null} minimum={quote.minimum} price={quote.modal} maximum={quote.maximum} format={(value) => money(value, unit)} />
       {gap && <span className={`pepper-gap${quote.standing === "in_line" ? "" : " is-apart"}`} aria-label={copy.gapAria(gap)}>{copy.gap(gap)}</span>}
     </li>;
   })}</ul>{folds && <FoldToggle open={open} count={quotes.length} onToggle={() => setOpen(!open)} language={language} />}</>;
@@ -249,7 +259,6 @@ function CoopRates({ rates, unit, today, language, town }: { rates: CoopPepperRa
     <ul className="glance-tiles">{shown.map((rate) => {
       const age = ageDays(rate.date, today), stale = age > COOP_STALE_DAYS, place = coopPepperTown(rate), { change } = rate;
       const linked = !town && PEPPER_PLACES.some((item) => item.slug === place.slug);
-      const range = rate.maximum > rate.minimum ? `${money(rate.minimum, unit)} – ${money(rate.maximum, unit)}` : null;
       return <li key={`${rate.source}|${rate.raw}|${rate.branch}`} data-source={rate.source} className={`glance-tile${stale ? " glance-tile-stale" : ""}`}>
         <div className="glance-tile-top">
           <span className="pepper-coop-place"><span className="glance-source" lang="en">{rate.source.toUpperCase()}</span>
@@ -257,15 +266,14 @@ function CoopRates({ rates, unit, today, language, town }: { rates: CoopPepperRa
           <span className={`glance-date${age > 7 ? " glance-date-old" : ""}`}><time dateTime={rate.date}>{shortDate(rate.date, language)}</time> · {ageText(age, language)}</span>
         </div>
         <p className="glance-range"><span><RollingNumber text={money(rate.average, unit)} /></span><small>{unit === "kg" ? copy.perKg : copy.perQuintal}</small>{rate.raw && <em>{copy.rawPepper}</em>}</p>
-        <p className="glance-sub">{range ?? copy.onePrice}</p>
         <div className="glance-tile-foot">
           {stale ? <span className="glance-trend glance-trend-stale">{copy.coopStale(age)}</span>
             : change ? <span className={`glance-trend${change.amount > 0 ? " hold-up" : change.amount < 0 ? " hold-down" : ""}`} title={copy.since(dateText(change.previous_date, language))}>
               {change.amount > 0 ? <ArrowUp size={14} aria-hidden="true" /> : change.amount < 0 ? <ArrowDown size={14} aria-hidden="true" /> : <Minus size={14} aria-hidden="true" />}
               {change.amount === 0 ? copy.same : `${money(Math.abs(change.amount), unit)} (${change.percent > 0 ? "+" : "−"}${Math.abs(change.percent)}%)`}<span className="sr-only"> {copy.since(dateText(change.previous_date, language))}</span></span>
             : <span className="glance-trend">{copy.noPrior}</span>}
-          <span className="glance-branches">{range ?? copy.onePrice}</span>
         </div>
+        <RateInsight trend={rate.trend ?? null} minimum={rate.minimum} price={rate.average} maximum={rate.maximum} format={(value) => money(value, unit)} />
       </li>;
     })}</ul>
     <div className="pepper-coop-note">{shown.some((rate) => rate.raw) && <p>{COOP_PEPPER_NOTES.raw[language]}</p>}<p>{COOP_PEPPER_NOTES.source[language]}</p></div>
@@ -321,7 +329,7 @@ function PriceHistory({ hub, unit, language }: { hub: PepperHub; unit: Unit; lan
 }
 
 /** A town's latest price (two when its APMC reported two labels that day), then both prices as bars on one scale. */
-function TownPrice({ quotes, reference, name, unit, language }: { quotes: LatestQuote[]; reference: Reference | null; name: string; unit: Unit; language: Language }) {
+function TownPrice({ quotes, rows, reference, name, unit, language }: { quotes: LatestQuote[]; rows: PepperRow[]; reference: Reference | null; name: string; unit: Unit; language: Language }) {
   const copy = COPY[language];
   const other = unit === "kg" ? "quintal" : "kg", several = quotes.length > 1;
   const top = Math.max(reference?.price ?? 0, ...quotes.map((quote) => quote.modal));
@@ -332,7 +340,7 @@ function TownPrice({ quotes, reference, name, unit, language }: { quotes: Latest
       {several && <span className="pepper-town-label" lang="en">{quote.variety}</span>}
       <p className="pepper-hero-price"><strong><RollingNumber text={money(quote.modal, unit)} /></strong><span>{unit === "kg" ? copy.perKg : copy.perQuintal}</span></p>
       <p className="pepper-hero-sub">{copy.otherUnit(money(quote.modal, other), other)}</p>
-      {quote.maximum > quote.minimum && <p className="pepper-hero-sub">{copy.minMax}: {money(quote.minimum, unit)} – {money(quote.maximum, unit)}</p>}
+      <RateInsight trend={quoteTrend(quote, rows)} minimum={quote.minimum} price={quote.modal} maximum={quote.maximum} format={(price) => money(price, unit)} />
     </div>)}</div>
     {!quotes.length && reference && <div className="pepper-town-figures"><div><span className="pepper-town-label"><Link to={PEPPER_PATH}>{copy.reference}</Link></span>
       <p className="pepper-hero-price"><strong><RollingNumber text={money(reference.price, unit)} /></strong><span>{unit === "kg" ? copy.perKg : copy.perQuintal}</span></p>
@@ -403,7 +411,7 @@ function SectionBar({ price, sections, language }: { price: string; sections: re
 }
 
 /** Every APMC's latest report, split by whether it agrees with the reference price. A phone shows one list at a time. */
-function TownRates({ quotes, unit, today, language }: { quotes: LatestQuote[]; unit: Unit; today: string; language: Language }) {
+function TownRates({ quotes, rows, unit, today, language }: { quotes: LatestQuote[]; rows: PepperRow[]; unit: Unit; today: string; language: Language }) {
   const copy = COPY[language];
   const mine = useMyTown()?.apmc;
   const [chosen, setChosen] = useState<"in_line" | "apart" | null>(null);
@@ -419,9 +427,9 @@ function TownRates({ quotes, unit, today, language }: { quotes: LatestQuote[]; u
       <button type="button" aria-pressed={view === "in_line"} onClick={() => setChosen("in_line")}>{copy.inLineShort} {inLine.length}</button>
       <button type="button" aria-pressed={view === "apart"} onClick={() => setChosen("apart")}>{copy.apartShort} {apart.length}</button></div>}
     <div className="pepper-groups" data-view={view}>
-      <div data-list="in_line"><h3>{copy.inLine}{count(inLine)}</h3><QuoteList quotes={inLine} unit={unit} today={today} language={language} /></div>
+      <div data-list="in_line"><h3>{copy.inLine}{count(inLine)}</h3><QuoteList quotes={inLine} rows={rows} unit={unit} today={today} language={language} /></div>
       {apart.length > 0 && <div className="pepper-apart" data-list="apart"><h3><TriangleAlert size={16} aria-hidden="true" />{copy.apart}{count(apart)}</h3>
-        <p>{copy.apartNote(Math.round((1 - IN_LINE.low) * 100))}</p><QuoteList quotes={apart} unit={unit} today={today} language={language} /></div>}
+        <p>{copy.apartNote(Math.round((1 - IN_LINE.low) * 100))}</p><QuoteList quotes={apart} rows={rows} unit={unit} today={today} language={language} /></div>}
     </div>
     <p className="pepper-silent">{copy.readRates}</p>
     {silent.length > 0 && <p className="pepper-silent">{copy.silent(PEPPER_RECENT_DAYS)}: {silent.map((place, index) => <span key={place.slug}>{index ? ", " : ""}<Link to={pepperTownPath(place.slug)}>{place[language]}</Link></span>)}</p>}
@@ -481,6 +489,7 @@ export function PepperPage() {
   const quotes = useMemo(() => latestQuotes(rows, today), [rows, today]);
   const coop = useCoopPepper(hub, today);
   const age = reference ? ageDays(reference.newest, today) : 0;
+  const mine = useMyTown()?.slug;
   const past = hub !== null && hub.months.length > 12;
   // "Sell or wait" and "Decision tools" lead to a part of this page, which exists only once the prices have loaded.
   const { hash } = useLocation();
@@ -532,7 +541,9 @@ export function PepperPage() {
 
       <CoopRates rates={coop} unit={unit} today={today} language={language} />
       {reference && <div id={sectionId("check")}><PepperTools reference={reference.price} /></div>}
-      <TownRates quotes={quotes} unit={unit} today={today} language={language} />
+      <TownRates quotes={quotes} rows={rows} unit={unit} today={today} language={language} />
+      {hub?.yearly && <ThenNow data={hub.yearly} crop={copy.cropName} unitLabel={copy[unit]} format={(price) => money(price, unit)} mine={mine} note={copy.yearNote}
+        nameOf={(slug) => PEPPER_PLACES.find((place) => place.slug === slug)?.[language] ?? slug} linkOf={pepperTownPath} />}
       {past && <div className="pepper-pair"><WaitRecord hub={hub} language={language} today={today} /><YearAverages hub={hub} unit={unit} language={language} today={today} /></div>}
     </div>}
     <AboutPrices language={language} />
@@ -611,7 +622,7 @@ export function PepperTownPage() {
         <div className="pepper-board-now">
           <header><h2>{copy.apmcReport(name)}</h2><UnitSwitch unit={unit} onChange={setUnit} language={language} /></header>
           {!quotes.length && <p className="pepper-town-silent">{copy.noReport(PEPPER_RECENT_DAYS)}</p>}
-          <TownPrice quotes={quotes} reference={reference} name={name} unit={unit} language={language} />
+          <TownPrice quotes={quotes} rows={rows} reference={reference} name={name} unit={unit} language={language} />
         </div>
         {charted && <HistoryPanel id="pepper-town-history" hint={copy.townHistoryHint} description={copy.townChart(name)} unit={unit} language={language}
           series={[{ name: copy.apmcReport(name), months: town.data!.months }, { name: copy.reference, months: hub.months, dashed: true, color: REFERENCE_LINE }]} />}

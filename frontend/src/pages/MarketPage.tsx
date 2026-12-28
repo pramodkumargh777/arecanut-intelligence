@@ -24,7 +24,9 @@ import { shareMessage } from "../services/share";
 import { pepperPlaceOf, pepperTownPath } from "../services/pepper";
 import { NotFoundPage } from "./NotFoundPage";
 import { linkableUrl } from "../services/sourceLinks";
+import { RateInsight } from "../components/RateInsight";
 import { placeName } from "../services/places";
+import { apmcTrend, trendOf, type DatedValue } from "../services/rateTrend";
 import { FRESH_SOURCES, FRESH_VARIETY, freshTownText, isFreshRate, isFreshSearchTown } from "../services/freshArecanut";
 
 /** APMC rows are looked for over the same window as the cooperative branch rates. */
@@ -123,7 +125,7 @@ function latestApmcRows<T extends { variety_name: string; grade?: string | null;
   });
 }
 
-type Line = { key: string; name: string; to?: string; label?: string; labelLang?: string; date: string; price: number | null; minimum: number | null; maximum: number | null };
+type Line = { key: string; name: string; to?: string; label?: string; labelLang?: string; date: string; price: number | null; minimum: number | null; maximum: number | null; trend?: DatedValue[] | null };
 
 /** Matches the `rate-row-out` animation in styles.css. */
 const COLLAPSE_MS = 150;
@@ -174,18 +176,19 @@ function rateList(lines: Line[], today: string, language: Language, state?: Card
         <span className="rate-meta"><span className={`rate-date${age > 2 ? " rate-date-old" : ""}`}>{dateText(line.date, language)} <span className="rate-age">{ageText(age, language)}</span></span>
           {line.label && <span className="rate-label" lang={line.labelLang}>{line.label}</span>}</span>
       </div>
-      <div className="rate-price"><strong>{rupees(line.price)}</strong>
-        {line.minimum !== null && line.maximum !== null && <span className="rate-sub"><span className="rate-range">{rupees(line.minimum)} – {rupees(line.maximum)}</span></span>}</div>
+      <div className="rate-price"><strong>{rupees(line.price)}</strong></div>
+      <RateInsight trend={line.trend ?? null} minimum={line.minimum} price={line.price} maximum={line.maximum} />
     </li>;
   })}</ul>;
 }
 
-function coopLines(source: CooperativeSource, rows: CooperativeQuote[], language: Language, unstated: string): Line[] {
+function coopLines(source: CooperativeSource, rows: CooperativeQuote[], language: Language, unstated: string, trend: { variety: string; reporting_date: string; average_price: number | null }[] = []): Line[] {
   return sortByCatalogue(source, rows).map((row) => {
     const variety = varietyForLabel(source, row.variety);
     const name = source === "tumcos" ? unstated : variety ? (language === "kn" ? variety.kn : variety.en) : row.variety;
     return { key: row.id, name, to: variety ? varietyPath(variety.key) : undefined, label: source === "tumcos" ? undefined : row.variety, labelLang: "en",
-      date: row.reporting_date, price: row.average_price, minimum: row.minimum_price, maximum: row.maximum_price };
+      date: row.reporting_date, price: row.average_price, minimum: row.minimum_price, maximum: row.maximum_price,
+      trend: trendOf(trend.filter((item) => item.variety === row.variety).map((item) => ({ date: item.reporting_date, price: item.average_price }))) };
   });
 }
 
@@ -223,7 +226,7 @@ export function MarketPage() {
   const sources = place ? COOPERATIVE_ORDER.filter((source) => place.branches[source]) : [];
   const coop = useQueries({ queries: sources.map((source) => ({
     queryKey: ["branch-latest", source, place?.branches[source]],
-    queryFn: () => api.branchLatest(source, place!.branches[source]!),
+    queryFn: () => api.branchLatest(source, place!.branches[source]!, true),
     refetchInterval: 300_000,
   })) });
   const apmc = useQuery({
@@ -256,6 +259,8 @@ export function MarketPage() {
       key: row.id, name: displayName,
       label: [language === "kn" && displayName !== row.variety_name ? row.variety_name : "", row.via === "krama" ? copy.kramaRow : "", row.grade ? `${copy.grade}: ${row.grade}` : ""].filter(Boolean).join(" · ") || undefined,
       date: row.reporting_date, price: row.modal_price, minimum: row.minimum_price, maximum: row.maximum_price,
+      // A KRAMA report has no history here, so only AGMARKNET's rows carry a line.
+      trend: row.via === "krama" ? null : apmcTrend(row, apmc.data?.data ?? []),
     };
   });
   const allLines = [
@@ -317,7 +322,7 @@ export function MarketPage() {
               {linkableUrl(rows[0]?.source_url) && <a className="rate-source" href={linkableUrl(rows[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
             </header>
             {query?.isPending ? <SkeletonRows label={copy.loading} rows={3} /> : query?.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void query.refetch()} />
-              : rows.length ? <RateLines lines={coopLines(source, rows, language, copy.unstated)} today={today} language={language} state={cards[source]} onToggle={() => toggle(source)} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
+              : rows.length ? <RateLines lines={coopLines(source, rows, language, copy.unstated, query?.data?.trend)} today={today} language={language} state={cards[source]} onToggle={() => toggle(source)} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
             <footer className="rate-card-foot"><Link to={`/prices?feed=${source}`}>{copy.allRates} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
           </section>;
         })}

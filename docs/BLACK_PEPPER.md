@@ -104,7 +104,7 @@ either (Puttur news sites repeat its daily range, e.g. ₹415–₹690 on 31 Aug
 The pages follow the width of their own column (`@container rate-cards`), not the screen's, because the menu takes 232 px
 on a computer and can be collapsed. Below 680 px lists fold to six rows with "Show all" (every row stays in the page, and
 the reader's saved town leads its list); from 680 px cards pair up; from 900 px the history and waiting cards sit side by
-side; from 1120 px each town takes one line. Checked at 360, 390, 430, 768, 844, 1024, 1280, 1366, 1440, 1536, 1920 and
+side; from 1120 px a town's line and range move up between its name and price. Checked at 360, 390, 430, 768, 844, 1024, 1280, 1366, 1440, 1536, 1920 and
 2560 px, in both languages.
 
 A town's page uses the main page's board: its price (or the reference price, when its APMC has been silent for 30 days)
@@ -113,6 +113,10 @@ reference over a year. Below the calculators, [`PepperYears.tsx`](../frontend/sr
 year's middle price against the reference, with a table view. It names the newest, highest and lowest years and any year the
 price turned back by 25% or more (`turningYears`); a label with no clear room is left out, and a year without reports is a
 gap in the line. The bars are the gap from the reference in percent.
+
+Each rate carries a 30-day line and a lowest-to-highest bar ([AGMARKNET_HISTORY.md](AGMARKNET_HISTORY.md)). Many pepper
+APMCs have no line, because their reports move between about ₹350 and ₹700 from day to day. "This year and last year" on
+the main page lists only APMCs with 80% or more of a year's reports in line with the reference.
 
 Every APMC that reported pepper in the 12 months to December 2026 has a page, so every row of the town list opens one. Five
 with under 5 reports (Malur, Mandya, Srirangapattana, Vijayapura, Bhadravathi) are `noindex` and left out of the sitemap.

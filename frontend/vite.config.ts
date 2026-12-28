@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } f
 import { dirname, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { datasetJsonLd, MARKETS_SEO, marketSeo, SEO_PAGES, snippetFrom, VARIETY_SEARCH_NAMES, varietyNames, varietyRedirects, varietySeo, pepperTownSeo, webPageJsonLd, withSnippet, type SeoPage, type TownGrade } from "./src/services/seo-pages";
-import { agmarknetVarietyName } from "./src/services/agmarknetVarieties";
+import { agmarknetVarietyName, apmcLabelMatches } from "./src/services/agmarknetVarieties";
 import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, marketPath, marketRedirects, sortByCatalogue, varietyForLabel, type MarketPlace } from "./src/services/markets";
 import { VARIETIES, VARIETY_GROUPS, type GrowerVariety } from "./src/services/varieties";
 import { PLACE_NAMES_KN } from "./src/services/places";
@@ -12,6 +12,7 @@ import type { CooperativeQuote } from "./src/services/cooperative";
 import { FAQ_FILE, faqJsonLd, UPDATE_QUESTION, type FaqFile, type FaqItem } from "./src/services/faq";
 import { ABOUT_FILE, type AboutEntry, type AboutFile } from "./src/services/about";
 import { GRADE_NOTES, GUIDE_PATH, RASHI_CHALI_GUIDE, VARIETY_HUB_PATH, VARIETY_HUB_TEXT } from "./src/services/guides";
+import { THEN_NOW_FILE, thenAndNowByVariety } from "./src/services/rateTrend";
 import { addPrice, buildTownHistory, TOWN_HISTORY_DIR, townHistoryFile, type DailyPrices, type TownHistory } from "./src/services/townHistory";
 import { FRESH_SEARCH_TOWNS, FRESH_VARIETY, freshTownText, isFreshRate, isFreshSearchTown } from "./src/services/freshArecanut";
 import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE, type ApmcRate, type ArrivalDays, type ArrivalDayRow } from "./src/services/apmcRates";
@@ -238,6 +239,9 @@ function readArchive(dir: string, markets: Set<string>): { prices: Map<string, D
   }
   return { prices, last: files.at(-1)!.slice(0, 7) };
 }
+
+/** This year beside last year for every grade, from each town's APMC reports (components/ThenNow.tsx). */
+const arecanutYearly = (towns: { slug: string; prices: DailyPrices }[]) => thenAndNowByVariety(towns, VARIETIES.map((variety) => variety.key), apmcLabelMatches);
 
 /** A town APMC's raw daily modal prices from `from` on, read from the API (published, verified prices only). */
 async function recentApmcPrices(apiUrl: string, place: MarketPlace, from: string): Promise<DailyPrices> {
@@ -772,6 +776,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         catch (error) { console.warn(`Arrivals were not written into the town pages: ${error instanceof Error ? error.message : error}`); }
       }
       const townDates: string[] = [];
+      const townPrices: { slug: string; prices: DailyPrices }[] = [];
       // Twelve years of each town APMC's prices from the committed archive; the months after it come from the API.
       const archive = readArchive(resolve(root, "../data-platform/forecasting/daily_archive"), new Set(MARKET_PLACES.flatMap((place) => place.apmc ? [place.apmc] : [])));
       if (!archive) console.warn("The AGMARKNET daily archive was not found; town pages carry the API's last year only.");
@@ -783,12 +788,12 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         let rows: PlaceRate[] = [], fresh: Rate[] = [];
         const path = MARKET_PAGES[index + 1].path;
         const archived = place.apmc ? archive?.prices.get(place.apmc) : undefined;
-        let history: TownHistory | null = place.apmc && archived ? buildTownHistory(place.apmc, archived) : null;
+        let history: TownHistory | null = place.apmc && archived ? buildTownHistory(place.apmc, archived) : null, dailyPrices = archived;
         if (apiUrl?.startsWith("https://")) {
           const api = apiUrl.replace(/\/+$/, "");
           // The recent months are extra: if they cannot be read, the page keeps the archive's history and its latest rates.
           if (place.apmc) {
-            try { history = buildTownHistory(place.apmc, joinPrices(archived, await recentApmcPrices(api, place, historyFrom), historyFrom)); }
+            try { dailyPrices = joinPrices(archived, await recentApmcPrices(api, place, historyFrom), historyFrom); history = buildTownHistory(place.apmc, dailyPrices); }
             catch (error) { console.warn(`Recent history was not written into ${place.en}'s page: ${error instanceof Error ? error.message : error}`); }
           }
           try {
@@ -801,6 +806,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
           }
           catch (error) { console.warn(`Rates were not written into ${place.en}'s page: ${error instanceof Error ? error.message : error}`); }
         }
+        if (dailyPrices) townPrices.push({ slug: place.slug, prices: dailyPrices });
         if (history) writeFileSync(resolve(outDir, townHistoryFile(place.slug).slice(1)), JSON.stringify(history));
         if (rows.length) { lastmod.set(path, newestOf(rows.map((row) => row.date))); townDates.push(lastmod.get(path)!); }
         faq[path] = townFaq(place, rows, fresh);
@@ -817,6 +823,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         }
         write(townPage, content, townStructured);
       }
+      writeFileSync(resolve(outDir, THEN_NOW_FILE.slice(1)), JSON.stringify(arecanutYearly(townPrices)));
       const pepper = await loadPepper(resolve(root, PEPPER_ARCHIVE), apiUrl?.startsWith("https://") ? apiUrl.replace(/\/+$/, "") : undefined);
       if (!pepper) console.warn("The black pepper archive was not found; its pages were written without prices.");
       writePepper(pepper, { outDir, siteUrl, lastmod, faq, write });
@@ -845,6 +852,15 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       }
     },
     configureServer(server) {
+      // This year beside last year, from the archive alone, so the home page's comparison shows in development too.
+      let yearly: string | null = null;
+      server.middlewares.use((request, response, next) => {
+        if (request.url?.split("?")[0] !== THEN_NOW_FILE) return next();
+        const archive = yearly ? null : readArchive(resolve(root, "../data-platform/forecasting/daily_archive"), new Set(MARKET_PLACES.flatMap((place) => place.apmc ? [place.apmc] : [])));
+        yearly ??= JSON.stringify(arecanutYearly(MARKET_PLACES.flatMap((place) => { const prices = place.apmc && archive?.prices.get(place.apmc); return prices ? [{ slug: place.slug, prices }] : []; })));
+        response.setHeader("Content-Type", "application/json; charset=utf-8");
+        response.end(yearly);
+      });
       // The pepper pages' data files, built from the archive, so the pages work in development too.
       let pepper: Promise<PepperBuild | null> | null = null;
       server.middlewares.use((request, response, next) => {

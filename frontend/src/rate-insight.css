@@ -1,0 +1,73 @@
+/*
+ * The small charts beside a rate (components/RateInsight.tsx) and last year against this year (components/ThenNow.tsx).
+ * Sizes follow the space a row has, never the screen's: the same strip sits in a phone row, a card of three, or a tile.
+ */
+.rate-insight { display: grid; grid-template-columns: minmax(84px, 2fr) minmax(0, 3fr); align-items: end; gap: 0 18px; min-width: 0; --mark: var(--src, var(--brand)); }
+.rate-insight > :only-child { grid-column: 1 / -1; }
+.rate-insight p { display: flex; justify-content: space-between; gap: 8px; margin: 5px 0 0; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rate-trend, .rate-span { min-width: 0; }
+.rate-trend-plot { position: relative; height: 30px; color: var(--mark); }
+.rate-trend-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* The box is stretched to its column, so the stroke keeps its own width. The line draws itself once. */
+.rate-trend-line { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.rate-trend-plot svg { animation: trend-in .7s cubic-bezier(.2, .75, .25, 1) backwards; }
+@keyframes trend-in { from { clip-path: inset(-4px 100% -4px 0); } to { clip-path: inset(-4px -4px -4px 0); } }
+.rate-trend-plot i { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 20%, transparent); animation: dot-in .3s .55s ease-out backwards; }
+@keyframes dot-in { from { opacity: 0; transform: scale(.3); } }
+.rate-span-bar { position: relative; height: 6px; margin-block: 4px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--mark) 16%, var(--surface-2)), color-mix(in srgb, var(--mark) 46%, var(--surface-2))); }
+.rate-span-bar i { position: absolute; top: -4px; width: 4px; height: 14px; margin-left: -2px; border-radius: 3px; background: var(--mark); box-shadow: 0 0 0 2px var(--surface); }
+.rate-insight .rate-span.is-one { justify-content: flex-start; align-items: center; gap: 7px; }
+.rate-span.is-one i { width: 7px; height: 7px; border-radius: 50%; background: var(--mark); }
+
+/* In a rate row: place and price above, the strip across the row below them. */
+.rate-row:has(> .rate-insight) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px 12px; }
+.rate-row > .rate-insight { grid-column: 1 / -1; }
+
+/* ---------- This year and last year ---------- */
+.rate-card.then-now { display: block; padding: 0; overflow: hidden; container: then-now / inline-size; }
+.then-now p { margin: 0; }
+.then-now > header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; padding: 16px 18px 12px; border-bottom: 1px solid var(--card-line); }
+.then-now h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 650; line-height: 1.4; }
+.then-now > header p { color: var(--muted); font-size: 13px; line-height: 1.5; text-wrap: pretty; }
+.then-now > header ul { display: flex; gap: 16px; margin: 0; padding: 0; color: var(--ink-2); font-size: 13px; list-style: none; }
+.then-now > header li { display: inline-flex; align-items: center; gap: 7px; }
+.then-now > header i { width: 10px; height: 10px; border: 2px solid var(--muted); border-radius: 50%; }
+.then-now > header i.is-now { border-color: var(--ink); background: var(--ink); }
+.then-now ol { display: grid; margin: 0; padding: 0 18px; list-style: none; }
+.then-now ol > li { --tone: var(--muted); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 14px; padding: 12px 0; border-top: 1px solid var(--card-line); font-variant-numeric: tabular-nums; }
+.then-now ol > li:first-child { border-top: 0; }
+.then-now li.hold-up { --tone: var(--up); }
+.then-now li.hold-down { --tone: var(--bad-ink); }
+.then-now-town { min-width: 0; }
+.then-now-town a { color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+/* The whole row opens the town. */
+.then-now-town a::after { content: ""; position: absolute; inset: 0 -18px; }
+.then-now-town a:focus-visible { outline: 0; }
+.then-now-town a:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -3px; }
+.then-now-town em { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--brand-leaf) 16%, transparent); color: var(--brand); font-size: 11.5px; font-style: normal; font-weight: 600; }
+.then-now-town > span { display: block; color: var(--muted); font-size: 13px; }
+.then-now-town b { color: var(--ink-2); font-weight: 600; }
+.then-now ol p { display: flex; align-items: flex-start; gap: 4px; color: var(--tone); }
+.then-now ol p svg { flex: none; margin-top: 4px; }
+.then-now ol p > span { display: grid; justify-items: end; }
+.then-now ol strong { font-size: 16px; font-weight: 680; line-height: 1.35; }
+.then-now ol small { font-size: 12.5px; font-weight: 550; }
+/* Last year's hollow dot, this year's solid one, and the line between them. Inset by a dot, so neither leaves the rail. */
+.then-now-track { grid-column: 1 / -1; grid-row: 2; position: relative; height: 14px; margin-inline: 6px; }
+.then-now-track::before { content: ""; position: absolute; inset: 6px -6px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.then-now-track i { position: absolute; }
+.then-now-track i:first-child { top: 5px; left: calc(min(var(--from), var(--to)) * 100%); width: calc((max(var(--from), var(--to)) - min(var(--from), var(--to))) * 100%); height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--tone) 48%, var(--surface)); }
+.then-now-track i:not(:first-child) { top: 1px; width: 12px; height: 12px; margin-left: -6px; border: 2.5px solid var(--tone); border-radius: 50%; background: var(--surface); }
+.then-now-track i:nth-child(2) { left: calc(var(--from) * 100%); }
+.then-now-track i:nth-child(3) { left: calc(var(--to) * 100%); background: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 18%, transparent); animation: slide-from .7s calc(var(--order) * 45ms) cubic-bezier(.2, .75, .25, 1) backwards; }
+@keyframes slide-from { from { left: calc(var(--from) * 100%); } }
+@media (hover: hover) { .then-now ol > li:hover { background: color-mix(in srgb, var(--brand-tint) 40%, transparent); box-shadow: -18px 0 0 color-mix(in srgb, var(--brand-tint) 40%, transparent), 18px 0 0 color-mix(in srgb, var(--brand-tint) 40%, transparent); } .then-now li:hover a { color: var(--brand); } }
+.then-now .then-now-note { padding: 10px 18px 12px; border-top: 1px solid var(--card-line); color: var(--muted); font-size: 12.5px; line-height: 1.55; text-wrap: pretty; }
+/* With room, name, rail and change share one line. */
+@container then-now (min-width: 620px) {
+  .then-now ol > li { grid-template-columns: minmax(170px, 1fr) minmax(0, 2.6fr) 104px; gap: 24px; padding: 10px 0; }
+  .then-now-track { grid-column: auto; grid-row: auto; }
+  .then-now ol p { justify-content: flex-end; }
+}
+@media (max-width: 640px) { .then-now > header { padding: 14px 14px 10px; } .then-now ol { padding: 0 14px; } .then-now-town a::after { inset-inline: -14px; } .then-now .then-now-note { padding-inline: 14px; } }
+@media (prefers-reduced-motion: reduce) { .rate-trend-plot svg, .rate-trend-plot i, .then-now-track i:nth-child(3) { animation: none; } }

@@ -134,7 +134,8 @@ export const BRANCH_LATEST_DAYS = 45;
 /**
  * One branch's latest verified rate for every variety it reported within BRANCH_LATEST_DAYS. Used by the market pages
  * and the daily rate card, which need every variety at one place rather than one variety at every place. Each row keeps
- * its own reporting date; nothing is combined across varieties, dates or sources.
+ * its own reporting date; nothing is combined across varieties, dates or sources. `trend=1` adds every verified average in
+ * the window, for the 30-day line beside each rate.
  */
 cooperativeRoutes.get("/cooperative/branch-latest", async (c) => {
   const source = sourceSchema.safeParse(c.req.query("source"));
@@ -150,8 +151,11 @@ cooperativeRoutes.get("/cooperative/branch-latest", async (c) => {
     FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY variety ORDER BY reporting_date DESC) AS variety_rank FROM cooperative_quotes
       WHERE source_key=? AND commodity=? AND branch=? AND status='verified' AND reporting_date BETWEEN ? AND ?)
     WHERE variety_rank = 1 ORDER BY variety`).bind(source.data, commodity.data, branch.data, from, to).all<CooperativeQuote>();
+  const trend = c.req.query("trend") === "1" ? (await c.env.DB.prepare(`SELECT variety,reporting_date,average_price FROM cooperative_quotes
+      WHERE source_key=? AND commodity=? AND branch=? AND status='verified' AND reporting_date BETWEEN ? AND ? ORDER BY variety,reporting_date`)
+    .bind(source.data, commodity.data, branch.data, from, to).all<{ variety: string; reporting_date: string; average_price: number | null }>()).results : undefined;
   c.header("Cache-Control", "public, max-age=300");
-  return c.json({ source: source.data, commodity: commodity.data, branch: branch.data, window: { from, to, days: BRANCH_LATEST_DAYS }, data: results });
+  return c.json({ source: source.data, commodity: commodity.data, branch: branch.data, window: { from, to, days: BRANCH_LATEST_DAYS }, data: results, trend });
 });
 
 cooperativeRoutes.get("/admin/cooperative/quality", async (c) => {
