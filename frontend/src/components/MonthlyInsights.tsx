@@ -95,7 +95,7 @@ const COPY = defineCopy({
  * months only: gaps stay gaps, flagged months stay visible and no month is interpolated.
  */
 export function MonthlyInsights() {
-  const { INK, orderedRamp } = useChartPalette();
+  const { INK, LEAF, orderedRamp } = useChartPalette();
   const dark = useTheme() === "dark";
   const t = useCopy(COPY);
   const c = useCopy(COMMON);
@@ -145,7 +145,7 @@ export function MonthlyInsights() {
           <div className="chart-foot">{source}</div></article>
         <article className="panel chart-panel"><div className="panel-heading"><div><h2>{t.seasonal}</h2><p>{t.seasonalHint}</p></div>{!seasonalReady && <StatusBadge tone="warn">{t.needsYears}</StatusBadge>}</div>
           {!seasonalReady ? <EmptyState title={t.withheld}>{t.withheldHint}</EmptyState>
-            : <LazyBarChart categories={t.months} values={data.seasonal.map((month) => month.index)} name={t.seasonal} valueFormat="index" referenceLine={{ value: 100, label: t.annualMean }} description={t.seasonalDescription(variety)} color={(index) => (data.seasonal[index]?.index ?? 100) >= 100 ? INK[900] : INK[400]} />}
+            : <LazyBarChart categories={t.months} values={data.seasonal.map((month) => month.index)} name={t.seasonal} valueFormat="index" referenceLine={{ value: 100, label: t.annualMean }} description={t.seasonalDescription(variety)} color={(index) => (data.seasonal[index]?.index ?? 100) >= 100 ? LEAF : INK[400]} />}
           <div className="chart-foot"><SourceLabel>{t.completeYears(data.seasonal_years.join(", ") || t.none)}</SourceLabel></div></article>
         <article className="panel chart-panel"><div className="panel-heading"><div><h2>{t.yoy}</h2><p>{dark ? t.yoyDarkHint : t.yoyHint}</p></div></div>
           {!yoy.length ? <EmptyState title={t.noPairs} /> : <LazyBarChart categories={yoy.map((point) => format.month(point.reporting_month))} values={yoy.map((point) => point.yoy_percent)} name={t.yoy} valueFormat="percent" referenceLine={{ value: 0 }} description={t.yoyDescription(variety)} color={(index) => (yoy[index]?.yoy_percent ?? 0) >= 0 ? INK[900] : INK[400]} />}

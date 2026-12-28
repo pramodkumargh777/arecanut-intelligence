@@ -137,8 +137,8 @@ export function seasonSentence(months: [string, number][]): Bilingual | null {
 /** What the cooperatives' rates are and are not, shown under them on the page and in the written HTML. */
 export const COOP_PEPPER_NOTES = {
   source: {
-    kn: "ಪ್ರತಿ ಸಂಘ ಪ್ರಕಟಿಸುವ ಸರಾಸರಿ ದರ; ಉಲ್ಲೇಖ ದರದಲ್ಲಿ ಸೇರಿಲ್ಲ. TMS ವಾರಕ್ಕೆ ಸುಮಾರು ಒಮ್ಮೆ ಮೆಣಸಿನ ಟೆಂಡರ್ ನಡೆಸುತ್ತದೆ. TSS ಅಳತೆ ತಿಳಿಸುವುದಿಲ್ಲ, TUMCOS ಕೆ.ಜಿ. ಎಂದು ಬರೆಯುತ್ತದೆ; ಎರಡನ್ನೂ ಕ್ವಿಂಟಾಲ್ ದರ ಎಂದು ಪರಿಗಣಿಸಿದ್ದೇವೆ.",
-    en: "The average each cooperative publishes; not part of the reference price. TMS tenders pepper about once a week. TSS states no unit and TUMCOS writes “kg”; we read both as per quintal.",
+    kn: "ಪ್ರತಿ ಸಂಘ ಪ್ರಕಟಿಸುವ ಸರಾಸರಿ ದರ; ಉಲ್ಲೇಖ ದರದಲ್ಲಿ ಸೇರಿಲ್ಲ. TMS ವಾರಕ್ಕೆ ಸುಮಾರು ಒಮ್ಮೆ ಮೆಣಸಿನ ಟೆಂಡರ್ ನಡೆಸುತ್ತದೆ.",
+    en: "The average each cooperative publishes; not part of the reference price. TMS tenders pepper about once a week.",
   },
   raw: {
     kn: "ಹಸಿ ಕಾಳುಮೆಣಸು: ಕಾಳು ಬಿಡಿಸಿದ್ದೋ, ಗೊಂಚಲಿನಲ್ಲಿದ್ದದ್ದೋ ಎಂದು TSS ತಿಳಿಸುವುದಿಲ್ಲ. ಒಣ ಕಾಳಿನ ದರದೊಂದಿಗೆ ನೇರವಾಗಿ ಹೋಲಿಸಬೇಡಿ.",

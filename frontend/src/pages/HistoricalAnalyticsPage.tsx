@@ -167,7 +167,7 @@ const COPY = defineCopy({
 });
 
 export function HistoricalAnalyticsPage() {
-  const { INK } = useChartPalette();
+  const { INK, LEAF } = useChartPalette();
   const t = useCopy(COPY);
   const c = useCopy(COMMON);
   const format = useFormat();
@@ -295,7 +295,7 @@ export function HistoricalAnalyticsPage() {
         </tbody></table></div>
       </section>
       <section className="panel table-panel"><div className="panel-heading"><div><h2>{t.seasonal}</h2><p>{t.seasonalHint(data.seasonal_years.length, data.seasonal_years.join(", ") || t.none)}</p></div></div>
-        {data.seasonal.some((row) => row.index !== null) && <LazyBarChart categories={data.seasonal.map((row) => t.months[row.month - 1].slice(0, t.months === MONTH_NAMES_EN ? 3 : undefined))} values={data.seasonal.map((row) => row.index)} name={t.seasonalIndex} valueFormat="index" referenceLine={{ value: 100, label: t.annualMean }} description={t.seasonalDescription(variety)} color={(index) => (data.seasonal[index]?.index ?? 100) >= 100 ? INK[900] : INK[400]} />}
+        {data.seasonal.some((row) => row.index !== null) && <LazyBarChart categories={data.seasonal.map((row) => t.months[row.month - 1].slice(0, t.months === MONTH_NAMES_EN ? 3 : undefined))} values={data.seasonal.map((row) => row.index)} name={t.seasonalIndex} valueFormat="index" referenceLine={{ value: 100, label: t.annualMean }} description={t.seasonalDescription(variety)} color={(index) => (data.seasonal[index]?.index ?? 100) >= 100 ? LEAF : INK[400]} />}
         <details className="chart-data">
         <summary>{t.seasonalTable}</summary>
         <div className="table-scroll" tabIndex={0} role="region" aria-label={t.seasonalAria}><table><caption>{t.seasonalCaption}</caption><thead><tr><th>{t.calendarMonth}</th><th className="numeric">{t.index}</th><th className="numeric">{t.completeYears}</th></tr></thead><tbody>{data.seasonal.map((row) => <tr key={row.month}><td>{t.months[row.month - 1]}</td><td className="numeric">{number(row.index)}</td><td className="numeric">{row.complete_years}</td></tr>)}</tbody></table></div>
