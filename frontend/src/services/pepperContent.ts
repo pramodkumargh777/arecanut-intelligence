@@ -168,8 +168,8 @@ export function pepperFaq(rows: PepperRow[], today: string, season: { kn: string
   const sirsi = reference.quotes.find((quote) => quote.market === "Sirsi APMC");
   return [
     { q: { kn: "ಇಂದು ಕಾಳುಮೆಣಸಿನ ಬೆಲೆ ಎಷ್ಟು?", en: "What is the black pepper price today in Karnataka?" },
-      a: { kn: `ಉಲ್ಲೇಖ ದರ ಕೆ.ಜಿ.ಗೆ ${kg(reference.price)} (ಕ್ವಿಂಟಾಲ್‌ಗೆ ${quintal(reference.price)}), ${date.kn} ರ ವರದಿಯವರೆಗೆ. ಇದು ${REFERENCE_NAMES.kn} ಎಪಿಎಂಸಿಗಳ ಇತ್ತೀಚಿನ ಮಾದರಿ ದರಗಳ ಮಧ್ಯಮ ಮೌಲ್ಯ.`,
-        en: `The reference price is ${kg(reference.price)} a kg (${quintal(reference.price)} a quintal), with reports up to ${date.en}. It is the median of the latest modal prices at ${REFERENCE_NAMES.en} APMCs.` } },
+      a: { kn: `ಕಾಳು ಮೆಣಸಿನ (ಕರಿಮೆಣಸು) ಉಲ್ಲೇಖ ದರ ಕೆ.ಜಿ.ಗೆ ${kg(reference.price)} (ಕ್ವಿಂಟಾಲ್‌ಗೆ ${quintal(reference.price)}), ${date.kn} ರ ವರದಿಯವರೆಗೆ. ಇದು ${REFERENCE_NAMES.kn} ಎಪಿಎಂಸಿಗಳ ಇತ್ತೀಚಿನ ಮಾದರಿ ದರಗಳ ಮಧ್ಯಮ ಮೌಲ್ಯ.`,
+        en: `The reference price of black pepper (kalu menasu) is ${kg(reference.price)} a kg (${quintal(reference.price)} a quintal), with reports up to ${date.en}. It is the median of the latest modal prices at ${REFERENCE_NAMES.en} APMCs.` } },
     ...(sirsi ? [{ q: { kn: "ಶಿರಸಿಯಲ್ಲಿ ಕಾಳುಮೆಣಸಿನ ದರ ಎಷ್ಟು?", en: "What is the black pepper rate in Sirsi?" },
       a: { kn: `ಶಿರಸಿ ಎಪಿಎಂಸಿಯಲ್ಲಿ ${day(sirsi.date).kn} ರಂದು ಮಾದರಿ ದರ ಕೆ.ಜಿ.ಗೆ ${kg(sirsi.modal)}; ಕನಿಷ್ಠ ${kg(sirsi.minimum)}, ಗರಿಷ್ಠ ${kg(sirsi.maximum)}.`,
         en: `Sirsi APMC's modal price on ${day(sirsi.date).en} was ${kg(sirsi.modal)} a kg, from ${kg(sirsi.minimum)} to ${kg(sirsi.maximum)}.` } }] : []),

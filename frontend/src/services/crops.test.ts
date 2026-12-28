@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { GUIDE_FAQ, historyFaq, waitFaq } from "./cropFaq";
 import { CARDAMOM_GUIDE_DATA, gradeOf, guidePhotoPath, guidePhotos, LICENCE_URLS, PEPPER_GUIDE_DATA } from "./cropGuides";
 import { cardamomFiles, cardamomHubHtml, cardamomLead, cardamomPricesHtml, loadCardamom } from "../../cardamom-build";
 import { pepperPagesHtml, loadPepper } from "../../pepper-build";
@@ -129,5 +130,28 @@ describe("the harvest guides", () => {
       }
       for (const extension of [".jpg", "-800.webp"]) expect(existsSync(`frontend/public${guidePhotoPath(guide.hero.file, extension)}`)).toBe(true);
     }
+  });
+});
+
+describe("the questions written for search", () => {
+  const months = Array.from({ length: 144 }, (_, index): [string, number] => [`${2015 + Math.floor(index / 12)}-${String(index % 12 + 1).padStart(2, "0")}`, 1000 + index * 10]);
+  const prices = { key: "cardamom" as const, months, today: "2026-12-28", format: (price: number) => `₹${Math.round(price)}` };
+
+  it("give the yearly averages of ten years ago, five, last year and this one", () => {
+    const [change, record] = historyFaq(prices);
+    expect(change.a.en).toContain("2016 ₹1175, 2021 ₹1775, 2025 ₹2255, 2026 (so far) ₹2375");
+    expect(record.a.en).toContain("December 2026, at ₹2430");
+    expect(historyFaq({ ...prices, months: months.slice(-14) })).toEqual([]);
+  });
+
+  it("count past years for a wait, leave out the running month, and promise nothing", () => {
+    const [wait] = waitFaq(prices);
+    // Eleven Decembers, 2015 to 2025, each followed by a dearer March and June; December 2026 is still running.
+    expect(wait.a.en).toContain("higher 3 months later in 11 of 11 years, and 6 months later in 11 of 11 years");
+    expect(wait.a.en).toContain("gives no forecast");
+  });
+
+  it("answer in both languages on every guide", () => {
+    for (const [path, items] of Object.entries(GUIDE_FAQ)) for (const item of items) expect([item.q.kn, item.q.en, item.a.kn, item.a.en].every((text) => text.length > 8), path).toBe(true);
   });
 });

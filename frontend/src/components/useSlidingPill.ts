@@ -10,6 +10,9 @@ export function useSlidingPill<T extends HTMLElement>(dependency: unknown) {
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
+    // Offsets are read from the nearest positioned element, so without this the first reading was from the page's edge
+    // and the highlight flew in from there, widening the page while it did.
+    element.style.position = "relative";
     const place = () => {
       const active = element.querySelector<HTMLElement>('[aria-pressed="true"]');
       if (!active) { element.classList.remove("has-pill"); return; }

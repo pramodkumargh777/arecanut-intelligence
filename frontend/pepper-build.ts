@@ -12,7 +12,7 @@ import {
   pepperPlaceOf, pepperTownFile, pepperTownPath, pepperYearFile, PEPPER_FILE, PEPPER_TOWNS_PATH, toTuple, referenceChange, referenceOn, type CoopPepperRate, type LatestQuote, type PepperHub, type PepperPlace, type PepperRow, type PepperTownData,
 } from "./src/services/pepper";
 import { PEPPER_GRADES, PEPPER_GUIDE, PEPPER_PRODUCTION, PEPPER_SOURCES, pepperFaq, pepperTownFaq, recordSentence, seasonSentence, COOP_PEPPER_NOTES } from "./src/services/pepperContent";
-import { sellHtml } from "./cardamom-build";
+import { sellHtml, yearTable } from "./cardamom-build";
 import type { FaqItem } from "./src/services/faq";
 import { guideFigure, guidePhotos, PEPPER_GUIDE_DATA } from "./src/services/cropGuides";
 import { linkableUrl } from "./src/services/sourceLinks";
@@ -152,9 +152,9 @@ export function pepperPagesHtml({ rows, hub, today }: PepperBuild): Map<string, 
       const own = quotes.filter((quote) => quote.market === place.market);
       return `<li><a href="${pepperTownPath(place.slug)}">${escapeHtml(place.kn)} · ${escapeHtml(place.en)}</a>${own.length ? `: ${own.map((quote) => kg(quote.modal)).join(" / ")}, ${dated(own[0].date)}` : ""}</li>`;
     }).join("")}</ul>`).join(""))],
-    [`${PEPPER_PATH}/compare`, page("ಕಾಳುಮೆಣಸು ಧಾರಣೆ ಹೋಲಿಕೆ · Compare black pepper prices", both({ kn: "ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೊಂದುವ ಎಪಿಎಂಸಿಗಳ ಇತ್ತೀಚಿನ ದರ, ಹೆಚ್ಚಿನದು ಮೊದಲು.", en: "The latest price at each APMC in line with the reference price, dearest first." }) + quotesTable(inLine))],
-    [`${PEPPER_PATH}/prices`, page("ಎಲ್ಲ ಕಾಳುಮೆಣಸು ದರಗಳು · Black pepper price history since 2002", both({ kn: `${hub.first} ರಿಂದ ಕರ್ನಾಟಕದ ಎಪಿಎಂಸಿಗಳ ${rows.length.toLocaleString("en-IN")} ವರದಿಗಳು. ಇತ್ತೀಚಿನವು:`, en: `${rows.length.toLocaleString("en-IN")} reports from Karnataka's APMCs since ${hub.first}. The latest:` })
-      + `<table><thead><tr><th>ದಿನಾಂಕ · Date</th><th>ಎಪಿಎಂಸಿ · APMC</th><th>₹/ಕೆ.ಜಿ. · ₹/kg</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${newest.map((row) => { const name = pepperMarketName(row.market); return `<tr><td>${dated(row.date)}</td><td>${escapeHtml(name.kn)} · ${escapeHtml(name.en)}</td><td>${kg(row.modal)}</td><td>${kg(row.minimum)} – ${kg(row.maximum)}</td></tr>`; }).join("")}</tbody></table>`)],
+    [`${PEPPER_PATH}/compare`, page("ಕಾಳುಮೆಣಸು ಧಾರಣೆ ಹೋಲಿಕೆ · Compare black pepper prices", both({ kn: "ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೊಂದುವ ಎಪಿಎಂಸಿಗಳ ಇತ್ತೀಚಿನ ದರ, ಹೆಚ್ಚಿನದು ಮೊದಲು.", en: "The latest price at each APMC in line with the reference price, dearest first." }) + `<h2>ಊರಿನ ಪ್ರಕಾರ ದರ · Price by town</h2>${quotesTable(inLine)}`)],
+    [`${PEPPER_PATH}/prices`, page("ಕಾಳುಮೆಣಸು ದರ ಇತಿಹಾಸ, 2002 ರಿಂದ · Black pepper price history since 2002", both({ kn: `${hub.first} ರಿಂದ ಕರ್ನಾಟಕದ ಎಪಿಎಂಸಿಗಳ ${rows.length.toLocaleString("en-IN")} ವರದಿಗಳು, ಕೆ.ಜಿ.ಗೆ. ವರ್ಷದ ದರಗಳು ಶಿರಸಿ, ಸಿದ್ದಾಪುರ, ಯಲ್ಲಾಪುರ ಮತ್ತು ಸಾಗರ ಎಪಿಎಂಸಿಗಳ ಮಧ್ಯಮ ಮೌಲ್ಯ.`, en: `${rows.length.toLocaleString("en-IN")} reports from Karnataka's APMCs since ${hub.first}, per kg. The yearly figures are the median of Sirsi, Siddapur, Yellapur and Sagara APMCs.` })
+      + `<h2>ವರ್ಷವಾರು ಕಾಳುಮೆಣಸು ದರ · Black pepper price by year</h2>${yearTable(hub.months, kg)}<h2>ಇತ್ತೀಚಿನ ವರದಿಗಳು · Latest reports</h2><table><thead><tr><th>ದಿನಾಂಕ · Date</th><th>ಎಪಿಎಂಸಿ · APMC</th><th>₹/ಕೆ.ಜಿ. · ₹/kg</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${newest.map((row) => { const name = pepperMarketName(row.market); return `<tr><td>${dated(row.date)}</td><td>${escapeHtml(name.kn)} · ${escapeHtml(name.en)}</td><td>${kg(row.modal)}</td><td>${kg(row.minimum)} – ${kg(row.maximum)}</td></tr>`; }).join("")}</tbody></table>`)],
     [`${PEPPER_PATH}/sell-or-wait`, `<main class="static-page">${sellHtml({ months: hub.months, today, format: kg, title: "ಕಾಳುಮೆಣಸು: ಈಗ ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ? · Black pepper: sell now or wait?", note: { kn: "2002 ರಿಂದ ಶಿರಸಿ, ಸಿದ್ದಾಪುರ, ಯಲ್ಲಾಪುರ ಮತ್ತು ಸಾಗರ ಎಪಿಎಂಸಿಗಳ ತಿಂಗಳ ಮಧ್ಯಮ ದರದ ಆಧಾರದಲ್ಲಿ, ಪ್ರತಿ ಕೆ.ಜಿ.ಗೆ.", en: "From the monthly median of Sirsi, Siddapur, Yellapur and Sagara APMCs since 2002, per kg." } })}${links()}${sources([PEPPER_SOURCES.agmarknet])}</main>`],
   ]);
 }
@@ -208,7 +208,7 @@ export function pepperGuideHtml() {
     + PEPPER_GRADES.map((row) => `<tr><th scope="row">${escapeHtml(row.label.kn)} · ${escapeHtml(row.label.en)}</th><td>${row.cleaned.join(" / ")}</td><td>${row.uncleaned.join(" / ")}</td></tr>`).join("") + `</tbody></table>${both(table.note)}${sources([PEPPER_SOURCES.agmark])}`
     + `<h2>${escapeHtml(production.heading.kn)} · ${escapeHtml(production.heading.en)}</h2>${both(production.text)}<table><thead><tr>${Object.values(production.columns).map((column) => `<th>${column.kn} · ${column.en}</th>`).join("")}</tr></thead><tbody>`
     + PEPPER_PRODUCTION.rows.map((row) => `<tr><th scope="row">${row.state.kn} · ${row.state.en}</th><td>${row.hectares.toLocaleString("en-IN")}</td><td>${row.tonnes.toLocaleString("en-IN")}</td></tr>`).join("") + `</tbody></table>${sources([PEPPER_SOURCES.dasd])}`
-    + `<p><a href="${PEPPER_PATH}">ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper price today</a></p></main>`;
+    + `${links()}</main>`;
 }
 
 export const pepperQuestions = (build: PepperBuild): FaqItem[] => pepperFaq(build.rows, build.today, seasonSentence(build.hub.months), build.hub.coop);

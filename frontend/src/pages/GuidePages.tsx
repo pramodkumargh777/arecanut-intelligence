@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import chaliImage from "../assets/varieties/chali.webp";
 import rashiImage from "../assets/varieties/rashi.webp";
 import { TimeBars } from "../components/CropGuide";
+import { PageFaq } from "../components/PageFaq";
 import { balancedColumns } from "./MarketPage";
 import { GUIDE_PATH, RASHI_CHALI_GUIDE, VARIETY_HUB_TEXT } from "../services/guides";
 import { useLanguage } from "../services/language";
@@ -77,6 +78,7 @@ export function RashiChaliGuidePage() {
       <Link to={varietyPath("rashi")}><strong>{language === "kn" ? "ರಾಶಿ ಅಡಿಕೆ ಧಾರಣೆ" : "Rashi arecanut price"}</strong><span>{guide.links[language]}</span><ArrowRight size={18} aria-hidden="true" /></Link>
       <Link to={varietyPath("chali")}><strong>{language === "kn" ? "ಚಾಲಿ ಅಡಿಕೆ ಧಾರಣೆ" : "Chali arecanut price"}</strong><span>{guide.links[language]}</span><ArrowRight size={18} aria-hidden="true" /></Link>
     </nav>
+    <PageFaq path={GUIDE_PATH} />
     <p className="panel-note">{guide.sourcesHeading[language]}: {guide.sources.map((source, index) => <span key={source.url}>{index ? ", " : ""}{linkableUrl(source.url) ? <a href={linkableUrl(source.url)} target="_blank" rel="noopener noreferrer">{source.label}</a> : source.label}</span>)}</p>
   </div>;
 }

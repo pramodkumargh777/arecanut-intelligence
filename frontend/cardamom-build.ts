@@ -71,11 +71,16 @@ const links = () => `<ul>${[["", "ಇಂದಿನ ಏಲಕ್ಕಿ ಧಾರ�
   .map(([path, label]) => `<li><a href="${CARDAMOM_PATH}${path}">${label}</a></li>`).join("")}<li><a href="${CARDAMOM_GUIDE_PATH}">${escapeHtml(CARDAMOM_GUIDE.title.kn)} · ${escapeHtml(CARDAMOM_GUIDE.title.en)}</a></li></ul>`;
 const page = (title: string, body: string) => `<main class="static-page"><h1>${title}</h1>${body}${links()}${sources([CARDAMOM_SOURCES.auctions])}</main>`;
 
+/** A year a row: its average and its lowest and highest month. Black pepper's pages use it too. */
+export function yearTable(months: readonly (readonly [string, number, ...number[]])[], format: (price: number) => string) {
+  const years = new Map<string, number[]>();
+  for (const [month, price] of months) years.set(month.slice(0, 4), [...(years.get(month.slice(0, 4)) ?? []), price]);
+  return table(["ವರ್ಷ · Year", "ಸರಾಸರಿ · Average", "ಕಡಿಮೆ ತಿಂಗಳು · Lowest month", "ಹೆಚ್ಚು ತಿಂಗಳು · Highest month"], [...years].reverse().map(([year, prices]) => [year, format(prices.reduce((sum, price) => sum + price, 0) / prices.length), format(Math.min(...prices)), format(Math.max(...prices))]));
+}
+
 export function cardamomHubHtml({ auctions, hub }: CardamomBuild) {
   const days = auctionDays(auctions.slice(0, 400)), latest = days[0], week = weekTo(auctions, latest.date)!;
   const change = (value: number | null, label: string) => value === null ? "" : `<li>${label}: ${signed(value)}</li>`;
-  const years = new Map<string, number[]>();
-  for (const [month, price] of hub.months) years.set(month.slice(0, 4), [...(years.get(month.slice(0, 4)) ?? []), price]);
   const season = cardamomSeason(hub.months);
   return page("ಇಂದಿನ ಏಲಕ್ಕಿ ಧಾರಣೆ · Cardamom (elakki) price today",
     `<p><strong>${rupees(latest.average)}</strong> ಪ್ರತಿ ಕೆ.ಜಿ.ಗೆ · per kg, ${dated(latest.date)}. ${range(latest.minimum, latest.maximum)}; ${count(latest.sold)} kg.</p>`
@@ -83,19 +88,20 @@ export function cardamomHubHtml({ auctions, hub }: CardamomBuild) {
     + `<ul><li>7 ದಿನಗಳ ಸರಾಸರಿ · 7-day average: ${rupees(week.average)}</li>${change(cardamomChange(auctions, latest.date, 30), "30 ದಿನಗಳಲ್ಲಿ · over 30 days")}${change(cardamomChange(auctions, latest.date, 365), "ಒಂದು ವರ್ಷದಲ್ಲಿ · over a year")}</ul>`
     + `<h2>ಇತ್ತೀಚಿನ ಹರಾಜುಗಳು · Recent cardamom auctions</h2>${table(["ದಿನಾಂಕ · Date", "ಸರಾಸರಿ ₹/ಕೆ.ಜಿ. · Average ₹/kg", "ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range", "ಮಾರಾಟ ಕೆ.ಜಿ. · Sold kg"], days.slice(0, 14).map((day) => [dated(day.date), rupees(day.average), range(day.minimum, day.maximum), count(day.sold)]))}`
     + (season ? `<h2>ಯಾವ ತಿಂಗಳಲ್ಲಿ ಹೆಚ್ಚು ಬೆಲೆ · Which months pay more</h2>${both(season)}` : "")
-    + `<h2>ವರ್ಷವಾರು ಏಲಕ್ಕಿ ದರ · Cardamom price by year, per kg</h2>${table(["ವರ್ಷ · Year", "ಸರಾಸರಿ · Average", "ಕಡಿಮೆ ತಿಂಗಳು · Lowest month", "ಹೆಚ್ಚು ತಿಂಗಳು · Highest month"], [...years].reverse().map(([year, prices]) => [year, rupees(prices.reduce((sum, price) => sum + price, 0) / prices.length), rupees(Math.min(...prices)), rupees(Math.max(...prices))]))}`);
+    + `<h2>ವರ್ಷವಾರು ಏಲಕ್ಕಿ ದರ · Cardamom price by year, per kg</h2>${yearTable(hub.months, rupees)}`);
 }
 
 export function cardamomCompareHtml({ auctions }: CardamomBuild) {
   const newest = auctionDays(auctions.slice(0, 60))[0].date, records = auctioneerRecords(auctions, shiftDays(newest, -89), newest);
   return page("ಏಲಕ್ಕಿ ಹರಾಜುಗಳ ಹೋಲಿಕೆ · Compare cardamom auctions",
     both({ kn: "ಕಳೆದ 90 ದಿನಗಳಲ್ಲಿ ಪ್ರತಿ ಹರಾಜುದಾರರ ಸರಾಸರಿ ದರ, ಮತ್ತು ಅದೇ ವಾರಗಳ ಎಲ್ಲ ಹರಾಜುಗಳಿಗಿಂತ ಎಷ್ಟು ಬೇರೆ.", en: "What each auctioneer's sales averaged over the last 90 days, and how far that is from every auction of the same weeks." })
-    + table(["ಹರಾಜುದಾರ · Auctioneer", "ಸರಾಸರಿ ₹/ಕೆ.ಜಿ. · Average ₹/kg", "ಅದೇ ವಾರಗಳಿಗೆ · vs same weeks", "ಹರಾಜು · Auctions", "ಮಾರಾಟ ಕೆ.ಜಿ. · Sold kg"], records.map((item) => [escapeHtml(auctioneerName(item.auctioneer)), rupees(item.average), item.gap === null ? "" : signed(item.gap), String(item.auctions), count(item.sold)])));
+    + `<h2>ಹರಾಜುದಾರರ ಸರಾಸರಿ ದರ · Average price by auctioneer</h2>` + table(["ಹರಾಜುದಾರ · Auctioneer", "ಸರಾಸರಿ ₹/ಕೆ.ಜಿ. · Average ₹/kg", "ಅದೇ ವಾರಗಳಿಗೆ · vs same weeks", "ಹರಾಜು · Auctions", "ಮಾರಾಟ ಕೆ.ಜಿ. · Sold kg"], records.map((item) => [escapeHtml(auctioneerName(item.auctioneer)), rupees(item.average), item.gap === null ? "" : signed(item.gap), String(item.auctions), count(item.sold)])));
 }
 
 export function cardamomPricesHtml({ auctions, hub }: CardamomBuild) {
-  return page("ಎಲ್ಲ ಏಲಕ್ಕಿ ಹರಾಜುಗಳು · Every cardamom auction since 2015",
-    both({ kn: `${hub.years[0]} ರಿಂದ ಸ್ಪೈಸಸ್ ಬೋರ್ಡ್ ಪ್ರಕಟಿಸಿದ ${count(auctions.length)} ಹರಾಜುಗಳು. ಇತ್ತೀಚಿನವು:`, en: `${count(auctions.length)} auctions published by the Spices Board since ${hub.years[0]}. The latest:` })
+  return page("ಏಲಕ್ಕಿ ದರ ಇತಿಹಾಸ: 2015 ರಿಂದ ಪ್ರತಿ ಹರಾಜು · Cardamom price history: every auction since 2015",
+    both({ kn: `${hub.years[0]} ರಿಂದ ಸ್ಪೈಸಸ್ ಬೋರ್ಡ್ ಪ್ರಕಟಿಸಿದ ${count(auctions.length)} ಹರಾಜುಗಳ ದರ, ಕೆ.ಜಿ.ಗೆ.`, en: `The price per kg at ${count(auctions.length)} auctions published by the Spices Board since ${hub.years[0]}.` })
+    + `<h2>ವರ್ಷವಾರು ಏಲಕ್ಕಿ ದರ · Cardamom price by year</h2>${yearTable(hub.months, rupees)}<h2>ಇತ್ತೀಚಿನ ಹರಾಜುಗಳು · Latest auctions</h2>`
     + table(["ದಿನಾಂಕ · Date", "ಹರಾಜುದಾರ · Auctioneer", "ಸರಾಸರಿ ₹/ಕೆ.ಜಿ. · Average ₹/kg", "ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range", "ಲಾಟ್ · Lots", "ಮಾರಾಟ ಕೆ.ಜಿ. · Sold kg"], auctionDays(auctions.slice(0, 200)).flatMap((day) => day.list).slice(0, 40).map((item) => [dated(item.date), escapeHtml(auctioneerName(item.auctioneer)), rupees(item.average), range(item.minimum, item.maximum), count(item.lots), count(item.sold)])));
 }
 

@@ -88,3 +88,6 @@ The harvest guides (this one and black pepper's) are drawn by [`CropGuide.tsx`](
 [`cropGuides.ts`](../frontend/src/services/cropGuides.ts): each figure's numbers, its source, and each photo's author and licence. The photos are in
 `frontend/public/guide-photos/`, cropped from Wikimedia Commons (CC BY-SA), credited at the foot of each guide. The written HTML keeps the same facts
 as sentences in `cardamomContent.ts` and `pepperContent.ts`: change a fact in both places, and `GUIDES_REVIEWED` in `vite.config.ts`.
+
+Questions people search for ("last 10 years", "will the price increase", drying temperature) are answered in
+[`cropFaq.ts`](../frontend/src/services/cropFaq.ts) for both crops, and written into each page and its FAQ data by the build.

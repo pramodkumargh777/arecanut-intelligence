@@ -196,10 +196,10 @@ export const SEO_PAGES: SeoPage[] = [
   },
   {
     path: `${PEPPER_PATH}/prices`, label: { kn: "ಎಲ್ಲ ಕಾಳುಮೆಣಸು ದರಗಳು", en: "Explore black pepper prices" },
-    kn: { title: "ಎಲ್ಲ ಕಾಳುಮೆಣಸು ದರಗಳು 2002 ರಿಂದ · Black pepper price history",
-      description: "2002 ರಿಂದ ಕರ್ನಾಟಕದ ಎಪಿಎಂಸಿಗಳ ಪ್ರತಿ ಕಾಳುಮೆಣಸು ವರದಿ: ವರ್ಷ, ತಿಂಗಳು, ಊರಿನ ಪ್ರಕಾರ ನೋಡಿ, CSV ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ." },
-    en: { title: "Black pepper price history, Karnataka, since 2002 | Areca Pulse",
-      description: "Every black pepper report from Karnataka's APMCs since 2002, by year, month and town, with a chart and a CSV download." },
+    kn: { title: "ಕಾಳುಮೆಣಸು ದರ ಇತಿಹಾಸ · Black pepper price history, chart",
+      description: "ಕಳೆದ 10 ವರ್ಷ ಮತ್ತು 2002 ರಿಂದ ಕಾಳುಮೆಣಸು ದರ: ವರ್ಷದ ಸರಾಸರಿ, ಚಾರ್ಟ್, ಪ್ರತಿ ಎಪಿಎಂಸಿ ವರದಿ, CSV ಸಹಿತ." },
+    en: { title: "Black pepper price history and chart since 2002 | Areca Pulse",
+      description: "Black pepper price history in Karnataka: yearly averages for the last 10 years and back to 2002, a chart, every APMC report and a CSV download." },
   },
   {
     path: `${PEPPER_PATH}/sell-or-wait`, label: { kn: "ಕಾಳುಮೆಣಸು: ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", en: "Black pepper: sell or wait" },
@@ -210,7 +210,7 @@ export const SEO_PAGES: SeoPage[] = [
   },
   {
     path: PEPPER_GUIDE_PATH, label: { kn: "ಕಾಳುಮೆಣಸು: ಕೊಯ್ಲು, ಒಣಗಿಸುವುದು, ದರ್ಜೆ", en: "Black pepper: harvest, drying and grades" },
-    kn: { title: "ಕಾಳುಮೆಣಸು ಒಣಗಿಸುವುದು ಮತ್ತು ದರ್ಜೆ · Black pepper grades, drying",
+    kn: { title: "ಕಾಳುಮೆಣಸು ಕೊಯ್ಲು, ಒಣಗಿಸುವುದು · Black pepper drying and grades",
       description: "ಕಾಳುಮೆಣಸು ಯಾವಾಗ ಕೊಯ್ಯಬೇಕು, ಹೇಗೆ ಒಣಗಿಸಬೇಕು, ತೇವಾಂಶ ಮತ್ತು ಲೀಟರ್ ತೂಕ ಎಷ್ಟಿರಬೇಕು, ಗಾರ್ಬಲ್ಡ್ ಎಂದರೇನು: ಅಧಿಕೃತ ಮೂಲಗಳಿಂದ." },
     en: { title: "Black pepper drying, moisture, litre weight and grades | Areca Pulse",
       description: "When to harvest black pepper, how to dry it, the moisture and litre weight buyers check, and what garbled, TGEB and TGSEB mean, from ICAR-IISR and AGMARK." },
@@ -231,10 +231,10 @@ export const SEO_PAGES: SeoPage[] = [
   },
   {
     path: `${CARDAMOM_PATH}/prices`, label: { kn: "ಎಲ್ಲ ಏಲಕ್ಕಿ ಹರಾಜುಗಳು", en: "Every cardamom auction" },
-    kn: { title: "ಎಲ್ಲ ಏಲಕ್ಕಿ ಹರಾಜುಗಳು 2015 ರಿಂದ · Cardamom price history",
-      description: "2015 ರಿಂದ ಸ್ಪೈಸಸ್ ಬೋರ್ಡ್‌ನ ಪ್ರತಿ ಸಣ್ಣ ಏಲಕ್ಕಿ ಹರಾಜಿನ ದರ ಮತ್ತು ಪ್ರಮಾಣ: ವರ್ಷ, ತಿಂಗಳು, ಹರಾಜುದಾರರ ಪ್ರಕಾರ, CSV ಸಹಿತ." },
-    en: { title: "Cardamom price history: every auction since 2015 | Areca Pulse",
-      description: "Every small cardamom auction published by the Spices Board since 2015: average, lowest and highest price and kilos sold, with a chart and a CSV download." },
+    kn: { title: "ಏಲಕ್ಕಿ ದರ ಇತಿಹಾಸ · Cardamom price history, 10-year chart",
+      description: "ಕಳೆದ 10 ವರ್ಷಗಳ ಏಲಕ್ಕಿ ದರ: ವರ್ಷದ ಸರಾಸರಿ, ಚಾರ್ಟ್, 2015 ರಿಂದ ಸ್ಪೈಸಸ್ ಬೋರ್ಡ್‌ನ ಪ್ರತಿ ಹರಾಜು, CSV ಸಹಿತ." },
+    en: { title: "Cardamom price history and 10-year chart | Areca Pulse",
+      description: "Cardamom price history: yearly averages for the last 10 years, a chart, and every Spices Board auction since 2015 with its lowest, highest and average price. CSV download." },
   },
   {
     path: `${CARDAMOM_PATH}/sell-or-wait`, label: { kn: "ಏಲಕ್ಕಿ: ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", en: "Cardamom: sell or wait" },
@@ -245,9 +245,9 @@ export const SEO_PAGES: SeoPage[] = [
   },
   {
     path: CARDAMOM_GUIDE_PATH, label: { kn: "ಏಲಕ್ಕಿ: ಕೊಯ್ಲು, ಒಣಗಿಸುವುದು, ದರ್ಜೆ", en: "Cardamom: harvest, curing and grades" },
-    kn: { title: "ಏಲಕ್ಕಿ ಒಣಗಿಸುವುದು, ಗಾತ್ರ, ದರ್ಜೆ · Cardamom curing and grades",
+    kn: { title: "ಏಲಕ್ಕಿ ಒಣಗಿಸುವುದು, ದರ್ಜೆ · Cardamom drying temperature, grades",
       description: "ಏಲಕ್ಕಿ ಯಾವಾಗ ಕೊಯ್ಯಬೇಕು, ಹಸಿರು ಬಣ್ಣ ಉಳಿಯುವಂತೆ ಎಷ್ಟು ಬಿಸಿಯಲ್ಲಿ ಒಣಗಿಸಬೇಕು, AGEB, AGB, AGS ಎಂದರೇನು: ಅಧಿಕೃತ ಮೂಲಗಳಿಂದ." },
-    en: { title: "Cardamom curing, sizes and grades: AGEB, AGB, AGS | Areca Pulse",
+    en: { title: "Cardamom drying temperature, time, sizes and grades | Areca Pulse",
       description: "When to pick cardamom, how to cure it so it stays green, what AGEB, AGB and AGS sizes mean, and how the e-auctions work, from ICAR-IISR and AGMARK." },
   },
 ];

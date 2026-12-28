@@ -269,6 +269,7 @@ export function MarketPage() {
   ];
   const newest = allLines.reduce<string | null>((latest, line) => !latest || line.date > latest ? line.date : latest, null);
   const newestAge = newest ? ageDays(newest, today) : null;
+  const waiting = coop.some((query) => query.isPending) || (Boolean(place.apmc) && apmc.isPending);
 
   return <div className="page-stack home market-page" lang={language}>
     <section className="home-heading">
@@ -276,6 +277,7 @@ export function MarketPage() {
       <Link className="market-back" to={MARKETS_PATH}><ArrowLeft size={16} aria-hidden="true" />{copy.allTowns}</Link>
       <h1>{copy.title(name)}</h1>
       <p>{copy.intro(district)}</p>
+      {!newest && waiting && <p className="home-date-pill market-date-pill" style={{ visibility: "hidden" }} aria-hidden="true"><span>&nbsp;</span></p>}
       {newest && <p className={`home-date-pill market-date-pill${newestAge !== null && newestAge > 2 ? " home-date-pill-old" : ""}`}>
         <span className="home-date-dot" aria-hidden="true" />
         <span>{copy.latestReport}: <time dateTime={newest}><strong>{dateText(newest, language)}</strong></time> · {ageText(newestAge ?? 0, language)}</span>
@@ -286,7 +288,7 @@ export function MarketPage() {
         {savedPulse > 0 && myTown?.slug === place.slug && <span key={savedPulse} className="save-pulse" aria-hidden="true" />}
         {myTown?.slug === place.slug ? <Check size={16} aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}
         {myTown?.slug === place.slug ? copy.savedTown : copy.saveTown}</button>
-      {allLines.length > 0 && <div className="market-share"><ShareButton labels={shareLabels} ariaLabel={copy.shareAria(name)} title={copy.title(name)} message={() => shareMessage({
+      {(allLines.length > 0 || waiting) && <div className="market-share" style={allLines.length ? undefined : { visibility: "hidden" }}><ShareButton labels={shareLabels} ariaLabel={copy.shareAria(name)} title={copy.title(name)} message={() => shareMessage({
         title: copy.title(name), date: newest ? dateText(newest, language) : undefined,
         lines: allLines.map((line) => ({ place: `${line.source} · ${line.name}`, price: rupees(line.price), date: line.date !== newest ? dateText(line.date, language) : undefined })),
         more: copy.shareMore, note: copy.shareNote, url: `${window.location.origin}${marketPath(place.slug)}`,
