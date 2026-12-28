@@ -223,9 +223,16 @@ small { font-size: 11px; color: var(--muted); }
 }
 /* On a phone the language shows only as the one to change to, which leaves room for the menu button and the crop menu. */
 @media (max-width: 640px) {
-  .topbar-crops .language-toggle button[aria-pressed="true"], .topbar-crops .language-toggle::after { display: none; }
+  .topbar.topbar-crops .language-toggle button[aria-pressed="true"], .topbar-crops .language-toggle::after { display: none; }
+  /* Alone it is a button, not half of a switch, so it looks like the menu and crop buttons beside it. */
+  .topbar.topbar-crops .language-toggle { height: 38px; padding: 0; border-color: var(--line-strong); border-radius: 10px; background: var(--surface); }
+  .topbar.topbar-crops .language-toggle button[aria-pressed="false"] { display: inline-flex; align-items: center; gap: 6px; padding-inline: 10px; border-radius: 9px; color: var(--ink); font-size: 13.5px; font-weight: 600; }
+  .topbar.topbar-crops .language-toggle button:active { background: var(--brand-tint); }
+  .topbar-crops .language-toggle svg { display: block; flex: none; color: var(--brand); }
   .crop-menu > button { min-height: 38px; gap: 6px; padding: 3px 9px 3px 12px; font-size: 14px; }
 }
+/* The smallest phones have room for the word only. */
+@media (max-width: 345px) { .topbar-crops .language-toggle svg { display: none; } .topbar.topbar-crops .language-toggle button[aria-pressed="false"] { padding-inline: 8px; font-size: 13px; } }
 /* Below this the palm mark alone stands for the name. */
 @media (max-width: 429px) { .topbar-crops .topbar-brand-name { display: none; } }
 .topbar-tools { display: flex; flex: 0 1 auto; align-items: center; gap: 12px; min-width: 0; }
@@ -341,7 +348,7 @@ small { font-size: 11px; color: var(--muted); }
 .snapshot-date { font-size: 18px; letter-spacing: -.012em; line-height: 1.3; }
 /* A count, a timestamp and a place side by side: one size for all three so the values and the notes under them line up. */
 .snapshot-grid-even .snapshot-value { font-size: 22px; letter-spacing: -.015em; line-height: 1.3; }
-.featured-card .snapshot-value small, .featured-card .card-hint { color: #cfe0c9; }
+.featured-card .snapshot-value small, .featured-card .card-hint, .featured-card .feature-foot, .featured-card .card-kicker svg { color: #cfe0c9; }
 .card-hint, .market-name { margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .change-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; font-size: 12.5px; font-weight: 550; }
 .change-line span { font-weight: 400; color: var(--subtle); }
@@ -830,6 +837,7 @@ th.numeric .sort-button span { order: -1; }
 .language-toggle { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); padding: 2px; gap: 2px; }
 .language-toggle button { border: 0; background: transparent; color: var(--muted); border-radius: 5px; min-height: 30px; padding: 2px 10px; font-size: 13px; cursor: pointer; }
 .language-toggle button[aria-pressed="true"] { background: var(--brand); color: #fff; }
+.language-toggle svg { display: none; }
 .language-toggle button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 
 /* Grower pages use the same width and heading scale as every other page; body text is a little larger for Kannada and phones. */
@@ -1200,7 +1208,7 @@ th.numeric .sort-button span { order: -1; }
   .rate-row { align-items: flex-start; }
   .rate-meta { margin-top: 1px; }
   .rate-date { display: contents; }
-  .rate-age, .rate-range { white-space: nowrap; }
+  .rate-age { white-space: nowrap; }
   .rate-date-old .rate-age { color: inherit; }
   .rate-price { flex: none; }
   .rate-sub { display: grid; justify-items: end; gap: 2px; }
@@ -2111,7 +2119,7 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .tab-bar { display: none; }
 
 /* Prices and ranges in lists line up digit for digit. */
-.rate-range, .rate-sub, .rate-change, .glance-trend { font-variant-numeric: tabular-nums; }
+.rate-sub, .rate-change, .glance-trend { font-variant-numeric: tabular-nums; }
 /* An old rate's age is a soft amber pill ("17 days ago"), so a stale quote stands out before anyone acts on it. */
 .rate-date-old .rate-age, .rate-date-old.rate-age { display: inline-block; padding: 0 7px; border-radius: 999px; background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-line); color: var(--warn-ink); font-weight: 600; line-height: 1.6; }
 /* Town directory (/market): district cards set in columns, one compact row per town. */

@@ -658,3 +658,8 @@
 @media (max-width: 340px) {
   .topbar .language-toggle button { padding-inline: 6px; }
 }
+/* The smallest phones: a Kannada date tag wraps to a second line rather than losing its end. */
+@media (max-width: 345px) { :is(.home-hero, .home-heading) .home-date-pill { border-radius: 14px; white-space: normal; line-height: 1.5; } }
+
+/* A long Kannada label wraps on a small phone; it must not widen the page. */
+@media (max-width: 480px) { .heading-actions > * { max-width: 100%; } .heading-actions .button-secondary { height: auto; white-space: normal; } }

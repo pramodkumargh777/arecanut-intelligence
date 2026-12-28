@@ -181,6 +181,19 @@ writes `/market-history/<town>.json` (monthly and yearly medians for the APMC's 
 HTML carries the last twelve months and a year-by-year table. A build without the archive in its checkout falls back to
 the API's last year. The archive keeps this off the database: a build reads only the last month or two per town.
 
+The same build writes `/market-history/then-now.json` for the home page's "This year and last year": for each arecanut
+grade, every town's median in one month and in that month a year before. It takes the newest of the last three months in which
+at least four towns have three or more reports in both, preferring a month that has Sirsi, Channagiri, Shivamogga and
+Thirthahalli (`LEAD_TOWNS` in `frontend/src/services/rateTrend.ts`); those lead the list, then Davanagere. A town is left
+out when a month mixes qualities or its change is more than 30% away from the other towns' (Davanagere's Rashi in November
+2026: about ₹25,000 against ₹57,000 the year before, a lower quality under the same name). It uses APMC reports
+because the cooperatives' own history starts in October 2026. The development server builds it from the archive alone, so
+its month can be older than the live site's.
+
+**Beside each rate** (`frontend/src/components/RateInsight.tsx`): a 30-day line and a bar from the day's lowest to its
+highest price. The line needs four reports over at least a week. It is left out when any report is more than 30% from
+the month's middle price, since that is another quality or a wrong entry and not a move.
+
 Not used for forecasting: the walk-forward evaluation on 2015–2026 (109 origins, 11 varieties, run
 `fx-20261111T070122Z-bd53304d56`) found no model that beat the last-value baseline after Holm adjustment, the same
 result as on the report. Not used for the monthly report page or the decision calculator, which quote the report.

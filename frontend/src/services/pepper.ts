@@ -11,6 +11,7 @@ import { calendarDateToTime, DAY_MS } from "../../../shared/dates";
 import { MAX_CHANGE_GAP_DAYS, priceChange, type PriceChange } from "../../../shared/price-change";
 import { MARKET_PLACES } from "./markets";
 import { placeSpellings } from "./places";
+import { thenAndNow, trendOf, type DatedValue, type ThenNowData } from "./rateTrend";
 import { median } from "./townHistory";
 
 export const PEPPER_PATH = "/black-pepper";
@@ -38,7 +39,7 @@ export type PepperRow = { date: string; market: string; variety: string; grade: 
 export type PepperTuple = [string, string, string, string, number, number, number];
 /** How an APMC's reports over the last 12 months compared with the reference price on the same days. */
 export type PepperRecord = { reports: number; in_line: number; typical_gap: number };
-export type PepperHub = { months: [month: string, price: number][]; rows: PepperTuple[]; records: Record<string, PepperRecord>; coop?: CoopPepperRate[] };
+export type PepperHub = { months: [month: string, price: number][]; rows: PepperTuple[]; records: Record<string, PepperRecord>; coop?: CoopPepperRate[]; yearly?: ThenNowData | null };
 export type PepperTownData = { market: string; months: [month: string, price: number][]; years: [year: number, price: number, reference: number | null][]; record: PepperRecord | null };
 
 export const toTuple = (row: PepperRow): PepperTuple => [row.date, row.market, row.variety, row.grade, row.minimum, row.modal, row.maximum];
@@ -153,13 +154,25 @@ export function marketRecords(rows: PepperRow[], today: string): Record<string, 
   }]));
 }
 
+/** An APMC counts as agreeing with the reference price when this share of a year's reports were in line with it. */
+const AGREES = 0.8;
+/** This year beside last year, for the APMCs whose reports agree with the reference price; the others' would mislead. */
+function pepperYearly(rows: PepperRow[], records: Record<string, PepperRecord>) {
+  return thenAndNow(PEPPER_PLACES.filter(({ market }) => records[market]?.reports >= 10 && records[market].in_line / records[market].reports >= AGREES).map(({ slug, market }) => {
+    const months = new Map<string, number[]>();
+    for (const row of rows) if (row.market === market) months.set(row.date.slice(0, 7), [...(months.get(row.date.slice(0, 7)) ?? []), row.modal]);
+    return { slug, months };
+  }));
+}
+
 /** What the hub page's file carries: monthly history, a year of reference reports and two months of every APMC's. */
 export function buildPepperHub(rows: PepperRow[], today: string): PepperHub {
   const year = shiftDays(today, -(366 + REFERENCE_WINDOW_DAYS)), recent = shiftDays(today, -(PEPPER_RECENT_DAYS + REFERENCE_WINDOW_DAYS + 15));
+  const records = marketRecords(rows, today);
   return {
-    months: referenceMonths(rows),
+    months: referenceMonths(rows), yearly: pepperYearly(rows, records),
     rows: rows.filter((row) => row.date >= (isReference(row.market) ? year : recent)).sort((a, b) => a.date.localeCompare(b.date) || a.market.localeCompare(b.market)).map(toTuple),
-    records: marketRecords(rows, today),
+    records,
   };
 }
 
@@ -219,7 +232,7 @@ export const coopPepperFrom = (today: string) => shiftDays(today, -(COOP_PEPPER_
 
 /** One branch's latest average, per quintal, and its move since that branch's report before. */
 export type CoopPepperRate = {
-  source: PepperCooperative["source"]; raw: boolean; branch: string; date: string; minimum: number; average: number; maximum: number; change: PriceChange | null;
+  source: PepperCooperative["source"]; raw: boolean; branch: string; date: string; minimum: number; average: number; maximum: number; change: PriceChange | null; trend?: DatedValue[] | null;
 };
 type CoopApiRow = { branch: string; variety: string; reporting_date: string; minimum_price: number | null; average_price: number | null; maximum_price: number | null };
 
@@ -229,7 +242,8 @@ export function coopPepperRates({ source, raw }: PepperCooperative, rows: CoopAp
   return [...newest.values()].flatMap((row) => row.minimum_price === null || row.average_price === null || row.maximum_price === null ? []
     : [{ source, raw, branch: row.branch, date: row.reporting_date, minimum: row.minimum_price, average: row.average_price, maximum: row.maximum_price,
       // TUMCOS sometimes re-dates one record, which would read as "no change" since yesterday.
-      change: source === "tumcos" ? null : priceChange(row, rows) }]);
+      change: source === "tumcos" ? null : priceChange(row, rows),
+      trend: trendOf(rows.filter((other) => other.branch === row.branch).map((other) => ({ date: other.reporting_date, price: other.average_price }))) }]);
 }
 
 /** The town a branch is in; its slug names the pepper page when it has one. */

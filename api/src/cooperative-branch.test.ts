@@ -14,7 +14,7 @@ function quote(id: string, { source = "mamcos", branch = "SHIVAMOGGA", date = "2
 }
 const get = async (query: string) => {
   const response = await app.request(`/api/v1/cooperative/branch-latest?${query}`, {}, env);
-  return { status: response.status, body: await response.json() as { data: { id: string; variety: string; reporting_date: string }[]; window: { from: string; to: string } } };
+  return { status: response.status, body: await response.json() as { data: { id: string; variety: string; reporting_date: string }[]; window: { from: string; to: string }; trend?: { variety: string; reporting_date: string; average_price: number }[] } };
 };
 
 beforeEach(() => {
@@ -44,6 +44,17 @@ describe("a branch's latest rates", () => {
     quote("too-old", { variety: "BETTE", date: "2026-09-01" });
     quote("current", { date: "2026-11-09" });
     expect((await get("source=mamcos&branch=SHIVAMOGGA")).body.data.map((row) => row.id)).toEqual(["current"]);
+  });
+
+  it("adds that branch's verified averages, oldest first, only when asked", async () => {
+    quote("newer", { date: "2026-11-10", average: 46000 });
+    quote("older", { date: "2026-11-07", average: 45000 });
+    quote("pending", { date: "2026-11-09", status: "pending" });
+    quote("other-branch", { branch: "SAGARA" });
+    quote("too-old", { date: "2026-09-01" });
+    expect((await get("source=mamcos&branch=SHIVAMOGGA")).body).not.toHaveProperty("trend");
+    expect((await get("source=mamcos&branch=SHIVAMOGGA&trend=1")).body.trend).toEqual([
+      { variety: "RASHI EDI", reporting_date: "2026-11-07", average_price: 45000 }, { variety: "RASHI EDI", reporting_date: "2026-11-10", average_price: 46000 }]);
   });
 
   it("matches the branch exactly as the source spells it", async () => {

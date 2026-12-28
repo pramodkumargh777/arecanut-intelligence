@@ -1,5 +1,6 @@
 import { ChartLine, Table2 } from "lucide-react";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { curve, type Point } from "../services/curve";
 import { defineCopy, useCopy, useLanguage } from "../services/language";
 import { turningYears, type PepperTownData, type YearTurn } from "../services/pepper";
 import { useSlidingPill } from "./useSlidingPill";
@@ -21,27 +22,8 @@ const COPY = defineCopy({
   },
 });
 
-type Point = { x: number; y: number };
 type Box = { left: number; top: number; width: number; height: number };
 type Callout = Box & { turn: YearTurn; title: string; sub: string; at: Point };
-
-/** Tangents that never overshoot (Fritsch–Carlson), so the curve shows no price higher or lower than a year really had. */
-function tangents(points: Point[]) {
-  const slope = points.slice(1).map((point, index) => (point.y - points[index].y) / (point.x - points[index].x));
-  return points.map((_, index) => {
-    const before = slope[index - 1], after = slope[index];
-    if (before === undefined || after === undefined) return before ?? after ?? 0;
-    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
-  });
-}
-function curve(points: Point[]) {
-  const m = tangents(points);
-  return points.map((point, index) => {
-    if (!index) return `M${point.x.toFixed(1)},${point.y.toFixed(1)}`;
-    const last = points[index - 1], third = (point.x - last.x) / 3;
-    return `C${(last.x + third).toFixed(1)},${(last.y + m[index - 1] * third).toFixed(1)} ${(point.x - third).toFixed(1)},${(point.y - m[index] * third).toFixed(1)} ${point.x.toFixed(1)},${point.y.toFixed(1)}`;
-  }).join("");
-}
 
 const PAD = { top: 14, left: 14 };
 const CALLOUT_HEIGHT = 42;
