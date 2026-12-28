@@ -102,7 +102,9 @@ export function chartPalette(theme: Theme) {
   } : INK;
   const brand = dark ? "#8fe0ad" : BRAND;
   return {
-    DARK: dark, INK: ink, BRAND: brand, BRAND_AREA: dark ? ["rgba(143,224,173,.30)", "rgba(143,224,173,.08)", "rgba(143,224,173,0)"] as const : BRAND_AREA,
+    DARK: dark, INK: ink, BRAND: brand,
+    /** The site's leaf green (--brand-leaf), for bars lit by barFill: bright in both themes, unlike the deep forest BRAND. */
+    LEAF: dark ? "#62c98c" : "#6e9f43", BRAND_AREA: dark ? ["rgba(143,224,173,.30)", "rgba(143,224,173,.08)", "rgba(143,224,173,0)"] as const : BRAND_AREA,
     SERIES_COLORS: dark ? [brand, "#c8d3c7", "#90ad9f", "#d1bb94"] : SERIES_COLORS,
     AXIS_LABEL: { ...AXIS_LABEL, color: ink[500] },
     AXIS_LINE: { lineStyle: { color: ink[300], width: 1 } },

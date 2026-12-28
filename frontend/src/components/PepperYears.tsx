@@ -142,6 +142,11 @@ function Chart({ years, name, today, format }: { years: PepperTownData["years"];
       <svg width={width} height={height + GAP_HEIGHT + 62} aria-hidden="true">
         <defs>
           <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--brand-leaf)" stopOpacity=".34" /><stop offset="1" stopColor="var(--brand-leaf)" stopOpacity=".02" /></linearGradient>
+          {/* Gap bars lit like the arrivals bars: bright at the tip, fading to the zero line. */}
+          <linearGradient id={`${id}-up`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--brand-leaf)" stopOpacity="1" /><stop offset="1" stopColor="var(--brand-leaf)" stopOpacity=".28" /></linearGradient>
+          <linearGradient id={`${id}-down`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="var(--years-reference)" stopOpacity="1" /><stop offset="1" stopColor="var(--years-reference)" stopOpacity=".28" /></linearGradient>
+          {/* Side light across each bar (lighter left edge, deeper right edge) so it reads as a rounded column. */}
+          <linearGradient id={`${id}-shade`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity=".22" /><stop offset=".38" stopColor="#fff" stopOpacity="0" /><stop offset=".7" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".18" /></linearGradient>
           <clipPath id={`${id}-reveal`}><rect className="pepper-years-reveal" x="0" y="-10" width={width} height={height + 20} /></clipPath>
         </defs>
         {drawn.ticks.map((tick) => <g key={tick}><line className="pepper-years-grid" x1={PAD.left} x2={width - drawn.right} y1={drawn.y(tick)} y2={drawn.y(tick)} /><text x={width - drawn.right + 8} y={drawn.y(tick) + 4}>{format(tick)}</text></g>)}
@@ -156,7 +161,14 @@ function Chart({ years, name, today, format }: { years: PepperTownData["years"];
           <line className="pepper-years-zero" x1={PAD.left} x2={width - drawn.right} y1={drawn.zero} y2={drawn.zero} />
           {drawn.gaps.map(({ year, share }) => {
             const size = share === null ? 0 : Math.max(1.5, Math.abs(share) * drawn.scale), wide = Math.min(24, drawn.slot * .62);
-            return share !== null && <rect key={year} className={`pepper-years-gap${share < 0 ? " is-below" : ""}${shown && shown[0] !== year ? " is-quiet" : ""}`} x={drawn.x(year) - wide / 2} width={wide} y={share < 0 ? drawn.zero : drawn.zero - size} height={size} rx="2" />;
+            if (share === null) return null;
+            const below = share < 0, left = drawn.x(year) - wide / 2, tip = below ? drawn.zero + size : drawn.zero - size;
+            const state = `${below ? " is-below" : ""}${year === drawn.last ? " is-latest" : ""}${shown?.[0] === year ? " is-active" : ""}${shown && shown[0] !== year ? " is-quiet" : ""}`;
+            return <g key={year} className={`pepper-years-gap${state}`}>
+              <path fill={`url(#${id}-${below ? "down" : "up"})`} d={gapBar(left, wide, drawn.zero, tip)} />
+              <path className="pepper-years-gap-shade" fill={`url(#${id}-shade)`} d={gapBar(left, wide, drawn.zero, tip)} />
+              {size > 3 && <rect className="pepper-years-gap-cap" x={left + 1} width={wide - 2} y={below ? tip - 2 : tip} height="1.5" rx=".75" />}
+            </g>;
           })}
           {Array.from({ length: drawn.last - drawn.first + 1 }, (_, index) => drawn.first + index).filter(labelled).map((year) => <text key={year} textAnchor="middle" className={shown?.[0] === year ? "is-active" : undefined} x={drawn.x(year)} y={GAP_HEIGHT + 22}>{year}</text>)}
         </g>
@@ -174,6 +186,13 @@ function Chart({ years, name, today, format }: { years: PepperTownData["years"];
 }
 
 /** Every year's middle price at one APMC against the reference price, as a chart with its turning points named, or a table. */
+/** A bar from the zero line to its tip, rounded only at the tip (3px), square where it meets the line. */
+function gapBar(left: number, wide: number, zero: number, tip: number) {
+  const r = Math.min(3, wide / 2, Math.abs(zero - tip)), right = left + wide;
+  if (tip <= zero) return `M${left},${zero}V${tip + r}Q${left},${tip} ${left + r},${tip}H${right - r}Q${right},${tip} ${right},${tip + r}V${zero}Z`;
+  return `M${left},${zero}V${tip - r}Q${left},${tip} ${left + r},${tip}H${right - r}Q${right},${tip} ${right},${tip - r}V${zero}Z`;
+}
+
 export function PepperYears({ years, name, unit, unitLabel, today, format }: {
   years: PepperTownData["years"]; name: string; unit: string; unitLabel: string; today: string; format: (price: number) => string;
 }) {

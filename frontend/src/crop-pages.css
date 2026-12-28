@@ -169,3 +169,13 @@ p.crop-side-note { width: fit-content; padding: 2px 9px; border-radius: 8px; bac
 }
 .crop-two-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 .crop-two-fields > :first-child, .crop-rank-fields > :first-child { grid-column: auto !important; }
+
+/* Lit bars, the same finish as the arrivals and the year-gap columns (the year and versus bars live in pepper.css, which
+   every page with them loads): each bar fades in from its base and brightens to its tip, with a fine light edge on top
+   and a shade underneath so it reads as a rounded rod. The top rank glows. Tracks are recessed wells. */
+.crop-rank-bar { height: 9px; background: color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 18%), inset 0 0 0 1px color-mix(in srgb, var(--ink) 5%, transparent); }
+.crop-rank-bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--brand-leaf) 34%, transparent), var(--brand-leaf));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 -1px 0 rgb(0 0 0 / 16%); }
+.crop-rank li:first-child .crop-rank-bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--brand-leaf) 45%, transparent), color-mix(in srgb, #fff 12%, var(--brand-leaf)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), inset 0 -1px 0 rgb(0 0 0 / 16%), 0 0 12px -2px var(--glow-color); }

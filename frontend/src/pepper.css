@@ -408,9 +408,15 @@
 .pepper-years-stem, .pepper-years-cursor { stroke: var(--line-strong); }
 .pepper-years-dot { fill: var(--brand-leaf); stroke: var(--surface); stroke-width: 2.5; }
 .pepper-years-dot.is-reference { fill: var(--years-reference); }
-.pepper-years-gap { fill: color-mix(in srgb, var(--brand-leaf) 72%, var(--surface)); transition: opacity .15s ease; }
-.pepper-years-gap.is-below { fill: color-mix(in srgb, var(--years-reference) 72%, var(--surface)); }
-.pepper-years-gap.is-quiet { opacity: .4; }
+/* Gap bars, finished like the arrivals bars: a gradient lit from the tip (in the SVG), a fine light cap on the tip for a
+   bevelled edge, and a soft glow on the latest year and on the year being read. */
+.pepper-years-gap { transition: opacity .15s ease, filter .2s ease; }
+.pepper-years-gap-cap { fill: color-mix(in srgb, #fff 55%, var(--brand-leaf)); opacity: .55; }
+.pepper-years-gap.is-below .pepper-years-gap-cap { fill: color-mix(in srgb, #fff 45%, var(--years-reference)); }
+.pepper-years-gap.is-latest, .pepper-years-gap.is-active { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brand-leaf) 55%, transparent)); }
+.pepper-years-gap.is-below.is-latest, .pepper-years-gap.is-below.is-active { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--years-reference) 55%, transparent)); }
+.pepper-years-gap.is-quiet { opacity: .35; }
+:where(:root:not([data-theme="dark"])) .pepper-years-gap-cap { opacity: .7; }
 .pepper-years-chart g { transition: opacity .15s ease; }
 .pepper-years-chart g.is-quiet, .pepper-years-callout.is-quiet { opacity: .18; }
 .pepper-years-chart .pepper-years-callout { position: absolute; display: grid; align-content: center; justify-items: center; margin: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: color-mix(in srgb, var(--surface) 94%, transparent); box-shadow: 0 8px 20px -12px rgb(0 0 0 / 45%); font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; pointer-events: none; transition: opacity .15s ease; }
@@ -457,4 +463,18 @@
   .pepper-record { grid-template-columns: minmax(0, 8fr) minmax(300px, 5fr); grid-template-rows: auto 1fr; }
   .pepper-record > .pepper-year-card { grid-column: 2; grid-row: 1 / span 2; }
   .pepper-record > .home-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+}
+
+/* Lit bars (same finish as the arrivals, the year-gap columns and the rank bars in crop-pages.css): faded at the base,
+   bright at the tip, a fine light edge on top and a shade below. The current year glows. */
+.pepper-versus-bar { height: 9px; background: color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 18%), inset 0 0 0 1px color-mix(in srgb, var(--ink) 5%, transparent); }
+.pepper-versus-bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--brand-leaf) 34%, transparent), var(--brand-leaf));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 -1px 0 rgb(0 0 0 / 16%); }
+.pepper-versus .is-apart .pepper-versus-bar i, .pepper-trust.is-doubtful .pepper-versus-bar i { background: linear-gradient(90deg, color-mix(in srgb, #d97706 34%, transparent), #d97706); }
+@container rate-cards (min-width: 900px) {
+  .pepper-year-card .town-history-years li::before { height: 10px; background: linear-gradient(90deg, color-mix(in srgb, var(--brand-leaf) 34%, transparent), var(--brand-leaf));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 -1px 0 rgb(0 0 0 / 16%); }
+  .pepper-year-card .town-history-years li.is-current::before { background: linear-gradient(90deg, color-mix(in srgb, var(--brand-leaf) 45%, transparent), color-mix(in srgb, #fff 12%, var(--brand-leaf))) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), inset 0 -1px 0 rgb(0 0 0 / 16%), 0 0 12px -2px var(--glow-color); }
 }
