@@ -211,8 +211,8 @@ small { font-size: 11px; color: var(--muted); }
 @media (pointer: coarse) {
   .crop-menu > button { min-height: 42px; }
   /* Compact to look at, 44px to touch: the area around each top-bar control answers for it. */
-  .topbar :is(.icon-button, .language-toggle button, .breadcrumb-link, .crop-menu > button, .topbar-brand), a.glance-source { position: relative; }
-  .topbar :is(.icon-button, .language-toggle button, .breadcrumb-link, .crop-menu > button, .topbar-brand)::before, a.glance-source::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+  .topbar :is(.icon-button, .language-toggle button, .breadcrumb-link, .crop-menu > button, .topbar-brand, .select-trigger, .market-tools-toggle), a.glance-source { position: relative; }
+  .topbar :is(.icon-button, .language-toggle button, .breadcrumb-link, .crop-menu > button, .topbar-brand, .select-trigger, .market-tools-toggle)::before, a.glance-source::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
   .main-nav .nav-link, .rate-card .rate-more-toggle { min-height: 44px; }
 }
 /* Small screens: the open menu spans the bar instead of hanging off the button, so it never runs past the edge. */

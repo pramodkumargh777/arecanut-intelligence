@@ -13,7 +13,9 @@ import { GUIDE_PATH, VARIETY_HUB_PATH } from "./guides";
 import { PEPPER_GUIDE_PATH, PEPPER_PATH, pepperPlaceFromPath, pepperTownPath, type PepperPlace } from "./pepper";
 
 export type SeoText = { title: string; description: string };
-export type SeoPage = { path: string; label: { kn: string; en: string }; kn: SeoText; en: SeoText };
+export type SeoPage = { path: string; label: { kn: string; en: string }; kn: SeoText; en: SeoText;
+  /** Opens normally, but is kept out of search results and the sitemap. */
+  noindex?: boolean };
 
 export const SEO_PAGES: SeoPage[] = [
   {
@@ -285,11 +287,11 @@ export function pepperTownSeo(place: PepperPlace): SeoPage {
   // With an older spelling in the title, "pepper price" keeps it from being cut off in a results page.
   const crop = place.alias ? "pepper" : "black pepper";
   return {
-    path: pepperTownPath(place.slug), label: { kn: `${place.kn} ಕಾಳುಮೆಣಸು ಧಾರಣೆ`, en: `${place.en} black pepper price` },
+    path: pepperTownPath(place.slug), noindex: place.history === "few" || undefined, label: { kn: `${place.kn} ಕಾಳುಮೆಣಸು ಧಾರಣೆ`, en: `${place.en} black pepper price` },
     kn: { title: `${place.kn} ಕಾಳುಮೆಣಸು ಬೆಲೆ ಇಂದು · ${en} ${crop} price`,
-      description: `${place.kn} ಎಪಿಎಂಸಿ ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ ಕೆ.ಜಿ.ಗೆ, ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೋಲಿಕೆ, ವರ್ಷವಾರು ಇತಿಹಾಸ.` },
+      description: `${place.kn} ಎಪಿಎಂಸಿ ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ ಕೆ.ಜಿ.ಗೆ, ಉಲ್ಲೇಖ ದರಕ್ಕೆ ಹೋಲಿಕೆ${place.history ? "" : ", ವರ್ಷವಾರು ಇತಿಹಾಸ"}.` },
     en: { title: `${en} black pepper price today per kg | Areca Pulse`,
-      description: `The latest black pepper (kalu menasu) price per kg at ${place.en} APMC, ${place.district.en}, how it compares with Karnataka's reference price, and its history year by year.` },
+      description: `The latest black pepper (kalu menasu) price per kg at ${place.en} APMC, ${place.district.en}, ${place.history ? "and how it compares with Karnataka's reference price" : "how it compares with Karnataka's reference price, and its history year by year"}.` },
   };
 }
 

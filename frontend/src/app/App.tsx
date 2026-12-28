@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { AppShell } from "../components/AppShell";
 import { AppErrorBoundary } from "../components/AppErrorBoundary";
 import { LoadingState } from "../components/State";
+import { useCommodity } from "../services/commodity";
+import { PEPPER_COMMODITY_CODE } from "../services/pepper";
 import { MarketDataPage } from "../pages/CooperativeMarketPage";
 import { LanguageProvider } from "../services/language";
 
@@ -27,9 +29,15 @@ const NotFoundPage = lazy(() => import("../pages/NotFoundPage").then((module) =>
 const MarketPage = lazy(() => import("../pages/MarketPage").then((module) => ({ default: module.MarketPage })));
 const MarketIndexPage = lazy(() => import("../pages/MarketPage").then((module) => ({ default: module.MarketIndexPage })));
 const PepperPage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperPage })));
+const PepperTownsPage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperTownsPage })));
 const PepperTownPage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperTownPage })));
 const PepperGuidePage = lazy(() => import("../pages/PepperPages").then((module) => ({ default: module.PepperGuidePage })));
 const ForecastsPage = lazy(() => import("../pages/ForecastsPage").then((module) => ({ default: module.ForecastsPage })));
+
+/** "Rates by town" for the crop chosen in the top bar. */
+function TownList() {
+  return useCommodity().code === PEPPER_COMMODITY_CODE ? <PepperTownsPage /> : <MarketIndexPage />;
+}
 
 export function App() {
   return (
@@ -43,7 +51,7 @@ export function App() {
           <Route path="guide/rashi-vs-chali" element={<Suspense fallback={<LoadingState />}><RashiChaliGuidePage /></Suspense>} />
           <Route path="variety/:key" element={<Suspense fallback={<LoadingState />}><HomePage /></Suspense>} />
           {/* One page per town, for searches such as "Sirsi adike rate". */}
-          <Route path="market" element={<Suspense fallback={<LoadingState />}><MarketIndexPage /></Suspense>} />
+          <Route path="market" element={<Suspense fallback={<LoadingState />}><TownList /></Suspense>} />
           <Route path="market/:slug" element={<Suspense fallback={<LoadingState />}><MarketPage /></Suspense>} />
           {/* Black pepper, which arecanut gardens grow on the palms: its price, one page per APMC, and a guide. */}
           <Route path="black-pepper" element={<Suspense fallback={<LoadingState />}><PepperPage /></Suspense>} />

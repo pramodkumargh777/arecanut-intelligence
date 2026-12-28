@@ -282,33 +282,40 @@ export function dryFromGreen(greenKg: number, referencePerQuintal: number) {
 
 /* ---------- places ---------- */
 
-export type PepperPlace = { slug: string; en: string; kn: string; alias?: string; district: { en: string; kn: string }; market: string };
+export type PepperPlace = {
+  slug: string; en: string; kn: string; alias?: string; district: { en: string; kn: string }; market: string;
+  /** "new": first reported in 2026, so there are no past years to promise. "few": also under 5 reports, so kept out of search. */
+  history?: "new" | "few";
+};
 
-const HASSAN = { en: "Hassan", kn: "ಹಾಸನ" };
+const HASSAN = { en: "Hassan", kn: "ಹಾಸನ" }, MANDYA = { en: "Mandya", kn: "ಮಂಡ್ಯ" };
 /** Pepper APMCs that are not arecanut towns, so they are not in MARKET_PLACES. */
 const PEPPER_ONLY: PepperPlace[] = [
   { slug: "sakleshpur", en: "Sakleshpur", kn: "ಸಕಲೇಶಪುರ", alias: "Sakaleshpura", district: HASSAN, market: "Sakaleshpura APMC" },
   { slug: "belur", en: "Belur", kn: "ಬೇಲೂರು", district: HASSAN, market: "Belur APMC" },
   { slug: "hassan", en: "Hassan", kn: "ಹಾಸನ", district: HASSAN, market: "Hassan APMC" },
+  { slug: "kushalnagar", en: "Kushalnagar", kn: "ಕುಶಾಲನಗರ", district: { en: "Kodagu", kn: "ಕೊಡಗು" }, market: "APMC Somavarpet Head Quarter Kushalnagar", history: "new" },
+  { slug: "doddaballapur", en: "Doddaballapur", kn: "ದೊಡ್ಡಬಳ್ಳಾಪುರ", district: { en: "Bengaluru Rural", kn: "ಬೆಂಗಳೂರು ಗ್ರಾಮಾಂತರ" }, market: "Doddaballapur APMC", history: "new" },
+  { slug: "bengaluru", en: "Bengaluru", kn: "ಬೆಂಗಳೂರು", alias: "Bangalore", district: { en: "Bengaluru Urban", kn: "ಬೆಂಗಳೂರು ನಗರ" }, market: "Bengaluru APMC", history: "new" },
+  { slug: "malur", en: "Malur", kn: "ಮಾಲೂರು", district: { en: "Kolar", kn: "ಕೋಲಾರ" }, market: "Malur APMC", history: "few" },
+  { slug: "mandya", en: "Mandya", kn: "ಮಂಡ್ಯ", district: MANDYA, market: "Mandya APMC", history: "few" },
+  { slug: "srirangapattana", en: "Srirangapattana", kn: "ಶ್ರೀರಂಗಪಟ್ಟಣ", district: MANDYA, market: "Srirangapattana APMC", history: "few" },
+  { slug: "vijayapura", en: "Vijayapura", kn: "ವಿಜಯಪುರ", alias: "Bijapur", district: { en: "Vijayapura", kn: "ವಿಜಯಪುರ" }, market: "Vijayapura APMC", history: "few" },
 ];
-/**
- * Towns with a pepper page: APMCs with at least 20 reports in the 12 months to December 2026 and several years of
- * history. Others (Kushalnagar and Mysuru began in 2026) are listed with their price but have no page of their own.
- */
-const PAGE_SLUGS = ["sirsi", "siddapur", "yellapur", "sagara", "shivamogga", "thirthahalli", "kumta", "madikeri", "gonikoppal", "somwarpet",
-  "chikkamagaluru", "mudigere", "koppa", "sakleshpur", "belur", "hassan", "puttur", "sullia", "belthangady", "bantwal", "mangaluru", "karkala"];
+/** Every APMC that reported pepper in the 12 months to December 2026 has a page, so every row of the town list opens one. */
+const PAGE_SLUGS = ["sirsi", "siddapur", "yellapur", "sagara", "shivamogga", "thirthahalli", "hosanagara", "bhadravathi", "kumta", "madikeri", "gonikoppal", "somwarpet",
+  "kushalnagar", "chikkamagaluru", "mudigere", "koppa", "kadur", "sakleshpur", "belur", "hassan", "puttur", "sullia", "belthangady", "bantwal", "mangaluru", "karkala",
+  "channagiri", "mysuru", "bengaluru", "doddaballapur", "malur", "mandya", "srirangapattana", "vijayapura"];
+/** Arecanut towns whose pepper reports are as young as those marked above. */
+const YOUNG: Record<string, PepperPlace["history"]> = { mysuru: "new", bhadravathi: "few" };
 const KNOWN: PepperPlace[] = [
-  ...MARKET_PLACES.flatMap(({ apmc, slug, en, kn, alias, district }) => apmc ? [{ slug, en, kn, alias, district, market: apmc }] : []), ...PEPPER_ONLY];
+  ...MARKET_PLACES.flatMap(({ apmc, slug, en, kn, alias, district }) => apmc ? [{ slug, en, kn, alias, district, market: apmc, history: YOUNG[slug] }] : []), ...PEPPER_ONLY];
 export const PEPPER_PLACES: PepperPlace[] = PAGE_SLUGS.map((slug) => KNOWN.find((place) => place.slug === slug)!);
+/** The towns with enough reports to be listed for search engines and in the page's own index of towns. */
+export const PEPPER_LISTED = PEPPER_PLACES.filter((place) => place.history !== "few");
 
-/** Names of APMCs that report pepper but have no page. */
-const OTHER_NAMES: Record<string, { en: string; kn: string }> = {
-  "APMC Somavarpet Head Quarter Kushalnagar": { en: "Kushalnagar", kn: "ಕುಶಾಲನಗರ" }, "Doddaballapur APMC": { en: "Doddaballapur", kn: "ದೊಡ್ಡಬಳ್ಳಾಪುರ" },
-  "Bengaluru APMC": { en: "Bengaluru", kn: "ಬೆಂಗಳೂರು" }, "Malur APMC": { en: "Malur", kn: "ಮಾಲೂರು" }, "Mandya APMC": { en: "Mandya", kn: "ಮಂಡ್ಯ" },
-  "Srirangapattana APMC": { en: "Srirangapattana", kn: "ಶ್ರೀರಂಗಪಟ್ಟಣ" }, "Vijayapura APMC": { en: "Vijayapura", kn: "ವಿಜಯಪುರ" },
-};
 export const pepperMarketName = (market: string): { en: string; kn: string } =>
-  KNOWN.find((place) => place.market === market) ?? OTHER_NAMES[market] ?? { en: market.replace(/\s*APMC\s*/, ""), kn: market.replace(/\s*APMC\s*/, "") };
+  KNOWN.find((place) => place.market === market) ?? { en: market.replace(/\s*APMC\s*/, ""), kn: market.replace(/\s*APMC\s*/, "") };
 export const pepperPlaceOf = (market: string) => PEPPER_PLACES.find((place) => place.market === market);
 export const pepperPlaceFromPath = (path: string) => PEPPER_PLACES.find((place) => pepperTownPath(place.slug) === path);
 
@@ -323,3 +330,21 @@ export const pepperRedirects = () => [
   ...["/pepper", "/kalu-menasu", "/kari-menasu"].map((path) => `${path} ${PEPPER_PATH} 301`),
   ...PEPPER_PLACES.flatMap((place) => aliasesOf(place).map((alias) => `${pepperTownPath(alias)} ${pepperTownPath(place.slug)} 301`)),
 ];
+
+/** The cooperatives whose pepper rates a town's page shows. */
+export const pepperSources = (slug: string) => {
+  const branches = MARKET_PLACES.find((place) => place.slug === slug)?.branches;
+  return [...new Set(PEPPER_COOPERATIVES.map((item) => item.source))].filter((source) => branches?.[source]);
+};
+
+/**
+ * Where a page written for arecanut leads once black pepper is chosen: the pepper page that answers the same question.
+ * Undefined for pages that show either crop themselves (compare, prices, trends) or that have no pepper data.
+ */
+export function pepperAddress(pathname: string): string | undefined {
+  const own: Record<string, string> = { "/": PEPPER_PATH, "/monthly-trends": PEPPER_PATH, "/sell-or-hold": `${PEPPER_PATH}#pepper-at-wait`, "/decision-tools": `${PEPPER_PATH}#pepper-at-check` };
+  const town = /^\/market\/([^/]+)$/.exec(pathname)?.[1];
+  if (!town) return own[pathname];
+  const place = pepperPlaceBySlug(town);
+  return place ? pepperTownPath(place.slug) : `/market?commodity=${PEPPER_COMMODITY_CODE}`;
+}

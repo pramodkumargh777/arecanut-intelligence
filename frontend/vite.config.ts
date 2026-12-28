@@ -17,7 +17,7 @@ import { FRESH_SEARCH_TOWNS, FRESH_VARIETY, freshTownText, isFreshRate, isFreshS
 import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE, type ApmcRate, type ArrivalDays, type ArrivalDayRow } from "./src/services/apmcRates";
 
 import { MONTH_NAMES_KN } from "../shared/dates";
-import { latestQuotes, PEPPER_FILE, PEPPER_GUIDE_PATH, PEPPER_PATH, PEPPER_PLACES, pepperRedirects, pepperTownFile, pepperTownPath, referenceOn } from "./src/services/pepper";
+import { latestQuotes, PEPPER_FILE, PEPPER_GUIDE_PATH, PEPPER_LISTED, PEPPER_PATH, PEPPER_PLACES, pepperRedirects, pepperTownFile, pepperTownPath, referenceOn } from "./src/services/pepper";
 import { loadPepper, pepperGuideHtml, pepperHubHtml, pepperLead, pepperQuestions, pepperTownHtml, pepperTownQuestions, type PepperBuild } from "./pepper-build";
 import { linkableUrl } from "./src/services/sourceLinks";
 
@@ -33,7 +33,7 @@ const DEFAULT_SITE_URL = "https://adikenaadi.com";
 /** Public pages listed in the sitemap. Workspace and data-quality pages are private to each visitor or reviewer. */
 const MARKET_PAGES = [MARKETS_SEO, ...MARKET_PLACES.map(marketSeo)];
 const PEPPER_TOWN_PAGES = PEPPER_PLACES.map(pepperTownSeo);
-const SITEMAP_PATHS = [...SEO_PAGES, ...MARKET_PAGES, ...PEPPER_TOWN_PAGES].map((page) => page.path);
+const SITEMAP_PATHS = [...SEO_PAGES, ...MARKET_PAGES, ...PEPPER_TOWN_PAGES].filter((page) => !page.noindex).map((page) => page.path);
 const PEPPER_ARCHIVE = "../data-platform/forecasting/daily_archive_black_pepper";
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -508,7 +508,7 @@ function townAbout(place: MarketPlace, rows: PlaceRate[], recent: Recent | null)
   const links = [
     ...[...new Set(rows.map((row) => row.key).filter((key): key is string => !!key))].slice(0, 7)
       .map((key) => VARIETIES.find((variety) => variety.key === key)!).map((variety) => ({ path: varietySeo(variety).path, label: { kn: `${variety.kn} ಧಾರಣೆ`, en: `${variety.en} rate` } })),
-    ...PEPPER_PLACES.filter((item) => item.market === place.apmc).map((item) => ({ path: pepperTownPath(item.slug), label: { kn: `${item.kn} ಕಾಳುಮೆಣಸು ಧಾರಣೆ`, en: `${item.en} black pepper price` } })),
+    ...PEPPER_LISTED.filter((item) => item.market === place.apmc).map((item) => ({ path: pepperTownPath(item.slug), label: { kn: `${item.kn} ಕಾಳುಮೆಣಸು ಧಾರಣೆ`, en: `${item.en} black pepper price` } })),
     ...(rows.length && !hasFreshRow ? [{ path: "/variety/fresh-green", label: { kn: "ಹಸಿರು / ಹಸಿ ಅಡಿಕೆ ಧಾರಣೆ", en: "Hasi adike (fresh green) rate" } }] : []),
   ];
   return { title: { kn: `${place.kn} ಮಾರುಕಟ್ಟೆ ಬಗ್ಗೆ`, en: `About ${place.en}'s market` }, paragraphs, links };
@@ -737,7 +737,8 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         }
         structured = [webPageJsonLd(siteUrl, page, modified), ...structured];
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, pageHtml(home, siteUrl, page, [...varietyPages, ...MARKET_PAGES], content, structured));
+        const html = pageHtml(home, siteUrl, page, [...varietyPages, ...MARKET_PAGES], content, structured);
+        writeFileSync(file, page.noindex ? html.replace("</head>", `  <meta name="robots" content="noindex" />\n  </head>`) : html);
       };
       const allDates = [...rates.values()].flat().map((row) => row.reporting_date);
       const homeDates = VARIETIES.filter((variety) => variety.everyday).flatMap((variety) => (rates.get(variety.key) ?? []).map((row) => row.reporting_date));
