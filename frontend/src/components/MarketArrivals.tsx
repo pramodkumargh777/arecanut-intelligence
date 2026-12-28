@@ -172,6 +172,8 @@ export function TownArrivals({ place }: { place: MarketPlace }) {
   const headingId = useId();
   const data = query.data;
   const row = place.apmc ? data?.markets.find((market) => market.market === place.apmc) : undefined;
+  // Nine towns in ten have a figure, so its place is kept while it loads and the prices below stay still.
+  if (place.apmc && query.isPending) return <section className="rate-card arrivals-strip is-waiting" aria-hidden="true"><span className="skeleton-bar" /><span className="skeleton-bar skeleton-bar-price" /></section>;
   // Nothing reported in the last 7 days: no strip, rather than a figure weeks old.
   if (!place.apmc || !data?.latest_date || !row || row.week_days === 0) return null;
   const market = copy.apmc(language === "kn" ? place.kn : place.en);

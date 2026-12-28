@@ -15,6 +15,7 @@ import { gradeOf, guidePhotoPath, guidePhotos, LICENCE_URLS, type CropGuideData,
 import { defineCopy, type Language, useLanguage } from "../services/language";
 import { detrended, PEPPER_FILE, type PepperHub } from "../services/pepper";
 import { readJson, SectionBar, sectionId, Sources } from "./CropParts";
+import { PageFaq } from "./PageFaq";
 import { useSlidingPill } from "./useSlidingPill";
 import "../guide.css";
 
@@ -257,6 +258,7 @@ export function CropGuide({ guide }: { guide: CropGuideData }) {
       <nav className="home-actions" aria-label={copy.next}><Link to={guide.hub}><strong>{copy.price}</strong><span>{copy.priceLead}</span><ArrowRight size={18} aria-hidden="true" /></Link>
         <Link to={`${guide.hub}/sell-or-wait`}><strong>{copy.sell}</strong><span>{copy.sellLead}</span><ArrowRight size={18} aria-hidden="true" /></Link></nav>
     </div>
+    <PageFaq path={guide.path} />
     <p className="panel-note guide-credits">{copy.photos}: {guidePhotos(guide).map((photo, index) => <span key={photo.file}>{index ? "; " : ""}<a href={photo.page} target="_blank" rel="noopener noreferrer">{photo.author}</a> (<a href={LICENCE_URLS[photo.licence]} target="_blank" rel="noopener noreferrer">{photo.licence}</a>)</span>)}. {copy.photoNote}.</p>
   </div>;
 }

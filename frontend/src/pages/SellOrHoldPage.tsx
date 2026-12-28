@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { calendarTodayIST, formatCalendarMonth, formatPeriodKannada, MONTH_NAMES_EN, MONTH_NAMES_KN, shiftCalendarMonth } from "../../../shared/dates";
 import { HOLD_HORIZONS, holdBreakEvenPercent, holdHistory, MIN_HOLD_YEARS, type HoldPoint, priceContext, type PriceContext, seasonalPattern, stagedSelling } from "../../../shared/hold-history";
 import { ErrorState, LoadingState } from "../components/State";
+import { PageFaq } from "../components/PageFaq";
 import { HoldOutcomeChart } from "../components/HoldOutcomeChart";
 import { SelectField } from "../components/SelectPopover";
 import { SellingPlans, signedPercent } from "../components/SellingPlans";
@@ -158,7 +159,7 @@ const rupees = (value: number) => `₹${Math.round(value).toLocaleString("en-IN"
  * A crop with its own price history (services/crops.ts). `months` are ₹ a quintal, as the cost sums need; `format` writes
  * them in the crop's own unit. `seasonPoints` are the months with the long climb removed, for reading the season.
  */
-export type HoldCrop = {
+export type HoldCrop = { path: string;
   name: string; months: [month: string, perQuintal: number][] | null; seasonPoints: { reporting_month: string; weighted_price: number }[]; pending: boolean; retry: () => void;
   format: (perQuintal: number) => string; latest: (price: string, month: string) => string; note: string; source: string;
 };
@@ -263,7 +264,7 @@ export function SellOrHoldPage({ crop }: { crop?: HoldCrop } = {}) {
       <p className="rate-caption">{phone ? latestText && `${latestText}.` : <>{hiddenCount > 0 ? `${copy.hidden(hiddenCount)} ` : ""}{latestText ? `${latestText}.` : ""}</>}</p>
     </section>
 
-    {(crop ? crop.pending : query.isLoading) ? <LoadingState label={copy.loading} /> : crop && !crop.months ? <ErrorState error={new Error(copy.failed)} onRetry={crop.retry} /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : !history?.years.length ? <p className="rate-empty">{copy.noData}</p> : <>
+    {(crop ? crop.pending : query.isLoading) ? <div className="hold-waiting"><LoadingState label={copy.loading} /></div> : crop && !crop.months ? <ErrorState error={new Error(copy.failed)} onRetry={crop.retry} /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : !history?.years.length ? <p className="rate-empty">{copy.noData}</p> : <>
       {context ? <div className={`hold-insight-frame ${swap}`}><section className="hold-season hold-insight" aria-label={copy.insightTitle}>
         {context.band === "below" ? <TrendingDown size={18} aria-hidden="true" /> : context.band === "above" ? <TrendingUp size={18} aria-hidden="true" /> : <Minus size={18} aria-hidden="true" />}
         <div><div className="hold-insight-body">
@@ -338,5 +339,6 @@ export function SellOrHoldPage({ crop }: { crop?: HoldCrop } = {}) {
 
     {/* Supply beside the price record: when arecanut usually reaches the yards (KRAMA daily arrivals). */}
     {!crop && <ArrivalSeasonCard />}
+    {crop && <PageFaq path={crop.path} />}
   </div>;
 }

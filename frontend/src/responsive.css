@@ -58,7 +58,7 @@
   .hold-summary > li:nth-last-child(2) { grid-column: auto / span 2; }
   .hold-summary > li:last-child { grid-column: 2 / span 2; }
   /* Slides in; on close, visibility waits for the slide to finish so the drawer leaves the tab order only then. */
-  .sidebar { width: 260px; transform: translateX(-100%); visibility: hidden; overflow-y: auto; transition: transform .2s ease, visibility 0s linear .2s; }
+  .sidebar { width: min(312px, 86vw); transform: translateX(-100%); visibility: hidden; overflow-y: auto; transition: transform .2s ease, visibility 0s linear .2s; }
   .sidebar-open { transform: none; visibility: visible; transition: transform .2s ease, visibility 0s; }
   .mobile-scrim { animation: fade-in .2s ease; display: block; position: fixed; inset: 0; background: rgba(24, 24, 27, .4); border: 0; z-index: 29; }
   .mobile-close { display: grid; margin-left: auto; }

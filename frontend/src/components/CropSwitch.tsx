@@ -4,10 +4,14 @@ import { Link } from "react-router-dom";
 import arecanutImage from "../assets/crops/arecanut.webp";
 import pepperImage from "../assets/crops/black-pepper.webp";
 import cardamomImage from "../assets/crops/cardamom.webp";
+import arecanutTile from "../assets/crops/arecanut-tile.webp";
+import pepperTile from "../assets/crops/black-pepper-tile.webp";
+import cardamomTile from "../assets/crops/cardamom-tile.webp";
 import { CROPS, samePageFor, type CropKey } from "../services/crops";
 import { useLanguage } from "../services/language";
 
 const IMAGES: Record<CropKey, string> = { arecanut: arecanutImage, pepper: pepperImage, cardamom: cardamomImage };
+const TILES: Record<CropKey, string> = { arecanut: arecanutTile, pepper: pepperTile, cardamom: cardamomTile };
 export const CROP_CHOICES = CROPS.map((crop) => ({ ...crop, image: IMAGES[crop.key] }));
 
 /**
@@ -49,9 +53,10 @@ export function CropSwitch({ current, pathname }: { current: CropKey; pathname: 
   </nav>;
 }
 
-/** The same choice as pictures at the top of the phone menu, for pages whose top bar names a town instead. */
+/** The same choice as photo cards at the top of the phone menu; the chosen crop has a lime border and a tick. */
 export function DrawerCrops({ current, pathname, onChoose }: { current: CropKey; pathname: string; onChoose: () => void }) {
   const { language } = useLanguage();
   return <nav className="drawer-crops" aria-label={language === "kn" ? "ಬೆಳೆ ಆಯ್ಕೆ" : "Choose a crop"}>{CROP_CHOICES.map((crop) => <Link key={crop.key} to={samePageFor(crop, pathname)} aria-current={crop.key === current ? "true" : undefined} onClick={onChoose}>
-    <img src={crop.image} alt="" width={36} height={36} decoding="async" />{crop.name[language]}</Link>)}</nav>;
+    <img src={TILES[crop.key]} alt="" width={288} height={216} loading="lazy" decoding="async" /><span>{crop.name[language]}</span>
+    {crop.key === current && <i aria-hidden="true"><Check size={14} /></i>}</Link>)}</nav>;
 }

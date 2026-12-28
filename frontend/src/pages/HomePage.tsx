@@ -587,6 +587,9 @@ export function HomePage() {
   });
   // The price watch compares against the best cooperative average in the latest reports (each source on its own date).
   const watchBest: WatchBest = glance.reduce<WatchBest>((top, { source, latest, high }) => !top || high > top.price ? { price: high, source: source.en, date: dateText(latest, language) } : top, null);
+  // Each cooperative's tile holds its place until its rates arrive, so the prices below are not pushed down three times.
+  const waitingFor = (source: CooperativeSource) => requests.some((request, index) => request.source === source && queries[index].isPending);
+  const waitingTile = (key: string) => <li key={key} className="glance-tile is-waiting" aria-hidden="true"><span className="skeleton-bar skeleton-bar-thin" /><span className="skeleton-bar skeleton-bar-price" /><span className="skeleton-bar" /></li>;
   const shareLabels = { share: copy.share, opening: copy.shareOpening, shared: copy.shareDone, whatsapp: copy.shareWhatsapp };
   // Rows outside the collapsed set animate in when the card is expanded and out when it is collapsed.
   const reveal = (key: string, row: CooperativeQuote, collapsed: CooperativeQuote[]) => collapsed.includes(row) ? undefined : cards[key] === "closing" ? "out" as const : "in" as const;
@@ -624,13 +627,15 @@ export function HomePage() {
         </div>
       </li>;
     })}</ul>
-  </section> : !townLoading && <p className="home-note home-note-callout">{copy.townEmpty(townName)}</p>);
+  </section> : townLoading ? <section className="glance" aria-busy="true"><header className="glance-head"><h2>{copy.glanceTownTitle(varietyName(variety), townName)}</h2></header>
+    <ul className="glance-tiles">{[...shownSources.map((source) => source.key), ...(town.apmc ? ["apmc"] : [])].map(waitingTile)}</ul></section> : <p className="home-note home-note-callout">{copy.townEmpty(townName)}</p>);
   return <div className="page-stack home" lang={language}>
     <section className="home-hero">
       <div><h1>{copy.title}</h1><p>{copy.subtitle}</p></div>
       {/* The report date, and beside it the WhatsApp Channel that brings these rates every morning. The footer's
           WhatsApp panel is for reporting a wrong rate, so the invitation lives up here, small, where it reads differently. */}
       <div className="home-hero-side">
+        {!newest && coopPending && <p className="home-date-pill" style={{ visibility: "hidden" }} aria-hidden="true"><span>&nbsp;</span></p>}
         {newest && <ReportDatePill newest={newest} old={newestAge !== null && newestAge > 2}>
           <span><span className="label-full">{copy.latestPill}</span><span className="label-short" aria-hidden="true">{copy.latestPillShort}</span>: <time dateTime={newest}><strong>{dateText(newest, language)}</strong></time> · {ageText(newestAge ?? 0, language)}</span></ReportDatePill>}
         <a className="home-follow-link" href={CONTACT.whatsappChannel} target="_blank" rel="noopener noreferrer" aria-label={copy.followAria}>
@@ -670,17 +675,20 @@ export function HomePage() {
     </div>
     {variety.note && <p className="home-note home-note-callout">{variety.note[language]}</p>}
 
-    {town ? townGlance : glance.length > 0 && <section className="glance" aria-labelledby="glance-heading">
+    {town ? townGlance : (glance.length > 0 || publishing.some((source) => waitingFor(source.key))) && <section className="glance" aria-labelledby="glance-heading">
       <header className="glance-head"><h2 id="glance-heading">{copy.glanceTitle(varietyName(variety))}</h2><p>{copy.glanceHint}</p>
         {/* Phones: the summary is what most people forward, so it gets its own share at the top. Desktop shares per card. */}
-        <span className="glance-share"><ShareButton labels={shareLabels} ariaLabel={copy.shareGlanceAria} title={copy.shareGlanceTitle(varietyName(variety))} message={() => shareMessage({
+        <span className="glance-share" style={glance.length ? undefined : { visibility: "hidden" }}><ShareButton labels={shareLabels} ariaLabel={copy.shareGlanceAria} title={copy.shareGlanceTitle(varietyName(variety))} message={() => shareMessage({
           title: copy.shareGlanceTitle(varietyName(variety)),
           // Each cooperative stays on its own line with its own date; their averages are never combined.
           lines: glance.map(({ source, latest, low, high }) => ({ place: source.en, price: low === high ? rupees(low) : `${rupees(low)} – ${rupees(high)}`, date: dateText(latest, language) })),
           more: copy.shareMore, note: copy.shareGlanceNote, url: varietyShareUrl(variety.key),
         })} /></span></header>
       {/* One tile per cooperative, never merged: each works out its average differently. */}
-      <ul className="glance-tiles">{glance.map(({ source, latest, low, high, count, breadth }) => {
+      <ul className="glance-tiles" aria-busy={publishing.some((source) => waitingFor(source.key))}>{publishing.map((cooperative) => {
+        const entry = glance.find((item) => item.source.key === cooperative.key);
+        if (!entry) return waitingFor(cooperative.key) ? waitingTile(cooperative.key) : null;
+        const { source, latest, low, high, count, breadth } = entry;
         const trend = breadth.median_percent === null ? null
           : breadth.up > breadth.down ? { text: copy.mostlyUp, className: "hold-up", Icon: ArrowUp }
           : breadth.down > breadth.up ? { text: copy.mostlyDown, className: "hold-down", Icon: ArrowDown }

@@ -22,7 +22,8 @@ import { CARDAMOM_FILE, CARDAMOM_GUIDE_PATH, CARDAMOM_PATH, cardamomRedirects } 
 import { cropOfPath } from "./src/services/crops";
 import { latestQuotes, PEPPER_FILE, PEPPER_GUIDE_PATH, PEPPER_LISTED, PEPPER_PATH, PEPPER_PLACES, pepperRedirects, pepperTownPath, referenceOn } from "./src/services/pepper";
 import { cardamomCompareHtml, cardamomFiles, cardamomGuideHtml, cardamomHubHtml, cardamomLead, cardamomPricesHtml, cardamomQuestions, cardamomSellHtml, loadCardamom, type CardamomBuild } from "./cardamom-build";
-import { CARDAMOM_GUIDE_DATA, guidePhotoPath, PEPPER_GUIDE_DATA, type CropGuideData } from "./src/services/cropGuides";
+import { cropPagesFaq, GUIDE_FAQ } from "./src/services/cropFaq";
+import { CARDAMOM_GUIDE_DATA, guidePhotoPath, guidePhotos, PEPPER_GUIDE_DATA, type CropGuideData } from "./src/services/cropGuides";
 import { loadPepper, pepperFiles, pepperGuideHtml, pepperHubHtml, pepperLead, pepperPagesHtml, pepperQuestions, pepperTownHtml, pepperTownQuestions, type PepperBuild } from "./pepper-build";
 import { linkableUrl } from "./src/services/sourceLinks";
 
@@ -141,6 +142,11 @@ function rateTable(rows: Rate[]) {
   return `<table><thead><tr><th>ಸಂಘ · Cooperative</th><th>ಶಾಖೆ · Branch</th><th>ದಿನಾಂಕ · Date</th><th>ಸರಾಸರಿ · Average</th><th>ಕನಿಷ್ಠ – ಗರಿಷ್ಠ · Range</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
+const HOME_LINKS = [
+  [PEPPER_PATH, "ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper price today"], [CARDAMOM_PATH, "ಇಂದಿನ ಏಲಕ್ಕಿ ಧಾರಣೆ · Cardamom price today"], ["/sell-or-hold", "ಅಡಿಕೆ ಈಗ ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ? · Sell arecanut now or wait?"],
+  [GUIDE_PATH, "ರಾಶಿ ಮತ್ತು ಚಾಲಿ ವ್ಯತ್ಯಾಸ · Rashi and Chali compared"], [PEPPER_GUIDE_PATH, "ಕಾಳುಮೆಣಸು ಕೊಯ್ಲು, ಒಣಗಿಸುವುದು · Harvesting and drying black pepper"], [CARDAMOM_GUIDE_PATH, "ಏಲಕ್ಕಿ ಕೊಯ್ಲು, ಒಣಗಿಸುವುದು · Harvesting and drying cardamom"],
+] as const;
+
 /** The home page: its heading and text, then the latest rates of the everyday varieties, each under its own heading. */
 function homeHtml(page: SeoPage, rates: Map<string, Rate[]>) {
   const sections = VARIETIES.filter((variety) => variety.everyday && rates.has(variety.key)).map((variety) => {
@@ -149,7 +155,7 @@ function homeHtml(page: SeoPage, rates: Map<string, Rate[]>) {
   }).join("");
   return `<main class="static-page"><h1>${escapeHtml(page.label.kn)} · ${escapeHtml(page.label.en)}</h1>`
     + `<p lang="kn">${escapeHtml(page.kn.description)}</p><p lang="en">${escapeHtml(page.en.description)}</p>`
-    + `<p><a href="${PEPPER_PATH}">ಇಂದಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper price today</a></p>${sections}`
+    + `${sections}<h2>ಇತರ ಬೆಳೆಗಳು ಮತ್ತು ಮಾರ್ಗದರ್ಶಿಗಳು · Other crops and guides</h2><ul>${HOME_LINKS.map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join("")}</ul>`
     + (sections ? `<p>ದರಗಳು ಮೂಲ ಪ್ರಕಟಿಸಿದಂತೆಯೇ, ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ. Rates as each cooperative publishes them, per quintal.</p>` : "") + `</main>`;
 }
 
@@ -446,9 +452,15 @@ function faqHtml(items: FaqItem[]) {
 /** schema.org BreadcrumbList: ಅಡಿಕೆ ನಾಡಿ › … › this page. */
 /** A harvest guide's head: its photo for link previews, and schema.org Article data naming the photo and the publisher. */
 function guideHead(siteUrl: string, page: SeoPage, guide: CropGuideData) {
-  const image: PageImage = { path: guidePhotoPath(guide.hero.file, ".jpg"), alt: `${guide.hero.alt.kn} · ${guide.hero.alt.en}` }, publisher = { "@type": "Organization", name: "ಅಡಿಕೆ ನಾಡಿ · Adike Naadi", url: `${siteUrl}/` };
-  return { image, article: { "@context": "https://schema.org", "@type": "Article", headline: `${guide.title.kn} · ${guide.title.en}`, description: page.kn.description, image: [`${siteUrl}${image.path}`], inLanguage: ["kn", "en"],
-    mainEntityOfPage: `${siteUrl}${page.path}`, dateModified: GUIDES_REVIEWED, author: publisher, publisher } };
+  const image = cropImage(guide);
+  return { image, article: articleJsonLd(siteUrl, page, `${guide.title.kn} · ${guide.title.en}`, [image.path, ...guidePhotos(guide).map((photo) => guidePhotoPath(photo.file))]) };
+}
+/** A crop's photo, which previews every one of its pages when a link is shared. */
+const cropImage = (guide: CropGuideData): PageImage => ({ path: guidePhotoPath(guide.hero.file, ".jpg"), alt: `${guide.hero.alt.kn} · ${guide.hero.alt.en}` });
+function articleJsonLd(siteUrl: string, page: SeoPage, headline: string, images: string[]) {
+  const publisher = { "@type": "Organization", name: "ಅಡಿಕೆ ನಾಡಿ · Adike Naadi", url: `${siteUrl}/` };
+  return { "@context": "https://schema.org", "@type": "Article", headline, description: page.kn.description, image: images.map((path) => `${siteUrl}${path}`), inLanguage: ["kn", "en"],
+    mainEntityOfPage: `${siteUrl}${page.path}`, dateModified: GUIDES_REVIEWED, author: publisher, publisher };
 }
 /** The day the guides' facts were last read against their sources. */
 const GUIDES_REVIEWED = "2026-12-28";
@@ -624,13 +636,16 @@ function hubHtml() {
     + `<p><a href="${GUIDE_PATH}">${escapeHtml(text.kn.guide)} · ${escapeHtml(text.en.guide)}</a></p>${groups}<p>${escapeHtml(text.kn.sources)} ${escapeHtml(text.en.sources)}</p></main>`;
 }
 
+/** The two grades' photos at addresses that stay the same, for image search; the app bundles its own copies. */
+const RASHI_CHALI_PHOTOS = [guidePhotoPath("arecanut-rashi"), guidePhotoPath("arecanut-chali")];
+
 /** The Rashi and Chali guide as plain HTML, the same text the page shows. */
 function guideHtml() {
   const guide = RASHI_CHALI_GUIDE;
   const both = (text: { kn: string; en: string }) => `<p lang="kn">${escapeHtml(text.kn)}</p><p lang="en">${escapeHtml(text.en)}</p>`;
   const rows = guide.table.rows.map((row) => `<tr><th scope="row">${escapeHtml(row.label.kn)} · ${escapeHtml(row.label.en)}</th><td>${escapeHtml(row.rashi.kn)} · ${escapeHtml(row.rashi.en)}</td><td>${escapeHtml(row.chali.kn)} · ${escapeHtml(row.chali.en)}</td></tr>`).join("");
   return `<main class="static-page"><h1>${escapeHtml(guide.title.kn)} · ${escapeHtml(guide.title.en)}</h1>${both(guide.intro)}`
-    + guide.sections.map((section) => `<h2>${escapeHtml(section.heading.kn)} · ${escapeHtml(section.heading.en)}</h2>${both(section.text)}`).join("")
+    + guide.sections.map((section, index) => `<h2>${escapeHtml(section.heading.kn)} · ${escapeHtml(section.heading.en)}</h2><img src="${RASHI_CHALI_PHOTOS[index]}" width="480" height="320" loading="lazy" alt="${escapeHtml(`${guide.kinds[index].name.kn} · ${guide.kinds[index].name.en}`)}">${both(section.text)}`).join("")
     + `<h2>${escapeHtml(guide.table.heading.kn)} · ${escapeHtml(guide.table.heading.en)}</h2><table><thead><tr><th></th><th>${escapeHtml(guide.table.columns.rashi.kn)} · ${escapeHtml(guide.table.columns.rashi.en)}</th><th>${escapeHtml(guide.table.columns.chali.kn)} · ${escapeHtml(guide.table.columns.chali.en)}</th></tr></thead><tbody>${rows}</tbody></table>`
     + `<h2>${escapeHtml(guide.prices.heading.kn)} · ${escapeHtml(guide.prices.heading.en)}</h2>${both(guide.prices.text)}`
     + `<p><a href="/variety/rashi">ರಾಶಿ ಅಡಿಕೆ ಧಾರಣೆ · Rashi arecanut price</a> · <a href="/variety/chali">ಚಾಲಿ ಅಡಿಕೆ ಧಾರಣೆ · Chali arecanut price</a></p>`
@@ -675,9 +690,10 @@ function writeDataFiles(outDir: string, files: Map<string, unknown>) {
 const CARDAMOM_KEYWORDS = ["cardamom price", "cardamom price today", "elakki price", "yelakki rate", "ಏಲಕ್ಕಿ ಬೆಲೆ", "ಏಲಕ್ಕಿ ಧಾರಣೆ", "Spices Board auction", "small cardamom"];
 
 /** The cardamom pages, their data files, questions and sitemap dates. */
-function writeCardamom(cardamom: CardamomBuild | null, { outDir, siteUrl, lastmod, faq, write }: {
+function writeCardamom(cardamom: CardamomBuild | null, { outDir, siteUrl, lastmod, faq, write: writePage }: {
   outDir: string; siteUrl: string; lastmod: Map<string, string>; faq: FaqFile; write: (page: SeoPage, content?: string, structured?: object[], image?: PageImage) => void;
 }) {
+  const write: typeof writePage = (page, content, structured, image = cropImage(CARDAMOM_GUIDE_DATA)) => writePage(page, content, structured, image);
   const seo = (path: string) => SEO_PAGES.find((page) => page.path === path)!, hubPage = seo(CARDAMOM_PATH), guidePage = seo(CARDAMOM_GUIDE_PATH);
   const crumb: [string, string] = [hubPage.label.kn, CARDAMOM_PATH];
   const others: [string, (build: CardamomBuild) => string][] = [["compare", cardamomCompareHtml], ["prices", cardamomPricesHtml], ["sell-or-wait", cardamomSellHtml]];
@@ -691,20 +707,23 @@ function writeCardamom(cardamom: CardamomBuild | null, { outDir, siteUrl, lastmo
   const newest = newestOf(cardamom.auctions.map((item) => item.date));
   lastmod.set(CARDAMOM_PATH, newest);
   faq[CARDAMOM_PATH] = cardamomQuestions(cardamom);
+  Object.assign(faq, cropPagesFaq({ key: "cardamom", months: cardamom.hub.months, today: cardamom.today, format: (price) => `₹${Math.round(price).toLocaleString("en-IN")}` }));
   const dated = { ...hubPage, kn: { ...hubPage.kn, description: `${cardamomLead(cardamom)}${hubPage.kn.description}` } };
   write(dated, cardamomHubHtml(cardamom), [breadcrumbs(siteUrl, [crumb]), datasetJsonLd(siteUrl, dated, { dateModified: newest, temporalCoverage: `${cardamom.hub.months[0][0]}/..`,
     variableMeasured: "Small cardamom auction price (INR per kg)", keywords: CARDAMOM_KEYWORDS })]);
   for (const [path, html] of others) {
     const page = seo(`${CARDAMOM_PATH}/${path}`);
     lastmod.set(page.path, newest);
-    write(page, html(cardamom), [breadcrumbs(siteUrl, [crumb, [page.label.kn, page.path]])]);
+    write(page, html(cardamom), [breadcrumbs(siteUrl, [crumb, [page.label.kn, page.path]]), ...(path === "prices" ? [datasetJsonLd(siteUrl, page, { dateModified: newest, temporalCoverage: `${cardamom.hub.months[0][0]}/..`,
+      variableMeasured: "Small cardamom auction price (INR per kg)", keywords: [...CARDAMOM_KEYWORDS, "cardamom price history", "cardamom price chart"] })] : [])]);
   }
 }
 
 /** The black pepper pages (hub, guide, one per town), their data files, questions and sitemap dates. */
-function writePepper(pepper: PepperBuild | null, { outDir, siteUrl, lastmod, faq, write }: {
+function writePepper(pepper: PepperBuild | null, { outDir, siteUrl, lastmod, faq, write: writePage }: {
   outDir: string; siteUrl: string; lastmod: Map<string, string>; faq: FaqFile; write: (page: SeoPage, content?: string, structured?: object[], image?: PageImage) => void;
 }) {
+  const write: typeof writePage = (page, content, structured, image = cropImage(PEPPER_GUIDE_DATA)) => writePage(page, content, structured, image);
   const hubPage = SEO_PAGES.find((page) => page.path === PEPPER_PATH)!, guidePage = SEO_PAGES.find((page) => page.path === PEPPER_GUIDE_PATH)!;
   const crumb: [string, string] = [hubPage.label.kn, PEPPER_PATH];
   const lead = (page: SeoPage, text: string): SeoPage => ({ ...page, kn: { ...page.kn, description: `${text}${page.kn.description}` } });
@@ -721,12 +740,13 @@ function writePepper(pepper: PepperBuild | null, { outDir, siteUrl, lastmod, faq
   const quotes = latestQuotes(pepper.rows, pepper.today), reference = referenceOn(pepper.rows, pepper.today);
   if (quotes.length) lastmod.set(PEPPER_PATH, newestOf(quotes.map((quote) => quote.date)));
   faq[PEPPER_PATH] = pepperQuestions(pepper);
+  Object.assign(faq, cropPagesFaq({ key: "pepper", months: pepper.hub.months, today: pepper.today, format: (price) => `₹${Math.round(price / 100).toLocaleString("en-IN")}` }));
   const dated = reference ? lead(hubPage, pepperLead(reference.newest, reference.price, pepper.today)) : hubPage;
   write(dated, pepperHubHtml(pepper), [breadcrumbs(siteUrl, [crumb]), dataset(dated, pepper.hub.months[0]?.[0])]);
   const pages = pepperPagesHtml(pepper);
   for (const page of others) {
     if (quotes.length) lastmod.set(page.path, lastmod.get(PEPPER_PATH)!);
-    write(page, pages.get(page.path), [breadcrumbs(siteUrl, [crumb, [page.label.kn, page.path]])]);
+    write(page, pages.get(page.path), [breadcrumbs(siteUrl, [crumb, [page.label.kn, page.path]]), ...(page.path === `${PEPPER_PATH}/prices` ? [dataset(page, pepper.hub.months[0]?.[0])] : [])]);
   }
   PEPPER_PLACES.forEach((place, index) => {
     const page = PEPPER_TOWN_PAGES[index], town = pepper.towns.get(place.slug);
@@ -781,7 +801,9 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         .flatMap((variety) => rates.get(variety.key)!.map((row) => ({ name: variety.kn, date: row.reporting_date, price: row.average_price }))));
       // Each page's newest report date (the sitemap's <lastmod>), its "today's rates" questions and its "about" text.
       const lastmod = new Map<string, string>();
-      const faq: FaqFile = {};
+      const faq: FaqFile = { ...GUIDE_FAQ };
+      for (const path of [GUIDE_PATH, PEPPER_GUIDE_PATH, CARDAMOM_GUIDE_PATH]) lastmod.set(path, GUIDES_REVIEWED);
+      const photos: Record<string, string[]> = { [GUIDE_PATH]: RASHI_CHALI_PHOTOS, ...Object.fromEntries([PEPPER_GUIDE_DATA, CARDAMOM_GUIDE_DATA].map((guide) => [guide.path, guidePhotos(guide).map((photo) => guidePhotoPath(photo.file))])) };
       const about: AboutFile = {};
       const DATASET_ROUTES: Record<string, { temporalCoverage?: string; variableMeasured?: string }> = {
         "/": {},
@@ -827,7 +849,8 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         }
         else if (page.path === VARIETY_HUB_PATH) write(page, hubHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH]])]);
         else if (cropOfPath(page.path).key !== "arecanut") continue; // written below, each crop's pages together
-        else if (page.path === GUIDE_PATH) write(page, guideHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH], ["ರಾಶಿ ಮತ್ತು ಚಾಲಿ", GUIDE_PATH]])]);
+        else if (page.path === GUIDE_PATH) write(page, guideHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH], ["ರಾಶಿ ಮತ್ತು ಚಾಲಿ", GUIDE_PATH]]),
+          articleJsonLd(siteUrl, page, `${RASHI_CHALI_GUIDE.title.kn} · ${RASHI_CHALI_GUIDE.title.en}`, RASHI_CHALI_PHOTOS)]);
         else write(page, "", ds);
       }
       // Arrivals for the towns' "about" text: one request for every market; without it the sentence is left out.
@@ -910,9 +933,9 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       appendFileSync(resolve(outDir, "_redirects"), `\n# Other spellings of a town's or variety's name (written by the build).\n${[...marketRedirects(), ...varietyRedirects(), ...pepperRedirects(), ...cardamomRedirects()].join("\n")}\n`);
       // <lastmod> is the newest report date each page shows, not the build date: a rebuild with no new rates changes nothing.
       if (lastmod.size) {
-        const entry = (path: string) => `  <url><loc>${siteUrl}${path}</loc>${lastmod.has(path) ? `<lastmod>${lastmod.get(path)}</lastmod>` : ""}</url>`;
+        const entry = (path: string) => `  <url><loc>${siteUrl}${path}</loc>${lastmod.has(path) ? `<lastmod>${lastmod.get(path)}</lastmod>` : ""}${(photos[path] ?? []).map((photo) => `<image:image><image:loc>${siteUrl}${photo}</image:loc></image:image>`).join("")}</url>`;
         const entries = [...SITEMAP_PATHS, ...varietyPages.map((page) => page.path)].map(entry);
-        writeFileSync(resolve(outDir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`);
+        writeFileSync(resolve(outDir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries.join("\n")}\n</urlset>\n`);
       }
     },
     configureServer(server) {

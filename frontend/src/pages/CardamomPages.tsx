@@ -144,7 +144,7 @@ function AboutPrices({ language }: { language: Language }) {
 
 function PageState({ pending, retry, language }: { pending: boolean; retry: () => void; language: Language }) {
   const copy = COPY[language];
-  return pending ? <section className="rate-card"><SkeletonRows label={copy.loading} rows={8} /></section> : <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={retry} />;
+  return pending ? <section className="rate-card is-waiting"><SkeletonRows label={copy.loading} rows={8} /></section> : <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={retry} />;
 }
 
 /** The latest auction and its history, a check on an offer, the recent auctions, then the year beside the last. */
@@ -252,7 +252,9 @@ export function CardamomPricesPage() {
     {pending || failed || !years ? <PageState pending={pending || hubPending} retry={retry} language={language} />
       : <CropPrices years={years} loadYear={load} queryKey={`cardamom-year-${language}-${auctions[0]?.id ?? 0}`} csvName="cardamom-auctions" language={language}
         words={{ place: copy.auctioneer, allPlaces: copy.allAuctioneers, price: copy.average, detail: copy.lots, quantity: copy.soldKg, chart: copy.pricesChart }} />}
+    {hub && <YearAverages id="cardamom-prices-years" months={hub.months.map(([month, price]): [string, number] => [month, price])} caption={copy.yearCaption} format={rupees} language={language} today={calendarTodayIST()} />}
     <AboutPrices language={language} />
+    <PageFaq path={`${CARDAMOM_PATH}/prices`} />
   </div>;
 }
 
@@ -262,5 +264,5 @@ export function CardamomSellPage() {
   const copy = COPY[language];
   const { hub, hubPending, retry } = useCardamom(calendarTodayIST());
   const months = useMemo(() => (hub as CardamomHub | null)?.months.map(([month, price]): [string, number] => [month, price * 100]) ?? null, [hub]);
-  return <SellOrHoldPage crop={{ name: copy.cropName, months, seasonPoints: months ? detrended(months) : [], pending: hubPending, retry, format: (perQuintal) => rupees(perQuintal / 100), latest: copy.sellLatest, note: copy.sellNote, source: copy.sellSource }} />;
+  return <SellOrHoldPage crop={{ path: `${CARDAMOM_PATH}/sell-or-wait`, name: copy.cropName, months, seasonPoints: months ? detrended(months) : [], pending: hubPending, retry, format: (perQuintal) => rupees(perQuintal / 100), latest: copy.sellLatest, note: copy.sellNote, source: copy.sellSource }} />;
 }
