@@ -103,6 +103,20 @@ jobs:
           git commit -m "data: top up AGMARKNET daily archive through $(python -c 'import json; print(max(json.load(open("data-platform/forecasting/daily_archive/manifest.json"))["months"]))')"
           git push
 
+      # Cardamom's archive (daily_archive_cardamom): the Spices Board's whole list in one request. It needs no key.
+      - name: Refresh and commit the cardamom auction archive
+        if: always()
+        continue-on-error: true
+        run: |
+          python data-platform/connectors/spices_board/run_cardamom.py --archive
+          if [ -n "$(git status --porcelain -- data-platform/forecasting/daily_archive_cardamom/auctions.json.gz)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data-platform/forecasting/daily_archive_cardamom
+            git commit -m "data: refresh cardamom auction archive"
+            git push
+          fi
+
       # Black pepper's archive (daily_archive_black_pepper), which the site build reads. Files only: no D1 table to
       # rebuild. Last, and on its own, so a failure here never holds back the arecanut series above.
       - name: Fetch and commit the previous month's black pepper prices

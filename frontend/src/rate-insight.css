@@ -39,7 +39,7 @@
 .then-now li.hold-up { --tone: var(--up); }
 .then-now li.hold-down { --tone: var(--bad-ink); }
 .then-now-town { min-width: 0; }
-.then-now-town a { color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+.then-now-town :is(a, strong) { color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; }
 /* The whole row opens the town. */
 .then-now-town a::after { content: ""; position: absolute; inset: 0 -18px; }
 .then-now-town a:focus-visible { outline: 0; }

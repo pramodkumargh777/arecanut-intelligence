@@ -3,28 +3,25 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import arecanutImage from "../assets/crops/arecanut.webp";
 import pepperImage from "../assets/crops/black-pepper.webp";
+import cardamomImage from "../assets/crops/cardamom.webp";
+import { CROPS, samePageFor, type CropKey } from "../services/crops";
 import { useLanguage } from "../services/language";
-import { MARKETS_PATH } from "../services/markets";
-import { PEPPER_COMMODITY_CODE, PEPPER_PATH } from "../services/pepper";
 
-/** The crops with a page of their own, in menu order. A new crop is one more entry here, once its page exists. */
-const CROPS = [
-  { key: "arecanut", to: "/", towns: MARKETS_PATH, image: arecanutImage, name: { en: "Arecanut", kn: "ಅಡಿಕೆ" }, hint: { en: "Cooperative and APMC rates", kn: "ಸಹಕಾರಿ ಮತ್ತು ಎಪಿಎಂಸಿ ದರಗಳು" } },
-  { key: "pepper", to: PEPPER_PATH, towns: `${MARKETS_PATH}?commodity=${PEPPER_COMMODITY_CODE}`, image: pepperImage, name: { en: "Black pepper", kn: "ಕಾಳುಮೆಣಸು" }, hint: { en: "Price by town, and an offer check", kn: "ಊರುವಾರು ದರ, ಬೆಲೆ ಸರಿಯೇ ಎಂಬ ಲೆಕ್ಕ" } },
-] as const;
-export type CropKey = (typeof CROPS)[number]["key"];
+const IMAGES: Record<CropKey, string> = { arecanut: arecanutImage, pepper: pepperImage, cardamom: cardamomImage };
+export const CROP_CHOICES = CROPS.map((crop) => ({ ...crop, image: IMAGES[crop.key] }));
 
 /**
  * Which crop's prices the page shows. The menu holds links, not options: each crop has its own address, and they stay
- * in the page while the menu is closed so search engines can follow them. `towns` keeps the reader on "Rates by town".
+ * in the page while the menu is closed so search engines can follow them. Each leads to the page the reader is on, for
+ * that crop: from Compare to Compare, from Sirsi to Sirsi.
  */
-export function CropSwitch({ current, towns = false }: { current: CropKey; towns?: boolean }) {
+export function CropSwitch({ current, pathname }: { current: CropKey; pathname: string }) {
   const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLElement>(null), trigger = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const label = language === "kn" ? "ಬೆಳೆ ಆಯ್ಕೆ" : "Choose a crop";
-  const active = CROPS.find((crop) => crop.key === current)!;
+  const active = CROP_CHOICES.find((crop) => crop.key === current)!;
 
   useEffect(() => {
     if (!open) return;
@@ -43,11 +40,18 @@ export function CropSwitch({ current, towns = false }: { current: CropKey; towns
   return <nav ref={root} className="crop-menu" aria-label={label} data-nosnippet="">
     <button ref={trigger} type="button" aria-expanded={open} aria-controls={listId} aria-label={`${label}: ${active.name[language]}`} onClick={() => setOpen(!open)}>
       {active.name[language]}<ChevronDown size={16} aria-hidden="true" /></button>
-    <ul id={listId} hidden={!open}>{CROPS.map((crop) => <li key={crop.key}>
-      <Link to={towns ? crop.towns : crop.to} aria-current={crop.key === current ? "true" : undefined} onClick={() => { setOpen(false); trigger.current?.focus(); }}>
+    <ul id={listId} hidden={!open}>{CROP_CHOICES.map((crop) => <li key={crop.key}>
+      <Link to={samePageFor(crop, pathname)} aria-current={crop.key === current ? "true" : undefined} onClick={() => { setOpen(false); trigger.current?.focus(); }}>
         <img src={crop.image} alt="" width={40} height={40} decoding="async" />
         <span><strong>{crop.name[language]}</strong><small>{crop.hint[language]}</small></span>
         {crop.key === current && <Check size={18} aria-hidden="true" />}
       </Link></li>)}</ul>
   </nav>;
+}
+
+/** The same choice as pictures at the top of the phone menu, for pages whose top bar names a town instead. */
+export function DrawerCrops({ current, pathname, onChoose }: { current: CropKey; pathname: string; onChoose: () => void }) {
+  const { language } = useLanguage();
+  return <nav className="drawer-crops" aria-label={language === "kn" ? "ಬೆಳೆ ಆಯ್ಕೆ" : "Choose a crop"}>{CROP_CHOICES.map((crop) => <Link key={crop.key} to={samePageFor(crop, pathname)} aria-current={crop.key === current ? "true" : undefined} onClick={onChoose}>
+    <img src={crop.image} alt="" width={36} height={36} decoding="async" />{crop.name[language]}</Link>)}</nav>;
 }

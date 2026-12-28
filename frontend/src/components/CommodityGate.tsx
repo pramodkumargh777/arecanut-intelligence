@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import { gradeOptions, routeAvailable, routeCapability, varietyOptions, type CommodityDef } from "../../../shared/commodities";
 import { useCommodity } from "../services/commodity";
 import { defineCopy, useCopy } from "../services/language";
-import { PEPPER_COMMODITY_CODE, pepperAddress } from "../services/pepper";
+import { addressForCommodity } from "../services/crops";
 import { ErrorState } from "./State";
 
 const COPY = defineCopy({
@@ -48,8 +48,9 @@ export function CommodityGate({ children }: { children: ReactNode }) {
   const t = useCopy(COPY);
   const { pathname } = useLocation();
   const { code, commodity, catalogStatus } = useCommodity();
-  const pepper = code === PEPPER_COMMODITY_CODE ? pepperAddress(pathname) : undefined;
-  if (pepper) return <Navigate replace to={pepper} />;
+  // Pepper and cardamom have pages of their own; an older ?commodity= link opens the one that answers the same question.
+  const own = addressForCommodity(code, pathname);
+  if (own) return <Navigate replace to={own} />;
   if (routeAvailable(commodity, pathname)) return <>{children}</>;
   if (!commodity) {
     return catalogStatus === "loading" ? null : <ErrorState error={new Error(catalogStatus === "fallback" ? t.catalogueDown(code) : t.unknown(code))} />;

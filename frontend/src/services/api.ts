@@ -1,3 +1,4 @@
+import type { Auction } from "../../../shared/cardamom";
 import type { CommodityCatalog } from "../../../shared/commodities";
 import type { Market, Overview, PriceObservation, QualityRecord, ReferencePoint, SourceStatus } from "../types";
 import type { CooperativeCommodity, CooperativeData, CooperativeQuote, CooperativeSource, CooperativeSourceStatus, CsvImportRequest, CsvImportSummary, PermissionStatus, RefreshSummary, ReplaySummary, ReviewResult, TssBackfillSummary, TumcosRefreshSummary, TmsRefreshSummary, TmsBackfillSummary } from "./cooperative";
@@ -99,6 +100,8 @@ export const api = {
   /** One branch's latest verified rate per variety (last 45 days), for the market pages and the daily rate card. */
   branchLatest: (source: CooperativeSource, branch: string, trend = false) =>
     request<{ source: CooperativeSource; branch: string; window: { from: string; to: string; days: number }; data: CooperativeQuote[]; trend?: { variety: string; reporting_date: string; average_price: number | null }[] }>(`/cooperative/branch-latest${queryString({ source, branch, trend: trend ? "1" : undefined })}`),
+  /** Published small cardamom auctions from a date on, newest first (Spices Board). */
+  cardamomAuctions: (from: string) => request<{ data: Auction[] }>(`/cardamom/auctions${queryString({ from })}`),
   cooperativeQuality: (token: string, source?: CooperativeSource, offset = 0, limit = QUEUE_PAGE_SIZE) => request<QueuePage<CooperativeQuote>>(`/admin/cooperative/quality${queryString({ source, limit: String(limit), offset: String(offset) })}`, { headers: { Authorization: `Bearer ${token}` } }),
   refreshMamcos: (token: string) => request<RefreshSummary>("/admin/cooperative/refresh", { method: "POST", headers: { Authorization: `Bearer ${token}` } }),
   refreshTss: (token: string, date: string, includeLots = false) => request<RefreshSummary & { excluded_count: number }>("/admin/cooperative/tss/refresh", {

@@ -35,13 +35,17 @@ const MARK_DOT = "\u2060mark";
  * gaps; a value with no neighbour on either side keeps a visible dot, since a line cannot draw it.
  * A band draws the lower–upper interval as a whisker, so an interval is not mistaken for an observation.
  */
-export function LineSeriesChart({ categories, series, band, valueFormat = "inr", description, height = 320, referenceLine, regions = [], endLabel = false, zeroBased = false, mark }: {
+export function LineSeriesChart({ categories, series, band, valueFormat = "inr", description, height = 320, referenceLine, regions = [], endLabel = false, zeroBased = false, mark, unnamed = false, dated = false }: {
   categories: string[]; series: LineSeries[]; band?: { name: string; lower: (number | null)[]; upper: (number | null)[] };
   valueFormat?: "inr" | "percent" | "index"; description: string; height?: number; referenceLine?: { value: number; label: string }; regions?: ChartRegion[]; endLabel?: boolean;
   /** Start the value axis at zero (shares and quantities), instead of fitting it to the data. */
   zeroBased?: boolean;
   /** Position of one point of the first series to ring, such as the highest month a caption names. */
   mark?: number;
+  /** The lines are named beside the chart, so it draws no legend. */
+  unnamed?: boolean;
+  /** The points are days: the last date keeps room on a phone to be written in full. */
+  dated?: boolean;
 }) {
   const t = useCopy(CHART);
   const onChartReady = useResponsiveChart();
@@ -71,8 +75,8 @@ export function LineSeriesChart({ categories, series, band, valueFormat = "inr",
     ...base(description, INK),
     // On phones up to four legend entries wrap onto two rows the grid reserves, so every line (and the forecast range)
     // is named without paging; longer legends scroll along one row.
-    legend: { ...base(description, INK).legend, show: !single, ...(phone ? { itemGap: 12, ...(legendItems > 4 ? { type: "scroll", pageIconSize: 10, pageTextStyle: { color: INK[500], fontSize: 11 } } : {}) } : {}), data: [...series.map((item) => item.name), ...(band ? [band.name] : [])] },
-    grid: { top: single ? (endAbove ? 26 : 16) : phone ? (legendItems > 2 && legendItems <= 4 ? 58 : 36) : series.length > 4 ? 68 : 40, right: endAbove ? 8 : showEnd ? 60 : 16, bottom: 4, left: 4, containLabel: true },
+    legend: { ...base(description, INK).legend, show: !single && !unnamed, ...(phone ? { itemGap: 12, ...(legendItems > 4 ? { type: "scroll", pageIconSize: 10, pageTextStyle: { color: INK[500], fontSize: 11 } } : {}) } : {}), data: [...series.map((item) => item.name), ...(band ? [band.name] : [])] },
+    grid: { top: single || unnamed ? (endAbove ? 26 : 16) : phone ? (legendItems > 2 && legendItems <= 4 ? 58 : 36) : series.length > 4 ? 68 : 40, right: endAbove ? 8 : showEnd ? 60 : dated && phone ? 32 : 16, bottom: 4, left: 4, containLabel: true },
     tooltip: {
       ...TOOLTIP, trigger: "axis", axisPointer: CROSSHAIR,
       formatter: (items: { seriesName: string; value: number | null; axisValueLabel: string; color: string; dataIndex: number }[]) => {

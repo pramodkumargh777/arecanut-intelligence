@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { findCommodity, marketFeeds, routeAvailable } from "../../../shared/commodities";
+import { marketFeeds, routeAvailable } from "../../../shared/commodities";
 import { commodityName, useCommodity } from "../services/commodity";
 import { defineCopy, LanguageToggle, useLanguage } from "../services/language";
 import { BRAND, brandLabel, BrandName } from "../services/brand";
 import { cleanPath, isWrittenForPath, seoPage, varietyFromPath } from "../services/seo-pages";
 import { MARKETS_PATH, marketFromPath, marketPath } from "../services/markets";
 import { useMyTown } from "../services/myTown";
-import { PEPPER_COMMODITY_CODE, PEPPER_GUIDE_PATH, PEPPER_PATH, pepperAddress, pepperPlaceFromPath } from "../services/pepper";
-import { CropSwitch } from "./CropSwitch";
+import { PEPPER_LISTED, PEPPER_TOWNS_PATH, pepperPlaceFromPath, pepperTownPath } from "../services/pepper";
+import { addressForCommodity, cropByCode, cropByKey, cropOfPath, pageKindOf, type CropKey } from "../services/crops";
+import { CropSwitch, DrawerCrops } from "./CropSwitch";
 import { CommodityGate } from "./CommodityGate";
 import { MarketSearch } from "./MarketSearch";
 import { SelectField } from "./SelectPopover";
@@ -18,7 +19,7 @@ import brandIcon from "../assets/areca-pulse-icon.svg";
 import darkLogo from "../assets/areca-pulse-mark-dark.svg";
 import appIcon from "../assets/areca-pulse-app-icon.svg";
 import { setTheme, useTheme } from "../services/theme";
-import { Activity, ArrowLeftRight, BookOpenText, Calculator, CalendarRange, ChartNoAxesCombined, ChevronDown, Ellipsis, FlaskConical, Gauge, Grape, Hourglass, House, MapPin, Menu, MessageSquareText, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, TableProperties, X } from "lucide-react";
+import { Activity, ArrowLeftRight, BookOpenText, Calculator, CalendarRange, ChartNoAxesCombined, ChevronDown, Ellipsis, FlaskConical, Gauge, Hourglass, House, MapPin, Menu, MessageSquareText, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, TableProperties, X } from "lucide-react";
 
 /** The title, description and structured data the loaded HTML arrived with, before the app changes routes. */
 const WRITTEN_HEAD = typeof document === "undefined" ? null : (() => {
@@ -38,12 +39,12 @@ const WRITTEN_HEAD = typeof document === "undefined" ? null : (() => {
  * Grower questions first (today's rate, my town's rate, where it is higher, sell or wait, ask), then the two tables
  * long-time readers use daily. Market intelligence moved under "More tools"; every page keeps its address.
  */
-const primaryNavigation = [
+type NavItem = { to: string; label: string; kn: string; icon: typeof Activity; end?: boolean };
+const primaryNavigation: NavItem[] = [
     { to: "/", label: "Latest rates", kn: "ಇತ್ತೀಚಿನ ಧಾರಣೆ", icon: House, end: true },
     { to: "/market", label: "Rates by town", kn: "ಊರಿನ ಧಾರಣೆ", icon: MapPin },
     { to: "/compare", label: "Compare markets", kn: "ಮಾರುಕಟ್ಟೆ ಹೋಲಿಕೆ", icon: ArrowLeftRight },
     { to: "/sell-or-hold", label: "Sell or wait", kn: "ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", icon: Hourglass },
-    { to: PEPPER_PATH, label: "Black pepper", kn: "ಕಾಳುಮೆಣಸು", icon: Grape },
     { to: "/assistant", label: "Ask a question", kn: "ಪ್ರಶ್ನೆ ಕೇಳಿ", icon: MessageSquareText },
     { to: "/prices", label: "Explore prices", kn: "ಮಾರುಕಟ್ಟೆ ದರಗಳು", icon: TableProperties },
     { to: "/analytics", label: "Price trends", kn: "ದರ ಪ್ರವೃತ್ತಿ", icon: ChartNoAxesCombined },
@@ -67,9 +68,31 @@ const advancedGroups = [
     // { to: "/data-quality", label: "Data quality", kn: "ದತ್ತಾಂಶ ಗುಣಮಟ್ಟ", icon: ClipboardCheck },
   ] },
 ];
+/**
+ * The menu follows the chosen crop. Black pepper's and cardamom's list only the pages they have (services/crops.ts), so
+ * nothing in it opens on an empty page or on arecanut's prices.
+ */
+const pepperPages = cropByKey("pepper").pages, cardamomPages = cropByKey("cardamom").pages;
+const CROP_NAVIGATION: Record<Exclude<CropKey, "arecanut">, NavItem[]> = {
+  pepper: [
+    { to: pepperPages.rates, label: "Latest rates", kn: "ಇತ್ತೀಚಿನ ಧಾರಣೆ", icon: House, end: true },
+    { to: pepperPages.towns!, label: "Rates by town", kn: "ಊರಿನ ಧಾರಣೆ", icon: MapPin },
+    { to: pepperPages.compare!, label: "Compare towns", kn: "ಊರುಗಳ ಹೋಲಿಕೆ", icon: ArrowLeftRight },
+    { to: pepperPages.sell!, label: "Sell or wait", kn: "ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", icon: Hourglass },
+    { to: pepperPages.prices!, label: "Explore prices", kn: "ಎಲ್ಲ ದರಗಳು", icon: TableProperties },
+    { to: pepperPages.guide!, label: "Harvest and grades", kn: "ಕೊಯ್ಲು ಮತ್ತು ದರ್ಜೆ", icon: BookOpenText },
+  ],
+  cardamom: [
+    { to: cardamomPages.rates, label: "Latest auction", kn: "ಇತ್ತೀಚಿನ ಹರಾಜು", icon: House, end: true },
+    { to: cardamomPages.compare!, label: "Compare auctions", kn: "ಹರಾಜುಗಳ ಹೋಲಿಕೆ", icon: ArrowLeftRight },
+    { to: cardamomPages.sell!, label: "Sell or wait", kn: "ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", icon: Hourglass },
+    { to: cardamomPages.prices!, label: "Explore auctions", kn: "ಎಲ್ಲ ಹರಾಜುಗಳು", icon: TableProperties },
+    { to: cardamomPages.guide!, label: "Harvest and grades", kn: "ಕೊಯ್ಲು ಮತ್ತು ದರ್ಜೆ", icon: BookOpenText },
+  ],
+};
 /** The town list's name, as the menu shows it, for the breadcrumb above each town page. */
 const TOWNS_CRUMB = primaryNavigation.find((item) => item.to === MARKETS_PATH)!;
-const navigation: { to: string; label: string; kn: string; icon: typeof Activity; end?: boolean }[] = [...primaryNavigation, ...advancedGroups.flatMap((group) => group.items)];
+const navigation: NavItem[] = [...primaryNavigation, ...advancedGroups.flatMap((group) => group.items), ...Object.values(CROP_NAVIGATION).flat()];
 const COLLAPSE_KEY = "areca-pulse-sidebar-collapsed";
 
 /** Whether the desktop menu was last left collapsed. The phone drawer ignores this. */
@@ -98,8 +121,8 @@ export function searchablePath(pathname: string) {
 
 /** Bottom bar on phones: short words that fit four across on a 360px screen. */
 const TAB_COPY = defineCopy({
-  en: { label: "Main sections", rates: "Rates", town: "My town", compare: "Compare", more: "More" },
-  kn: { label: "ಮುಖ್ಯ ವಿಭಾಗಗಳು", rates: "ಧಾರಣೆ", town: "ನನ್ನ ಊರು", compare: "ಹೋಲಿಸಿ", more: "ಇನ್ನಷ್ಟು" },
+  en: { label: "Main sections", rates: "Rates", town: "My town", compare: "Compare", sell: "Sell or wait", more: "More" },
+  kn: { label: "ಮುಖ್ಯ ವಿಭಾಗಗಳು", rates: "ಧಾರಣೆ", town: "ನನ್ನ ಊರು", compare: "ಹೋಲಿಸಿ", sell: "ಕಾಯಬೇಕೇ?", more: "ಇನ್ನಷ್ಟು" },
 });
 
 const SHELL_COPY = defineCopy({
@@ -153,11 +176,11 @@ export function AppShell() {
   // Pages outside the menu (town pages reached from search) are named from their search-engine label.
   const currentPage = currentItem ? (language === "kn" ? currentItem.kn : currentItem.label) : seoPage(pathname)?.label[language] ?? copy.notFound;
   const pepperPlace = pepperPlaceFromPath(pathname);
-  const pepperPage = pathname === PEPPER_PATH || pathname === PEPPER_GUIDE_PATH || Boolean(pepperPlace);
-  /** The pages with a version for each crop, where the top bar holds the crop menu. The town list has its own search box. */
-  const townList = pathname === MARKETS_PATH;
-  const cropPage = ratesPage || townList || pathname === PEPPER_PATH;
-  const growerPage = ratesPage || townList || pepperPage || GROWER_PAGES.includes(pathname);
+  const crop = cropOfPath(pathname), ownCrop = crop.key !== "arecanut";
+  /** The pages with a version for each crop, where the top bar holds the crop menu. A town page names its town there instead. */
+  const cropPage = pageKindOf(pathname) !== null;
+  // The town list has its own search box.
+  const growerPage = ratesPage || pathname === MARKETS_PATH || ownCrop || GROWER_PAGES.includes(pathname);
   // The prices page has its own search box, so the top-bar one would be a second control for the same thing.
   const showTopSearch = pathname !== "/prices";
   const marketParams = new URLSearchParams(location.search);
@@ -172,9 +195,15 @@ export function AppShell() {
   const marketSearch = marketContext.toString() ? `?${marketContext}` : "";
   const commoditySearch = commodityContext.toString() ? `?${commodityContext}` : "";
   const currentCommodity = commodityName(commodityCode, commodity, language);
-  const pepperName = commodityName(PEPPER_COMMODITY_CODE, findCommodity(catalog, PEPPER_COMMODITY_CODE), language);
-  /** An arecanut address showing pepper (/prices?commodity=black_pepper): its search title is written for arecanut. */
-  const showsPepper = !pepperPage && commodityCode === PEPPER_COMMODITY_CODE;
+  // The bar's three places are the crop's own too. Cardamom has no towns, so waiting takes that place.
+  const myPepperTown = PEPPER_LISTED.find((place) => place.slug === myTown?.slug);
+  const tab = TAB_COPY[language], comparePath = crop.pages.compare!, towns = crop.pages.towns;
+  const tabs = [
+    { to: crop.pages.rates, icon: House, label: tab.rates, active: ownCrop ? pathname === crop.pages.rates : ratesPage },
+    towns ? { to: ownCrop ? (myPepperTown ? pepperTownPath(myPepperTown.slug) : towns) : `${myTown ? marketPath(myTown.slug) : towns}${commoditySearch}`, icon: MapPin, label: tab.town, active: pathname === towns || Boolean(townPlace || pepperPlace) }
+      : { to: crop.pages.sell!, icon: Hourglass, label: tab.sell, active: pathname === crop.pages.sell },
+    { to: ownCrop ? comparePath : `${comparePath}${marketSearch}`, icon: ArrowLeftRight, label: tab.compare, active: pathname === comparePath },
+  ];
   /** A chosen market opens its prices: APMC markets by id, cooperative branches by name under their own source. */
   function openMarket(suggestion: MarketSuggestion) {
     const params = new URLSearchParams();
@@ -191,8 +220,8 @@ export function AppShell() {
     // Variety, grade and feed filters are commodity-specific, so they are cleared on change.
     const params = new URLSearchParams();
     if (next !== catalog.default_commodity) params.set("commodity", next);
-    // A page with nothing on pepper (forecasts, supply) gives way to the pepper page instead of an empty one.
-    if (next === PEPPER_COMMODITY_CODE && !pepperAddress(pathname) && !routeAvailable(findCommodity(catalog, next), pathname)) return navigate(PEPPER_PATH);
+    const own = addressForCommodity(next, pathname);
+    if (own) return navigate(own);
     navigate(`${location.pathname}${params.toString() ? `?${params}` : ""}`);
   }
 
@@ -203,7 +232,7 @@ export function AppShell() {
     const seo = seoPage(pathname)?.[language];
     const matchesWritten = isWrittenForPath(WRITTEN_HEAD, pathname);
     const written = language === "kn" && seo && matchesWritten ? WRITTEN_HEAD : null;
-    document.title = (showsPepper ? undefined : written?.title || seo?.title) ?? `${showsPepper ? `${pepperName} · ` : ""}${currentPage} · ${BRAND[language].name}`;
+    document.title = written?.title || seo?.title || `${currentPage} · ${BRAND[language].name}`;
     if (seo) document.querySelector('meta[name="description"]')?.setAttribute("content", (written?.description || seo.description));
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) canonical.href = `${new URL(canonical.href).origin}${pathname}`;
@@ -214,7 +243,7 @@ export function AppShell() {
         WRITTEN_HEAD.pageLds.forEach((script) => script.remove());
       }
     }
-  }, [currentPage, language, pathname, pepperName, showsPepper]);
+  }, [currentPage, language, pathname]);
 
   // Private pages, and addresses that match no page, are kept out of search results.
   const searchable = searchablePath(pathname);
@@ -285,19 +314,21 @@ export function AppShell() {
           <BrandLockup />
           <button className="icon-button mobile-close" onClick={() => setMenuOpen(false)} aria-label={copy.closeMenu}><X size={18} /></button>
         </div>
+        <DrawerCrops current={crop.key} pathname={pathname} onChoose={() => setMenuOpen(false)} />
         <nav className="main-nav" aria-label={copy.navigation}>
           {(() => {
             const links = (items: typeof navigation) => items.map(({ to, label, kn, icon: Icon, end }) => {
-              const available = routeAvailable(commodity, to) || (commodityCode === PEPPER_COMMODITY_CODE && pepperAddress(to) !== undefined);
+              const available = ownCrop || routeAvailable(commodity, to) || addressForCommodity(commodityCode, to) !== undefined;
               const unavailableText = copy.noSourceFor(currentCommodity);
               // The reason is visible as a badge and spoken in full, not only in a hover tooltip that touch and screen-reader users miss.
               return <NavLink key={to} to={["/overview", "/prices", "/analytics", "/compare"].includes(to) ? `${to}${marketSearch}` : `${to}${commoditySearch}`} end={end} onClick={() => setMenuOpen(false)}
                 // A collapsed menu shows icons only, so the name appears on hover; screen readers still read the hidden label.
-                title={collapsed ? `${language === "kn" ? kn : label}${available ? "" : ` · ${unavailableText}`}` : available ? undefined : unavailableText} className={({ isActive }) => `nav-link ${isActive || (to === "/" && ratesPage) ? "active" : ""} ${available ? "" : "nav-link-unavailable"}`}>
+                title={collapsed ? `${language === "kn" ? kn : label}${available ? "" : ` · ${unavailableText}`}` : available ? undefined : unavailableText} className={({ isActive }) => `nav-link ${isActive || (to === "/" && ratesPage) || (to === PEPPER_TOWNS_PATH && pepperPlace) ? "active" : ""} ${available ? "" : "nav-link-unavailable"}`}>
                 <Icon size={16} /><span lang={language}>{language === "kn" ? kn : label}</span>
                 {!available && <><span className="nav-badge" aria-hidden="true">{copy.noSource}</span><span className="sr-only">({unavailableText})</span></>}
               </NavLink>;
             });
+            if (crop.key !== "arecanut") return links(CROP_NAVIGATION[crop.key]);
             return <>
               {links(primaryNavigation)}
               <details className="nav-advanced" open={advancedGroups.some((group) => group.items.some((item) => item.to === location.pathname)) || undefined}>
@@ -327,25 +358,25 @@ export function AppShell() {
           {/* Phones and tablets only. The bare palm mark, not the tiled app icon, so it reads as the logo beside outlined buttons; the dark logo is cropped to its mark. */}
           <Link to="/" className="topbar-brand" aria-label={brandLabel(language)}><img className={`topbar-brand-mark${theme === "dark" ? " topbar-brand-mark-dark" : ""}`} src={theme === "dark" ? darkLogo : brandIcon} alt="" />
             <span className="topbar-brand-name" aria-hidden="true" lang={language}><BrandName /></span></Link>
-          {/* The two crops' main pages and the town list choose the crop here, in the breadcrumb's place: their heading already names the page. */}
-          {cropPage ? <CropSwitch current={pepperPage || showsPepper ? "pepper" : "arecanut"} towns={townList} /> :
+          {/* Pages every crop has choose the crop here, in the breadcrumb's place: their heading already names the page. */}
+          {cropPage ? <CropSwitch current={crop.key} pathname={pathname} /> :
           /* A town page sits under the town list: Arecanut / Rates by town / Shivamogga, with the middle step a link back. */
-          <div className="breadcrumb">{pepperPage && pathname !== PEPPER_PATH ? <Link className="breadcrumb-link" to={PEPPER_PATH}>{pepperName}</Link> : <span>{pepperPage ? pepperName : currentCommodity}</span>}<span className={`breadcrumb-sep${pepperPage && pathname !== PEPPER_PATH ? " breadcrumb-link-sep" : ""}`}>/</span>
-            {townPlace && <><Link className="breadcrumb-link" to={MARKETS_PATH}>{language === "kn" ? TOWNS_CRUMB.kn : TOWNS_CRUMB.label}</Link><span className="breadcrumb-sep breadcrumb-link-sep">/</span></>}
+          <div className="breadcrumb">{ownCrop ? <Link className="breadcrumb-link" to={crop.pages.rates}>{crop.name[language]}</Link> : <span>{currentCommodity}</span>}<span className={`breadcrumb-sep${ownCrop ? " breadcrumb-link-sep" : ""}`}>/</span>
+            {(townPlace || pepperPlace) && <><Link className="breadcrumb-link" to={crop.pages.towns!}>{language === "kn" ? TOWNS_CRUMB.kn : TOWNS_CRUMB.label}</Link><span className="breadcrumb-sep breadcrumb-link-sep">/</span></>}
             <strong>{townPlace ? (language === "kn" ? townPlace.kn : townPlace.en) : pepperPlace ? pepperPlace[language] : currentPage}</strong></div>}
           {!growerPage && <button type="button" className="button-secondary market-tools-toggle" aria-expanded={marketToolsOpen} aria-controls="header-market-tools" aria-label={copy.marketTools} onClick={() => setMarketToolsOpen((open) => !open)}><SlidersHorizontal size={16} aria-hidden="true" />{copy.tools}<ChevronDown className="market-tools-chevron" size={16} aria-hidden="true" /></button>}
           {!growerPage && <div id="header-market-tools" className={`topbar-tools${marketToolsOpen ? " topbar-tools-open" : ""}`}>
-            <SelectField
+            {!cropPage && <SelectField
               className="commodity-select"
               label={copy.commodity}
               value={commodity ? commodityCode : ""}
               placeholder={!commodity ? copy.unknown(commodityCode) : undefined}
               searchable={false}
               onChange={selectCommodity}
-              // Only crops with a price source; one is listed as soon as its first source is connected.
-              options={catalog.commodities.filter((item) => marketFeeds(item).length > 0 || item.code === commodityCode)
+              // Only crops with prices: those with a market feed, and those with pages of their own.
+              options={catalog.commodities.filter((item) => marketFeeds(item).length > 0 || cropByCode(item.code) || item.code === commodityCode)
                 .map((item) => ({ value: item.code, label: commodityName(item.code, item, language) }))}
-            />
+            />}
             {showTopSearch && <form role="search" onSubmit={(event) => {
               event.preventDefault();
               const next = new URLSearchParams(marketContext);
@@ -365,9 +396,7 @@ export function AppShell() {
       </div>
       {/* Phones only (CSS): the four places growers go most, always one tap away. The ☰ menu still lists everything. */}
       {showTabBar && <nav data-nosnippet="" className="tab-bar" aria-label={TAB_COPY[language].label}>
-        <NavLink to="/" end className={() => `tab-bar-item${ratesPage ? " active" : ""}`} aria-current={ratesPage ? "page" : undefined}><House size={24} aria-hidden="true" /><span>{TAB_COPY[language].rates}</span></NavLink>
-        <NavLink to={`${myTown ? marketPath(myTown.slug) : MARKETS_PATH}${commoditySearch}`} className={() => `tab-bar-item${location.pathname.startsWith(MARKETS_PATH) ? " active" : ""}`}><MapPin size={24} aria-hidden="true" /><span>{TAB_COPY[language].town}</span></NavLink>
-        <NavLink to={`/compare${marketSearch}`} className={({ isActive }) => `tab-bar-item${isActive ? " active" : ""}`}><ArrowLeftRight size={24} aria-hidden="true" /><span>{TAB_COPY[language].compare}</span></NavLink>
+        {tabs.map(({ to, icon: Icon, label, active }) => <Link key={label} to={to} className={`tab-bar-item${active ? " active" : ""}`} aria-current={active ? "page" : undefined}><Icon size={24} aria-hidden="true" /><span>{label}</span></Link>)}
         <button type="button" className={`tab-bar-item${menuOpen ? " active" : ""}`} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(true)}><Menu size={24} aria-hidden="true" /><span>{TAB_COPY[language].more}</span></button>
       </nav>}
     </div>

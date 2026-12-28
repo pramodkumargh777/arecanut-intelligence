@@ -18,8 +18,12 @@ import { FRESH_SEARCH_TOWNS, FRESH_VARIETY, freshTownText, isFreshRate, isFreshS
 import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE, type ApmcRate, type ArrivalDays, type ArrivalDayRow } from "./src/services/apmcRates";
 
 import { MONTH_NAMES_KN } from "../shared/dates";
-import { latestQuotes, PEPPER_FILE, PEPPER_GUIDE_PATH, PEPPER_LISTED, PEPPER_PATH, PEPPER_PLACES, pepperRedirects, pepperTownFile, pepperTownPath, referenceOn } from "./src/services/pepper";
-import { loadPepper, pepperGuideHtml, pepperHubHtml, pepperLead, pepperQuestions, pepperTownHtml, pepperTownQuestions, type PepperBuild } from "./pepper-build";
+import { CARDAMOM_FILE, CARDAMOM_GUIDE_PATH, CARDAMOM_PATH, cardamomRedirects } from "./src/services/cardamom";
+import { cropOfPath } from "./src/services/crops";
+import { latestQuotes, PEPPER_FILE, PEPPER_GUIDE_PATH, PEPPER_LISTED, PEPPER_PATH, PEPPER_PLACES, pepperRedirects, pepperTownPath, referenceOn } from "./src/services/pepper";
+import { cardamomCompareHtml, cardamomFiles, cardamomGuideHtml, cardamomHubHtml, cardamomLead, cardamomPricesHtml, cardamomQuestions, cardamomSellHtml, loadCardamom, type CardamomBuild } from "./cardamom-build";
+import { CARDAMOM_GUIDE_DATA, guidePhotoPath, PEPPER_GUIDE_DATA, type CropGuideData } from "./src/services/cropGuides";
+import { loadPepper, pepperFiles, pepperGuideHtml, pepperHubHtml, pepperLead, pepperPagesHtml, pepperQuestions, pepperTownHtml, pepperTownQuestions, type PepperBuild } from "./pepper-build";
 import { linkableUrl } from "./src/services/sourceLinks";
 
 /** A source as written into a built page: a link, unless it is a source the site does not link to (sourceLinks.ts). */
@@ -36,6 +40,7 @@ const MARKET_PAGES = [MARKETS_SEO, ...MARKET_PLACES.map(marketSeo)];
 const PEPPER_TOWN_PAGES = PEPPER_PLACES.map(pepperTownSeo);
 const SITEMAP_PATHS = [...SEO_PAGES, ...MARKET_PAGES, ...PEPPER_TOWN_PAGES].filter((page) => !page.noindex).map((page) => page.path);
 const PEPPER_ARCHIVE = "../data-platform/forecasting/daily_archive_black_pepper";
+const CARDAMOM_ARCHIVE = "../data-platform/forecasting/daily_archive_cardamom";
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -45,13 +50,16 @@ const STATIC_STYLE = `<style>html[data-js] .static-page{display:none}.static-pag
   + `.static-page th,.static-page td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(128,128,128,.3);font-size:14px}`
   + `.static-page nav ul{display:flex;flex-wrap:wrap;gap:4px 16px;margin:24px 0 0;padding:0;list-style:none;font-size:14px}</style>`;
 
+/** A page's own link-preview picture, 1200 by 630 like the site's. */
+type PageImage = { path: string; alt: string };
+
 /**
  * index.html rewritten for one page: its own title, description, canonical address and link-preview text, and real
  * content inside the app's root: the page's heading and text (or the rates written for it), then links to every other
  * public page. Crawlers and checkers that do not run scripts read this; the app replaces it when it starts. The
  * markers let the built home page be rewritten for each other page.
  */
-function pageHtml(html: string, siteUrl: string, page: SeoPage, linked: SeoPage[] = [], content = "", structured: object[] = []) {
+function pageHtml(html: string, siteUrl: string, page: SeoPage, linked: SeoPage[] = [], content = "", structured: object[] = [], image?: PageImage) {
   const url = `${siteUrl}${page.path}`;
   // One language per meta description keeps it near the 160 characters a results page shows; the title carries both.
   const description = page.kn.description;
@@ -69,6 +77,11 @@ function pageHtml(html: string, siteUrl: string, page: SeoPage, linked: SeoPage[
   meta(/(<meta property="og:description" content=")[^"]*(")/, `${page.kn.description} ${page.en.description}`);
   meta(/(<meta property="og:url" content=")[^"]*(")/, url);
   meta(/(<link rel="canonical" href=")[^"]*(")/, url);
+  // A page with its own photo is previewed by it in WhatsApp and search, not by the site's logo.
+  if (image) {
+    meta(/(<meta property="og:image" content=")[^"]*(")/, `${siteUrl}${image.path}`);
+    meta(/(<meta property="og:image:alt" content=")[^"]*(")/, image.alt);
+  }
   // The old no-script copy is no longer used: the same content now sits in the root, where every reader finds it.
   html = html.replace(/<!--seo-fallback-->|<noscript><main>[\s\S]*?<\/main><\/noscript>/, "");
   // Page-specific structured data (breadcrumbs, questions): data blocks, which the CSP does not run. "<" is escaped so
@@ -431,6 +444,15 @@ function faqHtml(items: FaqItem[]) {
 }
 
 /** schema.org BreadcrumbList: ಅಡಿಕೆ ನಾಡಿ › … › this page. */
+/** A harvest guide's head: its photo for link previews, and schema.org Article data naming the photo and the publisher. */
+function guideHead(siteUrl: string, page: SeoPage, guide: CropGuideData) {
+  const image: PageImage = { path: guidePhotoPath(guide.hero.file, ".jpg"), alt: `${guide.hero.alt.kn} · ${guide.hero.alt.en}` }, publisher = { "@type": "Organization", name: "ಅಡಿಕೆ ನಾಡಿ · Adike Naadi", url: `${siteUrl}/` };
+  return { image, article: { "@context": "https://schema.org", "@type": "Article", headline: `${guide.title.kn} · ${guide.title.en}`, description: page.kn.description, image: [`${siteUrl}${image.path}`], inLanguage: ["kn", "en"],
+    mainEntityOfPage: `${siteUrl}${page.path}`, dateModified: GUIDES_REVIEWED, author: publisher, publisher } };
+}
+/** The day the guides' facts were last read against their sources. */
+const GUIDES_REVIEWED = "2026-12-28";
+
 function breadcrumbs(siteUrl: string, trail: [string, string][]) {
   return {
     "@context": "https://schema.org",
@@ -642,33 +664,72 @@ function securityTxt(siteUrl: string) {
 
 const PEPPER_KEYWORDS = ["black pepper price", "black pepper rate today", "kalu menasu rate", "ಕಾಳುಮೆಣಸು ಬೆಲೆ", "ಕಾಳುಮೆಣಸು ಧಾರಣೆ", "Karnataka APMC", "AGMARKNET"];
 
+/** Data files the pages load, at the addresses they ask for. */
+function writeDataFiles(outDir: string, files: Map<string, unknown>) {
+  for (const [path, body] of files) {
+    mkdirSync(dirname(resolve(outDir, path.slice(1))), { recursive: true });
+    writeFileSync(resolve(outDir, path.slice(1)), JSON.stringify(body));
+  }
+}
+
+const CARDAMOM_KEYWORDS = ["cardamom price", "cardamom price today", "elakki price", "yelakki rate", "ಏಲಕ್ಕಿ ಬೆಲೆ", "ಏಲಕ್ಕಿ ಧಾರಣೆ", "Spices Board auction", "small cardamom"];
+
+/** The cardamom pages, their data files, questions and sitemap dates. */
+function writeCardamom(cardamom: CardamomBuild | null, { outDir, siteUrl, lastmod, faq, write }: {
+  outDir: string; siteUrl: string; lastmod: Map<string, string>; faq: FaqFile; write: (page: SeoPage, content?: string, structured?: object[], image?: PageImage) => void;
+}) {
+  const seo = (path: string) => SEO_PAGES.find((page) => page.path === path)!, hubPage = seo(CARDAMOM_PATH), guidePage = seo(CARDAMOM_GUIDE_PATH);
+  const crumb: [string, string] = [hubPage.label.kn, CARDAMOM_PATH];
+  const others: [string, (build: CardamomBuild) => string][] = [["compare", cardamomCompareHtml], ["prices", cardamomPricesHtml], ["sell-or-wait", cardamomSellHtml]];
+  const head = guideHead(siteUrl, guidePage, CARDAMOM_GUIDE_DATA);
+  write(guidePage, cardamomGuideHtml(), [breadcrumbs(siteUrl, [crumb, [guidePage.label.kn, CARDAMOM_GUIDE_PATH]]), head.article], head.image);
+  if (!cardamom?.auctions.length) {
+    for (const page of [hubPage, ...others.map(([path]) => seo(`${CARDAMOM_PATH}/${path}`))]) write(page);
+    return;
+  }
+  writeDataFiles(outDir, cardamomFiles(cardamom));
+  const newest = newestOf(cardamom.auctions.map((item) => item.date));
+  lastmod.set(CARDAMOM_PATH, newest);
+  faq[CARDAMOM_PATH] = cardamomQuestions(cardamom);
+  const dated = { ...hubPage, kn: { ...hubPage.kn, description: `${cardamomLead(cardamom)}${hubPage.kn.description}` } };
+  write(dated, cardamomHubHtml(cardamom), [breadcrumbs(siteUrl, [crumb]), datasetJsonLd(siteUrl, dated, { dateModified: newest, temporalCoverage: `${cardamom.hub.months[0][0]}/..`,
+    variableMeasured: "Small cardamom auction price (INR per kg)", keywords: CARDAMOM_KEYWORDS })]);
+  for (const [path, html] of others) {
+    const page = seo(`${CARDAMOM_PATH}/${path}`);
+    lastmod.set(page.path, newest);
+    write(page, html(cardamom), [breadcrumbs(siteUrl, [crumb, [page.label.kn, page.path]])]);
+  }
+}
+
 /** The black pepper pages (hub, guide, one per town), their data files, questions and sitemap dates. */
 function writePepper(pepper: PepperBuild | null, { outDir, siteUrl, lastmod, faq, write }: {
-  outDir: string; siteUrl: string; lastmod: Map<string, string>; faq: FaqFile; write: (page: SeoPage, content?: string, structured?: object[]) => void;
+  outDir: string; siteUrl: string; lastmod: Map<string, string>; faq: FaqFile; write: (page: SeoPage, content?: string, structured?: object[], image?: PageImage) => void;
 }) {
   const hubPage = SEO_PAGES.find((page) => page.path === PEPPER_PATH)!, guidePage = SEO_PAGES.find((page) => page.path === PEPPER_GUIDE_PATH)!;
   const crumb: [string, string] = [hubPage.label.kn, PEPPER_PATH];
   const lead = (page: SeoPage, text: string): SeoPage => ({ ...page, kn: { ...page.kn, description: `${text}${page.kn.description}` } });
   const dataset = (page: SeoPage, from?: string) => datasetJsonLd(siteUrl, page, { dateModified: lastmod.get(page.path), temporalCoverage: from && `${from}/..`,
     variableMeasured: "Black pepper market price (INR per quintal)", keywords: PEPPER_KEYWORDS });
-  write(guidePage, pepperGuideHtml(), [breadcrumbs(siteUrl, [crumb, [guidePage.label.kn, PEPPER_GUIDE_PATH]])]);
+  const head = guideHead(siteUrl, guidePage, PEPPER_GUIDE_DATA);
+  write(guidePage, pepperGuideHtml(), [breadcrumbs(siteUrl, [crumb, [guidePage.label.kn, PEPPER_GUIDE_PATH]]), head.article], head.image);
+  const others = SEO_PAGES.filter((page) => page.path.startsWith(`${PEPPER_PATH}/`));
   if (!pepper) {
-    for (const page of [hubPage, ...PEPPER_TOWN_PAGES]) write(page);
+    for (const page of [hubPage, ...others, ...PEPPER_TOWN_PAGES]) write(page);
     return;
   }
-  const file = (path: string, body: unknown) => {
-    mkdirSync(dirname(resolve(outDir, path.slice(1))), { recursive: true });
-    writeFileSync(resolve(outDir, path.slice(1)), JSON.stringify(body));
-  };
-  file(PEPPER_FILE, pepper.hub);
+  writeDataFiles(outDir, pepperFiles(pepper));
   const quotes = latestQuotes(pepper.rows, pepper.today), reference = referenceOn(pepper.rows, pepper.today);
   if (quotes.length) lastmod.set(PEPPER_PATH, newestOf(quotes.map((quote) => quote.date)));
   faq[PEPPER_PATH] = pepperQuestions(pepper);
   const dated = reference ? lead(hubPage, pepperLead(reference.newest, reference.price, pepper.today)) : hubPage;
   write(dated, pepperHubHtml(pepper), [breadcrumbs(siteUrl, [crumb]), dataset(dated, pepper.hub.months[0]?.[0])]);
+  const pages = pepperPagesHtml(pepper);
+  for (const page of others) {
+    if (quotes.length) lastmod.set(page.path, lastmod.get(PEPPER_PATH)!);
+    write(page, pages.get(page.path), [breadcrumbs(siteUrl, [crumb, [page.label.kn, page.path]])]);
+  }
   PEPPER_PLACES.forEach((place, index) => {
     const page = PEPPER_TOWN_PAGES[index], town = pepper.towns.get(place.slug);
-    if (town) file(pepperTownFile(place.slug), town);
     const own = quotes.filter((quote) => quote.market === place.market);
     if (own.length) lastmod.set(page.path, newestOf(own.map((quote) => quote.date)));
     faq[page.path] = pepperTownQuestions(pepper, place);
@@ -731,7 +792,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         "/monthly-trends": { temporalCoverage: "2014/.." },
         "/supply": { variableMeasured: "Arecanut market arrivals (quintals/tonnes), production, and growing-region weather" },
       };
-      const write = (page: SeoPage, content = "", structured: object[] = []) => {
+      const write = (page: SeoPage, content = "", structured: object[] = [], image?: PageImage) => {
         const file = resolve(outDir, page.path === "/" ? "index.html" : `${page.path.slice(1)}.html`);
         const modified = lastmod.get(page.path);
         const questions = faq[page.path];
@@ -741,7 +802,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         }
         structured = [webPageJsonLd(siteUrl, page, modified), ...structured];
         mkdirSync(dirname(file), { recursive: true });
-        const html = pageHtml(home, siteUrl, page, [...varietyPages, ...MARKET_PAGES], content, structured);
+        const html = pageHtml(home, siteUrl, page, [...varietyPages, ...MARKET_PAGES], content, structured, image);
         writeFileSync(file, page.noindex ? html.replace("</head>", `  <meta name="robots" content="noindex" />\n  </head>`) : html);
       };
       const allDates = [...rates.values()].flat().map((row) => row.reporting_date);
@@ -765,7 +826,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
             [datasetJsonLd(siteUrl, pricesPage, { dateModified: lastmod.get("/prices") })]);
         }
         else if (page.path === VARIETY_HUB_PATH) write(page, hubHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH]])]);
-        else if (page.path === PEPPER_PATH || page.path === PEPPER_GUIDE_PATH) continue; // written below, with its towns
+        else if (cropOfPath(page.path).key !== "arecanut") continue; // written below, each crop's pages together
         else if (page.path === GUIDE_PATH) write(page, guideHtml(), [breadcrumbs(siteUrl, [["ಅಡಿಕೆ ದರ್ಜೆಗಳು", VARIETY_HUB_PATH], ["ರಾಶಿ ಮತ್ತು ಚಾಲಿ", GUIDE_PATH]])]);
         else write(page, "", ds);
       }
@@ -827,6 +888,9 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       const pepper = await loadPepper(resolve(root, PEPPER_ARCHIVE), apiUrl?.startsWith("https://") ? apiUrl.replace(/\/+$/, "") : undefined);
       if (!pepper) console.warn("The black pepper archive was not found; its pages were written without prices.");
       writePepper(pepper, { outDir, siteUrl, lastmod, faq, write });
+      const cardamom = await loadCardamom(resolve(root, CARDAMOM_ARCHIVE), apiUrl?.startsWith("https://") ? apiUrl.replace(/\/+$/, "") : undefined);
+      if (!cardamom) console.warn("The cardamom archive was not found; its pages were written without prices.");
+      writeCardamom(cardamom, { outDir, siteUrl, lastmod, faq, write });
       if (townDates.length) lastmod.set(MARKETS_SEO.path, newestOf(townDates));
       write(MARKETS_SEO, marketsHtml(), [breadcrumbs(siteUrl, [["ಮಾರುಕಟ್ಟೆ", MARKETS_SEO.path]])]);
       VARIETIES.forEach((variety, index) => {
@@ -843,7 +907,7 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
       writeFileSync(resolve(outDir, ABOUT_FILE.slice(1)), JSON.stringify(about));
       writeFileSync(resolve(outDir, "404.html"), notFoundHtml(home, siteUrl));
       // Shimoga is Shivamogga, Tumkur is Tumakuru, and hasi-adike / kempu-adike open their canonical variety page.
-      appendFileSync(resolve(outDir, "_redirects"), `\n# Other spellings of a town's or variety's name (written by the build).\n${[...marketRedirects(), ...varietyRedirects(), ...pepperRedirects()].join("\n")}\n`);
+      appendFileSync(resolve(outDir, "_redirects"), `\n# Other spellings of a town's or variety's name (written by the build).\n${[...marketRedirects(), ...varietyRedirects(), ...pepperRedirects(), ...cardamomRedirects()].join("\n")}\n`);
       // <lastmod> is the newest report date each page shows, not the build date: a rebuild with no new rates changes nothing.
       if (lastmod.size) {
         const entry = (path: string) => `  <url><loc>${siteUrl}${path}</loc>${lastmod.has(path) ? `<lastmod>${lastmod.get(path)}</lastmod>` : ""}</url>`;
@@ -861,20 +925,24 @@ function seo(siteUrl: string, apiUrl: string | undefined): Plugin {
         response.setHeader("Content-Type", "application/json; charset=utf-8");
         response.end(yearly);
       });
-      // The pepper pages' data files, built from the archive, so the pages work in development too.
-      let pepper: Promise<PepperBuild | null> | null = null;
-      server.middlewares.use((request, response, next) => {
-        const path = request.url?.split("?")[0] ?? "";
-        if (!path.startsWith(dirname(PEPPER_FILE))) return next();
-        pepper ??= loadPepper(resolve(root, PEPPER_ARCHIVE));
-        pepper.then((build) => {
-          const place = PEPPER_PLACES.find((item) => pepperTownFile(item.slug) === path);
-          const body = path === PEPPER_FILE ? build?.hub : place && build?.towns.get(place.slug);
-          if (!body) return next();
-          response.setHeader("Content-Type", "application/json; charset=utf-8");
-          response.end(JSON.stringify(body));
-        }).catch(next);
-      });
+      // The pepper and cardamom pages' data files, built from the archives, so the pages work in development too.
+      for (const [folder, load] of [
+        [dirname(PEPPER_FILE), async () => { const build = await loadPepper(resolve(root, PEPPER_ARCHIVE)); return build && pepperFiles(build); }],
+        [dirname(CARDAMOM_FILE), async () => { const build = await loadCardamom(resolve(root, CARDAMOM_ARCHIVE)); return build && cardamomFiles(build); }],
+      ] as const) {
+        let built: Promise<Map<string, unknown> | null> | null = null;
+        server.middlewares.use((request, response, next) => {
+          const path = request.url?.split("?")[0] ?? "";
+          if (!path.startsWith(`${folder}/`)) return next();
+          built ??= load();
+          built.then((all) => {
+            const body = all?.get(path);
+            if (!body) return next();
+            response.setHeader("Content-Type", "application/json; charset=utf-8");
+            response.end(JSON.stringify(body));
+          }).catch(next);
+        });
+      }
       server.middlewares.use((request, response, next) => {
         const file = files[request.url?.split("?")[0] ?? ""];
         if (!file) return next();

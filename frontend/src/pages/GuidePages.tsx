@@ -1,6 +1,9 @@
 import { Fragment } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import chaliImage from "../assets/varieties/chali.webp";
+import rashiImage from "../assets/varieties/rashi.webp";
+import { TimeBars } from "../components/CropGuide";
 import { balancedColumns } from "./MarketPage";
 import { GUIDE_PATH, RASHI_CHALI_GUIDE, VARIETY_HUB_TEXT } from "../services/guides";
 import { useLanguage } from "../services/language";
@@ -50,10 +53,13 @@ export function RashiChaliGuidePage() {
   const guide = RASHI_CHALI_GUIDE;
   return <div className="page-stack home" lang={language}>
     <section className="home-heading"><h1>{guide.title[language]}</h1><p>{guide.intro[language]}</p></section>
-    {guide.sections.map((section) => <article className="panel" key={section.heading.en}>
-      <div className="panel-heading"><div><h2>{section.heading[language]}</h2></div></div>
-      <p className="guide-text">{section.text[language]}</p>
-    </article>)}
+    <div className="guide-pair">{guide.kinds.map((kind) => <article className="guide-card guide-kind" data-kind={kind.key} key={kind.key}>
+      <img src={kind.key === "rashi" ? rashiImage : chaliImage} width={480} height={320} alt={kind.name[language]} decoding="async" />
+      <div><h2>{kind.name[language]}</h2><p>{kind.lead[language]}</p>
+        <ol className="guide-line">{kind.steps.map((step) => <li key={step.title.en}><strong>{step.title[language]}</strong><p>{step.text[language]}</p></li>)}</ol></div>
+    </article>)}</div>
+    <section className="guide-card" aria-labelledby="guide-sun"><h2 id="guide-sun">{guide.drying.heading[language]}</h2>
+      <TimeBars rows={guide.drying.rows.map((row) => ({ label: row.label[language], hours: [row.days[0], row.days[1]], text: row.text[language], colour: row.label.en === "Rashi" ? "#a5442f" : "#b99a62" }))} /></section>
     <article className="panel">
       <div className="panel-heading"><div><h2>{guide.table.heading[language]}</h2></div></div>
       <div className="table-scroll" tabIndex={0} role="region" aria-label={guide.table.heading[language]}>

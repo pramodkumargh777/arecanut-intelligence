@@ -10,7 +10,8 @@ import { isFreshSearchTown } from "./freshArecanut";
 import { VARIETIES, type GrowerVariety } from "./varieties";
 import { COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKETS_PATH, marketFromPath, marketPath, type MarketPlace } from "./markets";
 import { GUIDE_PATH, VARIETY_HUB_PATH } from "./guides";
-import { PEPPER_GUIDE_PATH, PEPPER_PATH, pepperPlaceFromPath, pepperTownPath, type PepperPlace } from "./pepper";
+import { CARDAMOM_GUIDE_PATH, CARDAMOM_PATH } from "./cardamom";
+import { PEPPER_GUIDE_PATH, PEPPER_PATH, PEPPER_TOWNS_PATH, pepperPlaceFromPath, pepperTownPath, type PepperPlace } from "./pepper";
 
 export type SeoText = { title: string; description: string };
 export type SeoPage = { path: string; label: { kn: string; en: string }; kn: SeoText; en: SeoText;
@@ -180,11 +181,74 @@ export const SEO_PAGES: SeoPage[] = [
       description: "Today's black pepper (kalu menasu) price per kg in Karnataka: a dependable reference price, every APMC's latest rate, TSS, TMS and TUMCOS rates, raw pepper, and a check for the price a trader offers you." },
   },
   {
+    path: PEPPER_TOWNS_PATH, label: { kn: "ಊರಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ", en: "Black pepper rates by town" },
+    kn: { title: "ಊರಿನ ಕಾಳುಮೆಣಸು ಧಾರಣೆ · Black pepper rates by town",
+      description: "ಶಿರಸಿ, ಸಾಗರ, ಕೊಪ್ಪ, ಮಡಿಕೇರಿ, ಸಕಲೇಶಪುರ, ಪುತ್ತೂರು ಸೇರಿ 30 ಕ್ಕೂ ಹೆಚ್ಚು ಊರುಗಳ ಇತ್ತೀಚಿನ ಕಾಳುಮೆಣಸು ಎಪಿಎಂಸಿ ದರ, ಜಿಲ್ಲೆವಾರು." },
+    en: { title: "Black pepper rates by town in Karnataka | Areca Pulse",
+      description: "The latest black pepper price at over 30 Karnataka APMCs, district by district: Sirsi, Sagara, Koppa, Madikeri, Sakleshpur, Puttur and more." },
+  },
+  {
+    path: `${PEPPER_PATH}/compare`, label: { kn: "ಕಾಳುಮೆಣಸು ಊರುಗಳ ಹೋಲಿಕೆ", en: "Compare black pepper prices" },
+    kn: { title: "ಕಾಳುಮೆಣಸು ಧಾರಣೆ ಹೋಲಿಕೆ · Compare black pepper prices",
+      description: "ನಾಲ್ಕು ಊರುಗಳ ಕಾಳುಮೆಣಸು ಧಾರಣೆ ಪಕ್ಕಪಕ್ಕದಲ್ಲಿ, 2002 ರಿಂದ ಚಾರ್ಟ್ ಸಹಿತ. ನಿಮ್ಮ ಪ್ರಮಾಣಕ್ಕೆ ವ್ಯತ್ಯಾಸ ಎಷ್ಟು ಹಣ ಎಂದು ನೋಡಿ." },
+    en: { title: "Compare black pepper prices between towns | Areca Pulse",
+      description: "Put up to four Karnataka towns' black pepper prices side by side, with a chart back to 2002, and see what the difference is worth on your quantity." },
+  },
+  {
+    path: `${PEPPER_PATH}/prices`, label: { kn: "ಎಲ್ಲ ಕಾಳುಮೆಣಸು ದರಗಳು", en: "Explore black pepper prices" },
+    kn: { title: "ಎಲ್ಲ ಕಾಳುಮೆಣಸು ದರಗಳು 2002 ರಿಂದ · Black pepper price history",
+      description: "2002 ರಿಂದ ಕರ್ನಾಟಕದ ಎಪಿಎಂಸಿಗಳ ಪ್ರತಿ ಕಾಳುಮೆಣಸು ವರದಿ: ವರ್ಷ, ತಿಂಗಳು, ಊರಿನ ಪ್ರಕಾರ ನೋಡಿ, CSV ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ." },
+    en: { title: "Black pepper price history, Karnataka, since 2002 | Areca Pulse",
+      description: "Every black pepper report from Karnataka's APMCs since 2002, by year, month and town, with a chart and a CSV download." },
+  },
+  {
+    path: `${PEPPER_PATH}/sell-or-wait`, label: { kn: "ಕಾಳುಮೆಣಸು: ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", en: "Black pepper: sell or wait" },
+    kn: { title: "ಕಾಳುಮೆಣಸು ಈಗ ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ? · Sell pepper now or wait",
+      description: "ಈ ತಿಂಗಳ ನಂತರ ಕಾಳುಮೆಣಸು ದರ ಹಿಂದಿನ 20 ಕ್ಕೂ ಹೆಚ್ಚು ವರ್ಷಗಳಲ್ಲಿ ಏನಾಯಿತು, ಬಡ್ಡಿ ಮತ್ತು ಸಂಗ್ರಹ ಖರ್ಚು ಸರಿದೂಗಿತೇ ಎಂದು ನೋಡಿ." },
+    en: { title: "Sell black pepper now or wait? What past years show | Areca Pulse",
+      description: "What the black pepper price did after this month in each year since 2002, and how often waiting covered interest and storage. A record, not a forecast." },
+  },
+  {
     path: PEPPER_GUIDE_PATH, label: { kn: "ಕಾಳುಮೆಣಸು: ಕೊಯ್ಲು, ಒಣಗಿಸುವುದು, ದರ್ಜೆ", en: "Black pepper: harvest, drying and grades" },
     kn: { title: "ಕಾಳುಮೆಣಸು ಒಣಗಿಸುವುದು ಮತ್ತು ದರ್ಜೆ · Black pepper grades, drying",
       description: "ಕಾಳುಮೆಣಸು ಯಾವಾಗ ಕೊಯ್ಯಬೇಕು, ಹೇಗೆ ಒಣಗಿಸಬೇಕು, ತೇವಾಂಶ ಮತ್ತು ಲೀಟರ್ ತೂಕ ಎಷ್ಟಿರಬೇಕು, ಗಾರ್ಬಲ್ಡ್ ಎಂದರೇನು: ಅಧಿಕೃತ ಮೂಲಗಳಿಂದ." },
     en: { title: "Black pepper drying, moisture, litre weight and grades | Areca Pulse",
       description: "When to harvest black pepper, how to dry it, the moisture and litre weight buyers check, and what garbled, TGEB and TGSEB mean, from ICAR-IISR and AGMARK." },
+  },
+  {
+    path: CARDAMOM_PATH, label: { kn: "ಏಲಕ್ಕಿ ಧಾರಣೆ", en: "Cardamom price" },
+    kn: { title: "ಏಲಕ್ಕಿ ಬೆಲೆ ಇಂದು · Cardamom (elakki) price today per kg",
+      description: "ಇಂದಿನ ಏಲಕ್ಕಿ ಧಾರಣೆ: ಸ್ಪೈಸಸ್ ಬೋರ್ಡ್ ಹರಾಜಿನ ಸರಾಸರಿ, ಕನಿಷ್ಠ, ಗರಿಷ್ಠ ದರ, 2015 ರಿಂದ ಇತಿಹಾಸ, ಮತ್ತು ವ್ಯಾಪಾರಿ ಹೇಳಿದ ಬೆಲೆ ಸರಿಯೇ ಎಂಬ ಲೆಕ್ಕ." },
+    en: { title: "Cardamom price today per kg: Spices Board auction | Areca Pulse",
+      description: "Today's small cardamom (elakki) auction price per kg from the Spices Board: average, lowest and highest lot, history since 2015, and a check on a trader's offer." },
+  },
+  {
+    path: `${CARDAMOM_PATH}/compare`, label: { kn: "ಏಲಕ್ಕಿ ಹರಾಜುಗಳ ಹೋಲಿಕೆ", en: "Compare cardamom auctions" },
+    kn: { title: "ಏಲಕ್ಕಿ ಹರಾಜುಗಳ ಹೋಲಿಕೆ · Compare cardamom auctions",
+      description: "ಯಾವ ಹರಾಜುದಾರರ ಏಲಕ್ಕಿ ಹರಾಜಿನಲ್ಲಿ ಎಷ್ಟು ಸರಾಸರಿ ದರ: ಕಳೆದ 90 ದಿನಗಳ ಹೋಲಿಕೆ, ಒಂದೇ ವಾರದ ಹರಾಜುಗಳೊಂದಿಗೆ." },
+    en: { title: "Compare cardamom auctioneers' prices | Areca Pulse",
+      description: "What each licensed auctioneer's cardamom sales averaged over 90 days, measured against every auction of the same weeks, with charts since 2015." },
+  },
+  {
+    path: `${CARDAMOM_PATH}/prices`, label: { kn: "ಎಲ್ಲ ಏಲಕ್ಕಿ ಹರಾಜುಗಳು", en: "Every cardamom auction" },
+    kn: { title: "ಎಲ್ಲ ಏಲಕ್ಕಿ ಹರಾಜುಗಳು 2015 ರಿಂದ · Cardamom price history",
+      description: "2015 ರಿಂದ ಸ್ಪೈಸಸ್ ಬೋರ್ಡ್‌ನ ಪ್ರತಿ ಸಣ್ಣ ಏಲಕ್ಕಿ ಹರಾಜಿನ ದರ ಮತ್ತು ಪ್ರಮಾಣ: ವರ್ಷ, ತಿಂಗಳು, ಹರಾಜುದಾರರ ಪ್ರಕಾರ, CSV ಸಹಿತ." },
+    en: { title: "Cardamom price history: every auction since 2015 | Areca Pulse",
+      description: "Every small cardamom auction published by the Spices Board since 2015: average, lowest and highest price and kilos sold, with a chart and a CSV download." },
+  },
+  {
+    path: `${CARDAMOM_PATH}/sell-or-wait`, label: { kn: "ಏಲಕ್ಕಿ: ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ", en: "Cardamom: sell or wait" },
+    kn: { title: "ಏಲಕ್ಕಿ ಈಗ ಮಾರಬೇಕೇ, ಕಾಯಬೇಕೇ? · Sell cardamom now or wait",
+      description: "ಈ ತಿಂಗಳ ನಂತರ ಏಲಕ್ಕಿ ದರ 2015 ರಿಂದ ಪ್ರತಿ ವರ್ಷ ಏನಾಯಿತು, ಮತ್ತು ಕಾದದ್ದು ಬಡ್ಡಿ, ಸಂಗ್ರಹ ಖರ್ಚನ್ನು ಸರಿದೂಗಿಸಿತೇ ಎಂದು ನೋಡಿ." },
+    en: { title: "Sell cardamom now or wait? What past years show | Areca Pulse",
+      description: "What the cardamom auction price did after this month in each year since 2015, and how often waiting covered interest and storage. A record, not a forecast." },
+  },
+  {
+    path: CARDAMOM_GUIDE_PATH, label: { kn: "ಏಲಕ್ಕಿ: ಕೊಯ್ಲು, ಒಣಗಿಸುವುದು, ದರ್ಜೆ", en: "Cardamom: harvest, curing and grades" },
+    kn: { title: "ಏಲಕ್ಕಿ ಒಣಗಿಸುವುದು, ಗಾತ್ರ, ದರ್ಜೆ · Cardamom curing and grades",
+      description: "ಏಲಕ್ಕಿ ಯಾವಾಗ ಕೊಯ್ಯಬೇಕು, ಹಸಿರು ಬಣ್ಣ ಉಳಿಯುವಂತೆ ಎಷ್ಟು ಬಿಸಿಯಲ್ಲಿ ಒಣಗಿಸಬೇಕು, AGEB, AGB, AGS ಎಂದರೇನು: ಅಧಿಕೃತ ಮೂಲಗಳಿಂದ." },
+    en: { title: "Cardamom curing, sizes and grades: AGEB, AGB, AGS | Areca Pulse",
+      description: "When to pick cardamom, how to cure it so it stays green, what AGEB, AGB and AGS sizes mean, and how the e-auctions work, from ICAR-IISR and AGMARK." },
   },
 ];
 
