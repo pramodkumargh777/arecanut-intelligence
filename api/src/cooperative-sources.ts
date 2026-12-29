@@ -15,8 +15,12 @@ export async function readCooperativeSources(db: D1Database): Promise<Cooperativ
   return (await db.prepare("SELECT * FROM cooperative_sources ORDER BY source_key").all<CooperativeSourceRecord>()).results;
 }
 
+/** Unexecuted, so a caller can include it in a D1 batch. */
+export const cooperativeSourceStatement = (db: D1Database, key: CooperativeSource) =>
+  db.prepare("SELECT * FROM cooperative_sources WHERE source_key = ?").bind(key);
+
 export async function readCooperativeSource(db: D1Database, key: CooperativeSource): Promise<CooperativeSourceRecord | null> {
-  return db.prepare("SELECT * FROM cooperative_sources WHERE source_key = ?").bind(key).first<CooperativeSourceRecord>();
+  return cooperativeSourceStatement(db, key).first<CooperativeSourceRecord>();
 }
 
 export function permissionLabel(source: Pick<CooperativeSourceRecord, "permission_status" | "redistribution_allowed">): string {

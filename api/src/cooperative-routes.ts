@@ -5,7 +5,7 @@ import type { Env } from "./env";
 import { cooperativeConflicts, cooperativeSeries, refreshMamcos, type CooperativeQuote } from "./cooperative";
 import { configuredAttempts } from "./cooperative-fetch";
 import { importCooperativeCsv, importRequest, replayCooperativeSnapshot } from "./cooperative-import";
-import { cooperativeSourceStatus, permissionLabel, permissionUpdate, readCooperativeSource, updateCooperativePermission } from "./cooperative-sources";
+import { cooperativeSourceStatement, cooperativeSourceStatus, permissionLabel, permissionUpdate, updateCooperativePermission, type CooperativeSourceRecord } from "./cooperative-sources";
 import { publishableUnit } from "./cooperative-units";
 import { backfillTss, refreshTss, validTssDate } from "./tss";
 import { refreshTumcos } from "./tumcos";
@@ -30,11 +30,8 @@ const shiftDays = (date: string, days: number) => new Date(Date.parse(`${date}T0
  * Headline values (latest/previous benchmark) always use the latest-anchored window so a custom
  * range never changes the reported current reference.
  */
-async function cooperativeWindow(db: D1Database, source: string, commodity: string, variety: string, from?: string, to?: string) {
+function cooperativeWindow(latest: string | null, from?: string, to?: string) {
   if ((from && !isoDate(from)) || (to && !isoDate(to))) return { error: "Dates must use YYYY-MM-DD format." } as const;
-  const latestRow = await db.prepare(`SELECT MAX(reporting_date) AS latest FROM cooperative_quotes
-    WHERE source_key=? AND commodity=? AND status='verified' AND variety=?`).bind(source, commodity, variety).first<{ latest: string | null }>();
-  const latest = latestRow?.latest ?? null;
   const anchor = latest ?? calendarTodayIST();
   const windowTo = to ?? (from ? shiftDays(from, COOPERATIVE_DEFAULT_WINDOW_DAYS - 1) : anchor);
   const windowFrom = from ?? shiftDays(windowTo, -(COOPERATIVE_DEFAULT_WINDOW_DAYS - 1));
@@ -44,6 +41,10 @@ async function cooperativeWindow(db: D1Database, source: string, commodity: stri
   }
   return { from: windowFrom, to: windowTo, latest, seriesFrom: shiftDays(anchor, -(COOPERATIVE_DEFAULT_WINDOW_DAYS - 1)), seriesTo: anchor };
 }
+type CooperativeFetchRow = {
+  source_key: string; source_url: string; started_at: string; finished_at: string | null; status: string; error_message: string | null;
+  received_count: number; inserted_count: number; excluded_count: number;
+};
 const sourceSchema = z.enum(["mamcos", "tss", "tumcos", "tms"]);
 const commoditySchema = z.enum(["arecanut", "black_pepper"]);
 /** Sources whose black pepper rates are collected (a trigger enforces the same list, migration 0030). */
@@ -55,12 +56,24 @@ cooperativeRoutes.get("/cooperative/prices", async (c) => {
   if (!source.success) return c.json({ error: "Unsupported cooperative source." }, 400);
   const commodity = commoditySchema.safeParse(c.req.query("commodity") ?? "arecanut");
   if (!commodity.success || (commodity.data === "black_pepper" && !PEPPER_SOURCES.has(source.data))) return c.json({ error: "Unsupported commodity for this source." }, 400);
-  const varietyRows = await c.env.DB.prepare(`SELECT DISTINCT variety FROM cooperative_quotes
-    WHERE source_key=? AND commodity=? AND status='verified' ORDER BY variety`).bind(source.data, commodity.data).all<{ variety: string }>();
+  // Each D1 call is a network round trip, so this route makes two: what does not depend on the variety, then its rates.
+  const [varietyRows, fetchRows, counts, archivedRows, registryRows] = await c.env.DB.batch([
+    c.env.DB.prepare(`SELECT variety, MAX(reporting_date) AS latest FROM cooperative_quotes
+      WHERE source_key=? AND commodity=? AND status='verified' GROUP BY variety ORDER BY variety`).bind(source.data, commodity.data),
+    // A collection blocked by the permission gate is an operator matter, shown under Data quality rather than to readers.
+    c.env.DB.prepare(`SELECT source_key,source_url,started_at,finished_at,status,error_message,received_count,inserted_count,excluded_count
+      FROM cooperative_fetches WHERE source_key=? AND status!='blocked' ORDER BY started_at DESC LIMIT ?`).bind(source.data, source.data === "tss" ? 3 : 1),
+    c.env.DB.prepare(`SELECT status,COUNT(*) AS count FROM cooperative_quotes
+      WHERE source_key=? AND commodity=? AND status!='superseded' GROUP BY status`).bind(source.data, commodity.data),
+    c.env.DB.prepare(`SELECT MAX(reporting_date) AS latest FROM cooperative_quotes
+      WHERE source_key=? AND commodity=? AND status IN ('pending','accepted_unit_unconfirmed','verified')`).bind(source.data, commodity.data),
+    cooperativeSourceStatement(c.env.DB, source.data),
+  ]) as [D1Result<{ variety: string; latest: string | null }>, D1Result<CooperativeFetchRow>, D1Result<{ status: string; count: number }>,
+    D1Result<{ latest: string | null }>, D1Result<CooperativeSourceRecord>];
   const varieties = varietyRows.results.map((row) => row.variety);
   const defaultVariety = DEFAULT_VARIETY[source.data];
   const selected = c.req.query("variety") ?? (varieties.includes(defaultVariety) ? defaultVariety : varieties[0] ?? "");
-  const window = await cooperativeWindow(c.env.DB, source.data, commodity.data, selected, c.req.query("from"), c.req.query("to"));
+  const window = cooperativeWindow(varietyRows.results.find((row) => row.variety === selected)?.latest ?? null, c.req.query("from"), c.req.query("to"));
   if ("error" in window) return c.json({ error: window.error }, 400);
   const limit = Number(c.req.query("limit") ?? COOPERATIVE_ROW_LIMIT);
   if (!Number.isInteger(limit) || limit < 1 || limit > COOPERATIVE_ROW_LIMIT) return c.json({ error: `limit must be 1-${COOPERATIVE_ROW_LIMIT}.` }, 400);
@@ -87,17 +100,13 @@ cooperativeRoutes.get("/cooperative/prices", async (c) => {
   const latest = headlineSeries.find((point) => point.reporting_date === latestDate);
   const previous = headlineSeries.filter((point) => latestDate !== null && point.reporting_date < latestDate).at(-1);
   const latestByBranch = latestRows.results;
-  const fetchStatus = await c.env.DB.prepare(`SELECT source_key,started_at,finished_at,status,error_message,received_count,inserted_count
-    FROM cooperative_fetches WHERE source_key=? AND status!='blocked' ORDER BY started_at DESC LIMIT 1`).bind(source.data).first();
-  // A collection blocked by the permission gate is an operator matter, shown under Data quality rather than to readers.
-  const recentFetches = await c.env.DB.prepare(`SELECT source_url,started_at,status,error_message,received_count,excluded_count
-    FROM cooperative_fetches WHERE source_key=? AND status!='blocked' ORDER BY started_at DESC LIMIT ?`).bind(source.data, source.data === "tss" ? 3 : 1).all();
-  const counts = await c.env.DB.prepare(`SELECT status,COUNT(*) AS count FROM cooperative_quotes
-    WHERE source_key=? AND commodity=? AND status!='superseded' GROUP BY status`).bind(source.data, commodity.data).all();
-  const archived = await c.env.DB.prepare(`SELECT MAX(reporting_date) AS latest FROM cooperative_quotes
-    WHERE source_key=? AND commodity=? AND status IN ('pending','accepted_unit_unconfirmed','verified')`).bind(source.data, commodity.data).first<{ latest: string | null }>();
-  const awaitingReview = (counts.results as { status: string; count: number }[]).filter((row) => row.status === "pending").reduce((sum, row) => sum + row.count, 0);
-  const registry = await readCooperativeSource(c.env.DB, source.data);
+  const lastFetch = fetchRows.results[0];
+  const fetchStatus = lastFetch ? { source_key: lastFetch.source_key, started_at: lastFetch.started_at, finished_at: lastFetch.finished_at, status: lastFetch.status,
+    error_message: lastFetch.error_message, received_count: lastFetch.received_count, inserted_count: lastFetch.inserted_count } : null;
+  const recentFetches = fetchRows.results.map(({ source_url, started_at, status, error_message, received_count, excluded_count }) =>
+    ({ source_url, started_at, status, error_message, received_count, excluded_count }));
+  const awaitingReview = counts.results.filter((row) => row.status === "pending").reduce((sum, row) => sum + row.count, 0);
+  const registry = registryRows.results[0];
   return c.json({
     source: source.data, commodity: commodity.data, varieties, variety: selected, data: rows, latest_by_branch: latestByBranch,
     branches: branchRows.results.map((row) => row.branch),
@@ -107,10 +116,10 @@ cooperativeRoutes.get("/cooperative/prices", async (c) => {
     source_publication_timestamp: null, reference_price: latest?.median_average_price ?? null,
     previous_reference_price: previous?.median_average_price ?? null,
     minimum_branch_coverage: coverage, benchmark_conflicts: cooperativeConflicts(seriesRows.results),
-    last_fetch: fetchStatus, recent_fetches: recentFetches.results, counts: counts.results,
+    last_fetch: fetchStatus, recent_fetches: recentFetches, counts: counts.results,
     publication: { published: rows.length > 0, awaiting_review_count: awaitingReview,
       blocked_reason: rows.length || !awaitingReview ? null : `${awaitingReview} quotation${awaitingReview === 1 ? " is" : "s are"} waiting for reviewer approval in Data quality.`,
-      latest_archived_reporting_date: archived?.latest ?? null },
+      latest_archived_reporting_date: archivedRows.results[0]?.latest ?? null },
     permission: registry ? {
       status: registry.permission_status, label: permissionLabel(registry), operator: registry.operator,
       scheduled_collection_allowed: registry.scheduled_collection_allowed === 1, redistribution_allowed: registry.redistribution_allowed === 1,

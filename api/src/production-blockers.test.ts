@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyMigrations, LocalDatabase } from "./test-support/local-d1";
+import { applyMigrations, LocalDatabase, LocalStatement } from "./test-support/local-d1";
 import { app, type Env } from "./index";
 import { refreshMonthly } from "./monthly";
 import { searchDocuments } from "./assistant/retrieval";
@@ -111,6 +111,14 @@ describe("conflicting cooperative prices", () => {
     expect(await refused.json()).toMatchObject({ error: expect.stringContaining("different verified price") });
     expect((await app.request(`/api/v1/cooperative/prices?source=mamcos&variety=${VARIETY}`, {}, env)).status).toBe(200);
     expect((await post(`/admin/cooperative/${idFor(46000)}/review`, { action: "reject" }, "review")).status).toBe(200);
+  });
+
+  it("answers the public prices route in two database round trips", async () => {
+    const idFor = await importRows([csvRow("Sirsi", 45000, "sheet-1")]);
+    expect((await approve(idFor(45000))).status).toBe(200);
+    const batch = vi.spyOn(db, "batch"), all = vi.spyOn(LocalStatement.prototype, "all"), first = vi.spyOn(LocalStatement.prototype, "first");
+    expect(await get("/cooperative/prices?source=mamcos")).toMatchObject({ latest_reporting_date: "2025-10-01", data: [{ average_price: 45000 }] });
+    expect(batch.mock.calls.length + all.mock.calls.length + first.mock.calls.length).toBe(2);
   });
 
   it("allows a second row that repeats the same price", async () => {
