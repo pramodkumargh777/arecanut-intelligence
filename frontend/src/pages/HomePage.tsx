@@ -6,6 +6,7 @@ import { PageFaq } from "../components/PageFaq";
 import { PageAbout } from "../components/PageAbout";
 import { ShareButton } from "../components/ShareButton";
 import { useChangeFlash } from "../components/useChangeFlash";
+import { useFlipList } from "../components/useFlipList";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { varietyBySlug, varietyPath } from "../services/seo-pages";
 import { CARD_VARIETIES, MARKET_PLACES, marketBySlug } from "../services/markets";
@@ -286,13 +287,14 @@ const branchTrend = (row: CooperativeQuote, history: CooperativeQuote[]) => tren
  * range. On phones the card header is hidden, so `sourceTag` names the cooperative beside the branch and `priceKey` says
  * what the price is; desktop keeps both in the card header and hides these.
  */
-function RateRow({ row, today, language, highest, showLabel, change, trend, reveal, sourceTag, priceKey, label }: { row: CooperativeQuote; today: string; language: Language; highest: boolean; showLabel: boolean; change: PriceChange | null; trend: DatedValue[] | null; reveal?: "in" | "out"; sourceTag?: string; priceKey?: string; label?: string }) {
+function RateRow({ row, today, language, highest, showLabel, change, trend, reveal, sourceTag, priceKey, label, flipKey, scope }: { row: CooperativeQuote; today: string; language: Language; highest: boolean; showLabel: boolean; change: PriceChange | null; trend: DatedValue[] | null; reveal?: "in" | "out"; sourceTag?: string; priceKey?: string; label?: string; flipKey?: string; scope?: string }) {
   const copy = COPY[language];
   const age = ageDays(row.reporting_date, today);
   // A refresh that brings a new report or price for this branch marks the row briefly. It is visual only: announcing
   // every changed row would read out a dozen messages at once, and the new price is read when the row is reached.
-  const updated = useChangeFlash(`${row.reporting_date}|${row.average_price}`);
-  return <li className={`rate-row${highest ? " rate-row-top" : ""}${updated ? " rate-row-updated" : ""}${reveal ? ` rate-row-${reveal}` : ""}`}>
+  // A variety switch keeps the row (it glides to its new rank) but is not a refresh, so it does not mark it.
+  const updated = useChangeFlash(`${row.reporting_date}|${row.average_price}`, scope);
+  return <li data-flip-key={flipKey} className={`rate-row${highest ? " rate-row-top" : ""}${updated ? " rate-row-updated" : ""}${reveal ? ` rate-row-${reveal}` : ""}`}>
     <div className="rate-place">
       <strong>{branchName(row.branch, language)}{highest && <span className="rate-top-mark" title={copy.highest}>{copy.topMark}</span>}{sourceTag && <span className="rate-source-tag" lang="en">{sourceTag}</span>}</strong>
       <span className="rate-meta"><span className={`rate-date${age > 2 ? " rate-date-old" : ""}`}>{dateText(row.reporting_date, language)} <span className="rate-age">{ageText(age, language)}</span></span>
@@ -303,9 +305,22 @@ function RateRow({ row, today, language, highest, showLabel, change, trend, reve
       <span className="rate-sub"><ChangeLine change={change} today={today} language={language} /></span>
       {priceKey && <span className="rate-key">{priceKey}</span>}
     </div>
-    <RateInsight trend={trend} minimum={row.minimum_price} price={row.average_price} maximum={row.maximum_price} />
+    {/* Keyed by grade, so a new variety draws its 30-day line in afresh rather than swapping it in place. */}
+    <RateInsight key={varietyKey(row.variety)} trend={trend} minimum={row.minimum_price} price={row.average_price} maximum={row.maximum_price} />
   </li>;
 }
+
+/**
+ * A card's branches. Rows are keyed by branch, so on a variety switch a branch keeps its row and glides to its new rank
+ * (components/useFlipList.ts) while its price rolls to the new figure. A branch listed under two labels of one variety
+ * keeps one row per label.
+ */
+function RateList({ children }: { children: ReactNode }) {
+  const ref = useFlipList<HTMLUListElement>();
+  return <ul ref={ref} className="rate-list">{children}</ul>;
+}
+const branchRowKey = (row: CooperativeQuote, rows: CooperativeQuote[]) =>
+  rows.filter((other) => other.branch === row.branch).length > 1 ? `${row.branch}|${varietyKey(row.variety)}` : row.branch;
 
 /**
  * Rows per card before the toggle: one, the branch most readers look for, so every cooperative's card is the same height
@@ -763,8 +778,8 @@ export function HomePage() {
               {breadth.flat > 0 && <span><Minus size={14} aria-hidden="true" /><b>{breadth.flat}</b> {copy.flat}</span>}
               <span className={`market-breadth-median ${breadth.median_percent > 0 ? "hold-up" : breadth.median_percent < 0 ? "hold-down" : ""}`}>{copy.typical} <b>{signedPercent(breadth.median_percent).replace("-", "−")}</b></span>
             </div>}
-            <ul className="rate-list">{(cards[source.key] ? rows : collapsed).map((row) => <RateRow key={`${row.branch}|${varietyKey(row.variety)}`} reveal={reveal(source.key, row, collapsed)} row={row} today={today} language={language} showLabel
-              highest={sameDay.length > 1 && row === sameDay[0]} change={priceChange(row, history)} trend={branchTrend(row, history)} sourceTag={source.en} priceKey={copy.rowKey} />)}</ul>
+            <RateList>{(cards[source.key] ? rows : collapsed).map((row, _index, shown) => { const rowKey = branchRowKey(row, shown); return <RateRow key={rowKey} flipKey={rowKey} scope={variety.key} reveal={reveal(source.key, row, collapsed)} row={row} today={today} language={language} showLabel
+              highest={sameDay.length > 1 && row === sameDay[0]} change={priceChange(row, history)} trend={branchTrend(row, history)} sourceTag={source.en} priceKey={copy.rowKey} />; })}</RateList>
             {moreToggle(source.key, rows.length)}
             </>}
           </>}
