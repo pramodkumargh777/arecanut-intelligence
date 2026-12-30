@@ -5,6 +5,7 @@ import type { CooperativeSource } from "../services/cooperative";
 import { defineCopy, useLanguage, type Language } from "../services/language";
 import { VARIETIES, VARIETY_GROUPS, type GrowerVariety, type VarietyGroup } from "../services/varieties";
 import { usePhone } from "./usePhone";
+import { useSheetDrag } from "./useSheetDrag";
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -248,6 +249,8 @@ export function VarietyPicker({
       requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
     }
   }
+  // On phones the sheet's header drags it down to close; the open keyboard layout is a floating card and stays put.
+  const sheetDrag = useSheetDrag(dialogRef, { enabled: isPhone && !keyboardSheet, onClose: () => closeMenu(true) });
 
   function chooseItem(key: string) {
     setOpen(false);
@@ -514,7 +517,8 @@ export function VarietyPicker({
         className={`variety-popover${isPhone ? " is-sheet" : ""}${keyboardSheet ? " is-keyboard" : ""}${flippedUp ? " is-flipped" : ""}`}
       >
         {isPhone && (
-          <div className="variety-sheet-head">
+          <div className="variety-sheet-head" onPointerDown={sheetDrag.onPointerDown}>
+            <span className="variety-sheet-grabber" aria-hidden="true" />
             <strong id={titleId}>{copy.dialogTitle}</strong>
             <button type="button" className="icon-button variety-sheet-close" aria-label={copy.close} onClick={() => closeMenu(true)}>
               <X size={18} aria-hidden="true" />

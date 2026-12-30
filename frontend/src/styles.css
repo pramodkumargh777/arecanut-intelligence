@@ -918,7 +918,13 @@ th.numeric .sort-button span { order: -1; }
   padding-bottom: env(safe-area-inset-bottom, 0px); transform-origin: bottom center; animation: variety-sheet .2s cubic-bezier(.2, .8, .2, 1); }
 .variety-popover.is-sheet.is-keyboard { border-radius: 16px; border-bottom: 1px solid var(--card-line); padding-bottom: 0; animation: none; }
 
-.variety-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 6px 16px; flex: none; }
+.variety-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 6px 16px; flex: none;
+  /* The header is the sheet's drag handle (components/useSheetDrag.ts): the browser must not scroll or zoom from it. */
+  position: relative; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.variety-sheet-head:active { cursor: grabbing; }
+.variety-sheet-grabber { position: absolute; top: 5px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 999px; background: var(--line-strong); pointer-events: none; }
+.variety-popover.is-keyboard .variety-sheet-grabber { display: none; }
+.variety-popover.is-keyboard .variety-sheet-head { touch-action: auto; cursor: auto; }
 .variety-sheet-head strong { font-size: 16px; font-weight: 650; line-height: 1.35; color: var(--ink); }
 .variety-sheet-close { width: 36px; min-height: 36px; border-radius: 999px; color: var(--muted); }
 

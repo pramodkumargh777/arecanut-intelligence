@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Comp
 import { createPortal } from "react-dom";
 import { defineCopy, useLanguage } from "../services/language";
 import { usePhone } from "./usePhone";
+import { useSheetDrag } from "./useSheetDrag";
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -174,6 +175,8 @@ export function SelectPopover({
       requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
     }
   }
+  // On phones the sheet's header drags it down to close; the open keyboard layout is a floating card and stays put.
+  const sheetDrag = useSheetDrag(dialogRef, { enabled: isPhone && !keyboardSheet, onClose: () => closeMenu(true) });
 
   function chooseValue(nextValue: string) {
     setOpen(false);
@@ -428,7 +431,8 @@ export function SelectPopover({
         className={`variety-popover select-popover${isPhone ? " is-sheet" : ""}${keyboardSheet ? " is-keyboard" : ""}${flippedUp ? " is-flipped" : ""}`}
       >
         {isPhone && (
-          <div className="variety-sheet-head">
+          <div className="variety-sheet-head" onPointerDown={sheetDrag.onPointerDown}>
+            <span className="variety-sheet-grabber" aria-hidden="true" />
             <strong id={titleId}>{resolvedSheetTitle}</strong>
             <button type="button" className="icon-button variety-sheet-close" aria-label={copy.close} onClick={() => closeMenu(true)}>
               <X size={18} aria-hidden="true" />
