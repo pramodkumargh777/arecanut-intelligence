@@ -409,6 +409,7 @@ td, dd, time, .roll-face, .rate-row, .chart-stats, .arrivals-figure, .arrivals-l
 @container price-watch (max-width: 559px) { .price-watch-prices dd > strong + span { display: none; } }
 @container price-watch (min-width: 560px) {
   .price-watch-banner { min-height: 132px; }
+  .price-watch-banner > div { margin-left: 47%; }
   .price-watch-banner h2 { font-size: 23px; } .price-watch-banner h2:lang(kn) { font-size: 20px; }
   .price-watch-banner .price-watch-lead { font-size: 14.5px; }
   .price-watch-ticket { gap: 12px; padding: 16px 18px; }
@@ -426,7 +427,11 @@ td, dd, time, .roll-face, .rate-row, .chart-stats, .arrivals-figure, .arrivals-l
 @container price-watch (min-width: 860px) {
   .price-watch-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px 12px; }
   .price-watch-banner img { width: 56%; object-position: 6% 100%; }
-  .price-watch-banner > div { margin-left: 48%; }
+  /* The words stand clear of the photo. In Kannada the label and heading sit centred over the longer line beneath, which
+     is set a little smaller to stay on one line; in English all three share one left edge. */
+  .price-watch-banner > div { margin-left: 57%; padding-right: 4px; }
+  .price-watch-banner .price-watch-lead:lang(kn) { font-size: 13px; }
+  .price-watch-banner :is(.price-watch-kicker, h2):lang(kn) { margin-left: 16%; }
   .price-watch-banner h2 { font-size: 23px; } .price-watch-banner h2:lang(kn) { font-size: 20px; }
   .price-watch-foot { grid-column: 1 / -1; }
 }
