@@ -21,6 +21,7 @@ const ForecastEvaluationPage = lazy(() => import("../pages/ForecastEvaluationPag
 const SupplyPage = lazy(() => import("../pages/SupplyPage").then((module) => ({ default: module.SupplyPage })));
 const AssistantPage = lazy(() => import("../pages/AssistantPage").then((module) => ({ default: module.AssistantPage })));
 const WorkspacePage = lazy(() => import("../pages/WorkspacePage").then((module) => ({ default: module.WorkspacePage })));
+const AccountPage = lazy(() => import("../pages/AccountPage").then((module) => ({ default: module.AccountPage })));
 const VarietyHubPage = lazy(() => import("../pages/GuidePages").then((module) => ({ default: module.VarietyHubPage })));
 const RashiChaliGuidePage = lazy(() => import("../pages/GuidePages").then((module) => ({ default: module.RashiChaliGuidePage })));
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage").then((module) => ({ default: module.NotFoundPage })));
@@ -85,6 +86,7 @@ export function App() {
           <Route path="analytics" element={<Suspense fallback={<LoadingState />}><MarketDataPage official={<AnalyticsPage />} /></Suspense>} />
           <Route path="compare" element={<Suspense fallback={<LoadingState />}><MarketDataPage official={<ComparePage />} /></Suspense>} />
           <Route path="workspace" element={<Suspense fallback={<LoadingState />}><WorkspacePage /></Suspense>} />
+          <Route path="account" element={<Suspense fallback={<LoadingState />}><AccountPage /></Suspense>} />
           <Route path="data-quality" element={<Suspense fallback={<LoadingState />}><DataQualityPage /></Suspense>} />
           <Route path="*" element={<Suspense fallback={<LoadingState />}><NotFoundPage /></Suspense>} />
         </Route>

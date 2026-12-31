@@ -10,6 +10,7 @@ import { OnThisDay } from "../components/OnThisDay";
 import { TownHistory } from "../components/TownHistory";
 import { PageFaq } from "../components/PageFaq";
 import { PageAbout } from "../components/PageAbout";
+import { FollowTown } from "../components/account/SaveControls";
 import { ShareButton } from "../components/ShareButton";
 import { ErrorState, SkeletonRows } from "../components/State";
 import { api } from "../services/api";
@@ -19,7 +20,8 @@ import { CARD_VARIETIES, COOPERATIVE_NAMES, COOPERATIVE_ORDER, MARKET_PLACES, MA
 import { varietyPath } from "../services/seo-pages";
 import { freshestApmcRates, KRAMA_FRESH_DAYS, KRAMA_SOURCE } from "../services/apmcRates";
 import { setMyTown, useMyTown } from "../services/myTown";
-import { agmarknetVarietyName, apmcCatalogueOrder } from "../services/agmarknetVarieties";
+import { VARIETIES } from "../services/varieties";
+import { agmarknetVarietyName, apmcCatalogueOrder, apmcLabelMatches } from "../services/agmarknetVarieties";
 import { shareMessage } from "../services/share";
 import { pepperPlaceOf, pepperTownPath } from "../services/pepper";
 import { NotFoundPage } from "./NotFoundPage";
@@ -267,6 +269,9 @@ export function MarketPage() {
     ...sources.flatMap((source, index) => coopLines(source, coop[index]?.data?.data ?? [], language, copy.unstated).map((line) => ({ ...line, source: COOPERATIVE_NAMES[source][language] }))),
     ...apmcLines.map((line) => ({ ...line, source: "APMC" })),
   ];
+  /** The varieties any of this town's sources reports, for following it in one of them. */
+  const reported = VARIETIES.filter((item) => apmcRates.some((row) => apmcLabelMatches(item.key, row.variety_name))
+    || sources.some((source, index) => (coop[index]?.data?.data ?? []).some((row) => varietyForLabel(source, row.variety)?.key === item.key))).map((item) => item.key);
   const newest = allLines.reduce<string | null>((latest, line) => !latest || line.date > latest ? line.date : latest, null);
   const newestAge = newest ? ageDays(newest, today) : null;
   const waiting = coop.some((query) => query.isPending) || (Boolean(place.apmc) && apmc.isPending);
@@ -288,6 +293,7 @@ export function MarketPage() {
         {savedPulse > 0 && myTown?.slug === place.slug && <span key={savedPulse} className="save-pulse" aria-hidden="true" />}
         {myTown?.slug === place.slug ? <Check size={16} aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}
         {myTown?.slug === place.slug ? copy.savedTown : copy.saveTown}</button>
+      <FollowTown place={place} varieties={reported} />
       {(allLines.length > 0 || waiting) && <div className="market-share" style={allLines.length ? undefined : { visibility: "hidden" }}><ShareButton labels={shareLabels} ariaLabel={copy.shareAria(name)} title={copy.title(name)} message={() => shareMessage({
         title: copy.title(name), date: newest ? dateText(newest, language) : undefined,
         lines: allLines.map((line) => ({ place: `${line.source} · ${line.name}`, price: rupees(line.price), date: line.date !== newest ? dateText(line.date, language) : undefined })),

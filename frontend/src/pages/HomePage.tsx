@@ -37,6 +37,7 @@ import { WhatsAppIcon } from "../components/WhatsAppIcon";
 import { CONTACT } from "../services/brand";
 import { ArrivalsLeaders } from "../components/MarketArrivals";
 import { linkableUrl } from "../services/sourceLinks";
+import { FollowMarket, KeepAlert } from "../components/account/SaveControls";
 import { PriceWatchCard, PriceWatchHit, type WatchBest } from "../components/PriceWatch";
 
 /** The three varieties most growers sell are picture cards; every other variety is in the "More varieties" list. */
@@ -837,12 +838,15 @@ export function HomePage() {
     </div>
     </section>}
 
+    {town && <FollowMarket place={town} variety={variety} />}
+
     {yearly.data?.[variety.key] && <ThenNow data={yearly.data[variety.key]} crop={varietyName(variety)} unitLabel={copy.perQuintalWord} format={rupees} mine={myTown?.slug} note={copy.yearNote}
       nameOf={(slug) => MARKET_PLACES.find((place) => place.slug === slug)?.[language] ?? slug} linkOf={(slug) => `/market/${slug}`} />}
 
     <ArrivalsLeaders town={town} />
 
     <PriceWatchCard variety={variety.key} varietyLabel={varietyName(variety)} best={watchBest} today={today} />
+    <KeepAlert variety={variety.key} />
 
     <section className="home-price-section" aria-labelledby="home-tools-heading">
     <div className="home-section-heading"><h2 id="home-tools-heading">{copy.otherTools}</h2></div>

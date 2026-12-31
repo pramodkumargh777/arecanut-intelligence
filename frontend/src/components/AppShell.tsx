@@ -14,6 +14,10 @@ import { CommodityGate } from "./CommodityGate";
 import { MarketSearch } from "./MarketSearch";
 import { SelectField } from "./SelectPopover";
 import { SiteFooter } from "./SiteFooter";
+import { ACCOUNT_PATH, AccountButton, DrawerAccount } from "./account/AccountEntry";
+import { AccountHost } from "./account/AccountHost";
+import { ACCOUNT_COPY } from "./account/accountCopy";
+import { accountsEnabled } from "../services/account";
 import type { MarketSuggestion } from "../services/marketSuggestions";
 import brandIcon from "../assets/areca-pulse-icon.svg";
 import darkLogo from "../assets/areca-pulse-mark-dark.svg";
@@ -101,10 +105,10 @@ function storedCollapsed() {
   catch { return false; }
 }
 
-/** Grower pages are arecanut-only and short, so they leave out the commodity and market-search controls. */
-const GROWER_PAGES = ["/", "/sell-or-hold"];
-/** A visitor's own saved profiles and the reviewer queue have nothing for search engines. */
-const PRIVATE_PAGES = ["/workspace", "/data-quality"];
+/** Grower pages are arecanut-only and short, so they leave out the commodity and market-search controls; so does the account page. */
+const GROWER_PAGES = ["/", "/sell-or-hold", ACCOUNT_PATH];
+/** A visitor's own account and saved profiles, and the reviewer queue, have nothing for search engines. */
+const PRIVATE_PAGES = ["/workspace", "/data-quality", ACCOUNT_PATH];
 
 /**
  * Whether search engines may index an address. A page is searchable when it is in the menu or is one of the pages
@@ -174,7 +178,7 @@ export function AppShell() {
   const townPlace = marketFromPath(pathname);
   const currentItem = navigation.find((item) => (item.to === "/" ? ratesPage : item.to === pathname) || (item.to === "/intelligence" && pathname.startsWith("/intelligence/")));
   // Pages outside the menu (town pages reached from search) are named from their search-engine label.
-  const currentPage = currentItem ? (language === "kn" ? currentItem.kn : currentItem.label) : seoPage(pathname)?.label[language] ?? copy.notFound;
+  const currentPage = currentItem ? (language === "kn" ? currentItem.kn : currentItem.label) : pathname === ACCOUNT_PATH && accountsEnabled ? ACCOUNT_COPY[language].menu : seoPage(pathname)?.label[language] ?? copy.notFound;
   const pepperPlace = pepperPlaceFromPath(pathname);
   const crop = cropOfPath(pathname), ownCrop = crop.key !== "arecanut";
   /** The pages with a version for each crop, where the top bar holds the crop menu. A town page names its town there instead. */
@@ -342,6 +346,7 @@ export function AppShell() {
           })()}
         </nav>
         <div className="sidebar-bottom">
+          {accountsEnabled && <DrawerAccount onChoose={() => setMenuOpen(false)} />}
           {/* Phones: the theme switch lives here, so the top bar keeps to the menu, the name and the language. */}
           <button type="button" className="drawer-theme" onClick={(event) => setTheme(theme === "dark" ? "light" : "dark", event.currentTarget)}>
             {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}<span>{theme === "dark" ? copy.switchLight : copy.switchDark}</span></button>
@@ -388,6 +393,7 @@ export function AppShell() {
           <div className="topbar-preferences">
             <LanguageToggle />
             <button type="button" className="icon-button theme-toggle" aria-label={theme === "dark" ? copy.switchLight : copy.switchDark} title={theme === "dark" ? copy.switchLight : copy.switchDark} onClick={(event) => setTheme(theme === "dark" ? "light" : "dark", event.currentTarget)}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
+            {accountsEnabled && <AccountButton />}
           </div>
         </header>
         {/* Keyed by path, so each page fades in once as it opens (.page-enter); filters and searches within a page do not replay it. */}
@@ -399,6 +405,7 @@ export function AppShell() {
         {tabs.map(({ to, icon: Icon, label, active }) => <Link key={label} to={to} className={`tab-bar-item${active ? " active" : ""}`} aria-current={active ? "page" : undefined}><Icon size={24} aria-hidden="true" /><span>{label}</span></Link>)}
         <button type="button" className={`tab-bar-item${menuOpen ? " active" : ""}`} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(true)}><Menu size={24} aria-hidden="true" /><span>{TAB_COPY[language].more}</span></button>
       </nav>}
+      {accountsEnabled && <AccountHost />}
     </div>
   );
 }

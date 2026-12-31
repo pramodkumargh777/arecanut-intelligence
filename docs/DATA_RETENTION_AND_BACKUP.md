@@ -52,6 +52,12 @@ Remote export constraints:
   SHA-256, so back up the bucket separately (for example with `rclone` or `wrangler r2 object get`)
   if R2 is enabled.
 
+### Visitor accounts are not in the backups
+
+`npm run db:backup` leaves out `users` and every `user_*` / `account_*` table, because monthly copies are kept for 3 years
+and a deleted account must not live on in them. Recent accidents are covered by D1 Time Travel (7 days on the free plan, 30 on
+paid). After restoring a dump into a new database, run `api/migrations/0032_user_accounts.sql` once to recreate the tables empty.
+
 ### Weekly online backup (R2)
 
 `.github/workflows/d1-backup.yml` runs every Monday at 03:00 IST. It exports production with
