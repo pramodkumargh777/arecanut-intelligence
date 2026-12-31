@@ -6,6 +6,7 @@ import { App } from "./app/App";
 import "./styles.css";
 import "./premium.css";
 import "./responsive.css";
+import "./account.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

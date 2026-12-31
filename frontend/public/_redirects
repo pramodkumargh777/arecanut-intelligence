@@ -5,6 +5,7 @@
 # a 200, and the app opens the page.
 /workspace     /404.html  200
 /data-quality  /404.html  200
+/account       /404.html  200
 # Old addresses the app used to redirect itself.
 /history       /monthly-trends            301
 /intelligence  /intelligence/production   301

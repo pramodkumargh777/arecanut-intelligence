@@ -62,6 +62,12 @@ export function setMyTown(slug: string | null) {
   }
 }
 
+/** The saved town first, then the recent ones, for offering them to an account after sign-in (services/deviceImport.ts). */
+export function readDeviceTowns(): { mine?: string; recent: string[] } {
+  const mine = marketBySlug(read() ?? undefined)?.slug;
+  return { mine, recent: readRecentSerialized().split(",").filter((slug) => slug && slug !== mine) };
+}
+
 /** Resets in-memory fallback state for isolated unit tests. */
 export function resetMyTownMemory() {
   memory = null;
