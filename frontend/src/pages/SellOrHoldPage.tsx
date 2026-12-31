@@ -14,6 +14,7 @@ import { agmarknetVarietyName } from "../services/agmarknetVarieties";
 import { isLongBasis, LONG_HISTORY_FROM } from "../services/intelligence";
 import { defineCopy, type Language, useLanguage } from "../services/language";
 import { ArrivalSeasonCard } from "../components/MarketArrivals";
+import { Tinted } from "../components/Tinted";
 
 /** Common trade names first. Everything else the source reports follows, under its own name. */
 const COMMON_VARIETIES: { name: string; kn: string }[] = [
@@ -65,14 +66,10 @@ const COPY = defineCopy({
     scrollHint: "ಎಲ್ಲ ತಿಂಗಳ ವಿವರ ನೋಡಲು ಅಡ್ಡವಾಗಿ ಸ್ವೈಪ್ ಮಾಡಿ.",
     excluded: (months: string) => `ಬಿಟ್ಟಿರುವ ತಿಂಗಳು: ${months}. ಈ ತಿಂಗಳಲ್ಲಿ ದರ 20% ಕ್ಕಿಂತ ಹೆಚ್ಚು ಬದಲಾಗಿ ಮುಂದಿನ ತಿಂಗಳು ಮತ್ತೆ ಹಿಂದಿನ ಮಟ್ಟಕ್ಕೆ ಬಂದಿದೆ; ಇದು ದತ್ತಾಂಶದ ದೋಷ ಇರಬಹುದು.`,
     latestPrice: (price: string, month: string) => `ಇತ್ತೀಚಿನ ರಾಜ್ಯ ಸರಾಸರಿ: ${price}/ಕ್ವಿಂಟಾಲ್ (${month})`,
-    caveat: "ಕೆಲವೇ ವರ್ಷಗಳ ದತ್ತಾಂಶ ಇದೆ. ಹಿಂದೆ ಆದದ್ದು ಈ ವರ್ಷವೂ ಆಗುತ್ತದೆ ಎಂದು ಹೇಳಲಾಗದು. ಮಾರಾಟದ ನಿರ್ಧಾರ ನಿಮ್ಮದು.",
     noData: "ಈ ತಳಿ ಮತ್ತು ತಿಂಗಳಿಗೆ ಸಾಕಷ್ಟು ದತ್ತಾಂಶ ಇಲ್ಲ.",
     loading: "ಹಿಂದಿನ ದರಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ", failed: "ಹಿಂದಿನ ದರಗಳು ಲೋಡ್ ಆಗಲಿಲ್ಲ.",
-    source: "ಮೂಲ: AGMARKNET ತಿಂಗಳ ವರದಿಗಳು",
     summaryNoteLong: (since: number) => `${since}ರಿಂದ, ಕರ್ನಾಟಕದ ಎಪಿಎಂಸಿಗಳ ದೈನಂದಿನ ಮಾದರಿ ದರದ ಮಧ್ಯಾಂಕ ಮೌಲ್ಯ (AGMARKNET ದೈನಂದಿನ). ಈ ತಳಿಗೆ ಇದು ತಿಂಗಳ ವರದಿಯ ದರಕ್ಕೆ ಹತ್ತಿರ, ಆದರೆ ಒಂದೇ ಲೆಕ್ಕ ಅಲ್ಲ. ನಿಮ್ಮ ಶಾಖೆಯ ದರ ಬೇರೆ ಇರಬಹುದು.`,
     latestPriceLong: (price: string, month: string) => `ಇತ್ತೀಚಿನ ಎಪಿಎಂಸಿ ಮಧ್ಯಾಂಕ ದರ: ${price}/ಕ್ವಿಂಟಾಲ್ (${month})`,
-    caveatLong: (years: number) => `${years} ವರ್ಷಗಳ ದತ್ತಾಂಶ ಇದೆ. ಹಿಂದೆ ಆದದ್ದು ಈ ವರ್ಷವೂ ಆಗುತ್ತದೆ ಎಂದು ಹೇಳಲಾಗದು. ಮಾರಾಟದ ನಿರ್ಧಾರ ನಿಮ್ಮದು.`,
-    sourceLong: "ಮೂಲ: AGMARKNET ದೈನಂದಿನ ಎಪಿಎಂಸಿ ದರಗಳು (data.gov.in)",
     season: (since: number, name: string, high: string, low: string, spread: number, consistent: number, years: number) =>
       `${since}ರಿಂದ ${name} ದರ ಸಾಮಾನ್ಯವಾಗಿ ${high} ತಿಂಗಳಲ್ಲಿ ಹೆಚ್ಚು, ${low} ತಿಂಗಳಲ್ಲಿ ಕಡಿಮೆ ಇದೆ; ಸುಮಾರು ${spread}% ಅಂತರ (${years} ರಲ್ಲಿ ${consistent} ವರ್ಷ).`,
     noSeason: (since: number, name: string) => `${since}ರಿಂದ ${name} ದರದಲ್ಲಿ ಸ್ಪಷ್ಟ ಏರಿಕೆ ಅಥವಾ ಇಳಿಕೆಯ ಕಾಲ ಕಂಡುಬಂದಿಲ್ಲ.`,
@@ -121,14 +118,10 @@ const COPY = defineCopy({
     scrollHint: "Swipe sideways to see all months.",
     excluded: (months: string) => `Left out: ${months}. The price moved more than 20% that month and came straight back the next, which may be a data problem.`,
     latestPrice: (price: string, month: string) => `Latest state average: ${price}/quintal (${month})`,
-    caveat: "These are only a few years of data. What happened before may not happen this year. The decision to sell is yours.",
     noData: "Not enough data for this variety and month.",
     loading: "Loading past prices", failed: "Past prices could not be loaded.",
-    source: "Source: AGMARKNET monthly reports",
     summaryNoteLong: (since: number) => `Since ${since}: the median of Karnataka APMCs' daily modal prices (AGMARKNET daily). For this variety it follows the monthly report closely, but it is not the same measure. Your branch's rate can differ.`,
     latestPriceLong: (price: string, month: string) => `Latest APMC median: ${price}/quintal (${month})`,
-    caveatLong: (years: number) => `This is ${years} years of data. What happened before may not happen this year. The decision to sell is yours.`,
-    sourceLong: "Source: AGMARKNET daily APMC prices (data.gov.in)",
     season: (since: number, name: string, high: string, low: string, spread: number, consistent: number, years: number) =>
       `Since ${since}, ${name} has usually been highest in ${high} and lowest in ${low}, about ${spread}% apart (${consistent} of ${years} years).`,
     noSeason: (since: number, name: string) => `Since ${since}, ${name} has shown no clear high or low season.`,
@@ -223,7 +216,7 @@ export function SellOrHoldPage({ crop }: { crop?: HoldCrop } = {}) {
       <label className="filter-control"><span>{copy.storage}</span><input type="number" inputMode="decimal" min={0} step="any" value={storage} onChange={(event) => setStorage(event.target.value)} /></label>
   </>;
   return <div className="page-stack home" lang={language}>
-    {/* The intro hides on phones (.page-intro); the caveat at the bottom still says this is not advice. */}
+    {/* The intro, which says this is not advice, hides on phones (.page-intro). */}
     <section className="home-heading"><h1>{crop ? `${crop.name}: ` : ""}{copy.title}</h1><p className="page-intro">{copy.intro}</p></section>
 
     {/* Every input in one place: what to look at, and the reader's own cost of waiting. */}
@@ -269,12 +262,12 @@ export function SellOrHoldPage({ crop }: { crop?: HoldCrop } = {}) {
         {context.band === "below" ? <TrendingDown size={18} aria-hidden="true" /> : context.band === "above" ? <TrendingUp size={18} aria-hidden="true" /> : <Minus size={18} aria-hidden="true" />}
         <div><div className="hold-insight-body">
           <strong>{copy.headline(varietyName, context.band, percent(context.vs_year_average))}</strong>
-          {(context.range || context.vs_last_year !== null) && <p className="hold-insight-facts">{[
-            context.range ? copy.rangeText[context.range] : null,
-            context.vs_last_year !== null ? copy.lastYear(Math.round(context.vs_last_year * 100), monthText(yearEarlier(context.latest_month), language)) : null,
-          ].filter(Boolean).join(" · ")}</p>}
+          {(context.range || context.vs_last_year !== null) && <p className="hold-insight-facts">
+            {context.range && copy.rangeText[context.range]}{context.range && context.vs_last_year !== null && " · "}
+            {context.vs_last_year !== null && <span className={tone(Math.round(context.vs_last_year * 100)) || undefined}>{copy.lastYear(Math.round(context.vs_last_year * 100), monthText(yearEarlier(context.latest_month), language))}</span>}
+          </p>}
           <ul>
-            {context.analogue && <li>{copy.analogue(varietyName, context.band, context.analogue.months, context.analogue.higher, context.analogue.cases, signedShare(context.analogue.median_change))}</li>}
+            {context.analogue && <li><Tinted text={copy.analogue(varietyName, context.band, context.analogue.months, context.analogue.higher, context.analogue.cases, signedShare(context.analogue.median_change))} /></li>}
             {season?.high && season.low
               ? <li>{copy.season(season.first_year, varietyName, monthPair(season.high), monthPair(season.low), season.spread_percent, season.consistent_years, season.years)}</li>
               : context.typical_move !== null && <li>{copy.noSeasonMove(varietyName, percent(context.typical_move))}</li>}
@@ -305,7 +298,7 @@ export function SellOrHoldPage({ crop }: { crop?: HoldCrop } = {}) {
         <header><h2 id="hold-parts">{copy.partsTitle}</h2></header>
         <p className="rate-caption">{copy.partsNote(monthNames[startMonth - 1])}</p>
         <SellingPlans summaries={staged.summaries} copy={{ ...copy, legendZero: copy.legendZero(monthNames[startMonth - 1]) }} />
-        {waitSummary?.lowest_percent != null && <p className="rate-caption">{copy.partsWorst(signed(partsSummary.lowest_percent), signed(waitSummary.lowest_percent))}</p>}
+        {waitSummary?.lowest_percent != null && <p className="rate-caption"><Tinted text={copy.partsWorst(signed(partsSummary.lowest_percent), signed(waitSummary.lowest_percent))} /></p>}
         {staged.skipped_years.length > 0 && <p className="rate-caption">{copy.partsSkipped(staged.skipped_years.map((month) => monthText(month, language)).join(", "))}</p>}
       </section>}
 
@@ -334,7 +327,8 @@ export function SellOrHoldPage({ crop }: { crop?: HoldCrop } = {}) {
           {yearsBody}</details>;
       })()}
 
-      <p className={`home-note ${swap}`}>{long ? copy.caveatLong(Number(lastCompleted.slice(0, 4)) - since + 1) : copy.caveat} {crop?.source ?? (long ? copy.sourceLong : copy.source)}.{phone && hiddenCount > 0 ? ` ${copy.hidden(hiddenCount)}` : ""}</p>
+      {/* Arecanut's source is named under the chart; the other crops name theirs here. */}
+      {(crop || (phone && hiddenCount > 0)) && <p className={`home-note ${swap}`}>{crop ? `${crop.source}.` : copy.hidden(hiddenCount)}</p>}
     </>}
 
     {/* Supply beside the price record: when arecanut usually reaches the yards (KRAMA daily arrivals). */}

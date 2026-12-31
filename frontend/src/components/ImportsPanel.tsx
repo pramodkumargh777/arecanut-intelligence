@@ -5,6 +5,7 @@ import { defineCopy, useCopy, useLanguage } from "../services/language";
 import type { Trade } from "../services/modules";
 import { linkableUrl } from "../services/sourceLinks";
 import { Flag, hasFlag } from "./Flag";
+import { Tinted } from "./Tinted";
 
 const COPY = defineCopy({
   en: {
@@ -77,7 +78,7 @@ export function ImportsPanel() {
       <div className="imports-figure">
         <strong>{tonnes(total)} <small>{t.tonnes}</small></strong>
         <span className="imports-figure-year">{t.inYear(latest.period)}</span>
-        {change !== null && previous && <span className="imports-change"><Trend size={14} aria-hidden="true" /><b>{signed(change)}</b> <span>{t.against(previous.period)}</span></span>}
+        {change !== null && previous && <span className={`imports-change${change > 0 ? " hold-up" : change < 0 ? " hold-down" : ""}`}><Trend size={14} aria-hidden="true" /><b>{signed(change)}</b> <span>{t.against(previous.period)}</span></span>}
       </div>
     </div>
 
@@ -97,10 +98,10 @@ export function ImportsPanel() {
                   {isPeak && <em>{t.peak}</em>}
                   <b>{thousands(value)}</b>
                   <small>{tonnes(value)} {t.tonnes}</small>
-                  {isLatest && yoy !== null && <span className="imports-label-yoy">{t.yoy(signed(yoy))}</span>}
+                  {isLatest && yoy !== null && <span className="imports-label-yoy"><Tinted text={t.yoy(signed(yoy))} /></span>}
                 </span>
                 <span className="imports-bar-fill" style={{ height: `${Math.max(2, value / axisMax * 100)}%` }}>
-                  {yoy !== null && value / axisMax >= 0.16 && <span className="imports-yoy">{t.yoy(signed(yoy))}</span>}
+                  {yoy !== null && value / axisMax >= 0.16 && <span className="imports-yoy"><Tinted text={t.yoy(signed(yoy))} /></span>}
                 </span>
               </span>
               <span className="imports-bar-year">{row.period}</span>

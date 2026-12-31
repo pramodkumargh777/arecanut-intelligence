@@ -212,7 +212,7 @@ export function PriceChart({ points = [], averagePoints, quotePoints, unitNote =
   return <div className="price-chart">
     {showStats && latest && <dl className="chart-stats">
       <div><dt>{t.latest}</dt><dd>{rupees(latest.value)}</dd><small>{dateText(latest.reporting_date)}</small></div>
-      {change !== null && <div><dt>{t.change}</dt><dd>{change >= 0 ? "+" : "−"}{Math.abs(change).toFixed(1)}%</dd><small>{t.since(dateText(first.reporting_date))}</small></div>}
+      {change !== null && <div><dt>{t.change}</dt><dd className={change > 0 ? "hold-up" : change < 0 ? "hold-down" : undefined}>{change >= 0 ? "+" : "−"}{Math.abs(change).toFixed(1)}%</dd><small>{t.since(dateText(first.reporting_date))}</small></div>}
       <div><dt>{t.high}</dt><dd>{rupees(high)}</dd><small>{highPoint && dateText(highPoint.reporting_date)}</small></div>
       <div><dt>{t.low}</dt><dd>{rupees(low)}</dd><small>{lowPoint && dateText(lowPoint.reporting_date)}</small></div>
       <div><dt>{t.average}</dt><dd>{rupees(mean)}</dd><small>{t.reports(chart.observations)}</small></div>

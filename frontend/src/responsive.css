@@ -160,26 +160,37 @@
 
 /* Desktop only: the collapsed menu keeps its icons, and every name stays available to screen readers and on hover. */
 @media (min-width: 961px) {
-  .sidebar, .main-column { transition: width .2s ease, margin-left .2s ease, padding .2s ease; }
-  .app-shell-collapsed .sidebar { width: 64px; padding: 0 8px; overflow-x: hidden; }
-  .app-shell-collapsed .main-column { margin-left: 64px; }
-  .app-shell-collapsed .brand { justify-content: center; padding: 8px 0; }
-  /* The lockup normally sizes from its container; collapsed, it must size from the icon instead. */
-  .app-shell-collapsed .brand-lockup { flex: none; container-type: normal; }
-  .app-shell-collapsed .brand-collapsed-icon { width: 36px; height: auto; display: block; }
-  .app-shell-collapsed .brand-lockup > :not(.brand-collapsed-icon) { display: none; }
-  .app-shell-collapsed .nav-link, .app-shell-collapsed .nav-advanced summary { justify-content: center; padding-left: 0; padding-right: 0; }
-  .app-shell-collapsed .nav-link { min-height: 38px; }
-  .app-shell-collapsed .nav-link > span[lang], .app-shell-collapsed .nav-advanced summary > span {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-  }
-  .app-shell-collapsed .nav-badge, .app-shell-collapsed .nav-group, .app-shell-collapsed .sidebar-caption { display: none; }
-  .app-shell-collapsed .nav-advanced summary { display: flex; list-style: none; }
-  .app-shell-collapsed .nav-advanced summary::-webkit-details-marker { display: none; }
-  .app-shell-collapsed .nav-advanced-icon { display: block; }
+  /* The pane's edge slides over contents that never move: every part is laid out at the open menu's width in both states,
+     icons keep their place, and only the words fade. Nothing re-wraps, resizes or jumps while the width changes. */
+  .sidebar { --menu: 232px; overflow-x: hidden; }
+  .sidebar, .main-column { transition: width .22s cubic-bezier(.2, .8, .2, 1), margin-left .22s cubic-bezier(.2, .8, .2, 1); }
+  .app-shell-collapsed .sidebar { width: 60px; }
+  .app-shell-collapsed .main-column { margin-left: 60px; }
+  .sidebar .brand-lockup { position: relative; flex: 0 0 calc(var(--menu) - 29px); }
+  .sidebar .brand-collapsed-icon { position: absolute; left: -2.5px; top: 50%; display: block; width: 36px; height: auto; transform: translateY(-50%); }
+  /* The rows do follow the edge, so the highlight stays a whole pill at either width. */
+  .main-nav { grid-template-columns: minmax(0, 1fr); }
+  .nav-link { min-width: 0; overflow: hidden; }
+  .nav-link > svg { flex: none; }
+  .nav-link > span[lang] { white-space: nowrap; }
+  .nav-link:not(:has(.nav-badge)) > span[lang] { flex: 0 0 calc(var(--menu) - 68px); white-space: normal; }
+  .nav-group, .nav-advanced summary { white-space: nowrap; }
+  .nav-advanced summary { position: relative; }
+  .nav-advanced-icon { position: absolute; left: 11px; top: calc(50% - 8px); display: block; }
+  .sidebar-caption { box-sizing: border-box; width: calc(var(--menu) - 25px); }
+  /* Words come in just behind the edge and leave ahead of it. */
+  .brand-lockup-row, .nav-link > span[lang], .nav-badge, .nav-group, .nav-advanced summary > span, .sidebar-caption { transition: opacity .16s ease .05s, visibility 0s; }
+  .brand-collapsed-icon { opacity: 0; transition: opacity .1s ease; }
+  .nav-advanced-icon { opacity: 0; }
+  .app-shell-collapsed :is(.brand-lockup-row, .nav-link > span[lang], .nav-badge, .nav-group, .nav-advanced summary > span, .sidebar-caption) { opacity: 0; transition: opacity .1s ease, visibility 0s .1s; }
+  .app-shell-collapsed .sidebar-caption { visibility: hidden; }
+  .app-shell-collapsed :is(.brand-collapsed-icon, .nav-advanced-icon) { opacity: 1; transition: opacity .16s ease .05s; }
+  .app-shell-collapsed .nav-advanced summary::marker { color: transparent; }
+  .app-shell-collapsed .nav-advanced summary::-webkit-details-marker { color: transparent; }
   /* Page intros and panel notes use the full content width, so most read as one line instead of wrapping early. */
   .page-heading p, .home-heading p, .home-hero p, .panel-heading p, .section-heading p, .methodology-note p, .quality-banner p { max-width: none; }
 }
+@media (min-width: 961px) and (max-width: 1200px) { .sidebar { --menu: 216px; } }
 
 @media (min-width: 1700px) {
   .page-content { padding: 40px; }

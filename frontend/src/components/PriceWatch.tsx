@@ -6,6 +6,9 @@ import { isValidWatchPrice, setPriceWatch, suggestWatchPrice, usePriceWatch, WAT
 
 const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 
+/** A headline price: the sign a size down from the digits, so the figure itself leads. */
+const Rupees = ({ value }: { value: number }) => <><small>₹</small>{value.toLocaleString("en-IN")}</>;
+
 const COPY = defineCopy({
   en: {
     kicker: "Price alert",
@@ -144,7 +147,9 @@ export function PriceWatchCard({ variety, varietyLabel, best, today }: { variety
   // A half-typed price ("12") is not compared with anything yet.
   const comparable = isValidWatchPrice(target);
   const reached = Boolean(best && comparable && best.price >= target);
-  const gap = best && comparable ? target - best.price : null;
+  const gap = best && comparable ? Math.round((target - best.price) * 100) / 100 : null;
+  // Under a tenth of a percent the share would read "0.0%", so only the rupees are shown.
+  const share = gap !== null ? (gap / best!.price) * 100 : 0;
   // The bar is anchored on today's best rate (−20% to +25%), so it holds still while it is dragged; it only widens when a
   // saved price sits outside that span.
   const anchor = best?.price ?? watch?.price ?? 0;
@@ -165,30 +170,30 @@ export function PriceWatchCard({ variety, varietyLabel, best, today }: { variety
 
     <div className="price-watch-ticket">
       <dl className="price-watch-prices">
-        <div><dt>{t.best(varietyLabel)}</dt><dd>{best ? <><strong>{rupees(best.price)}</strong><span>{t.unit}</span></> : <strong>—</strong>}</dd>
+        <div><dt>{t.best(varietyLabel)}</dt><dd>{best ? <><strong><Rupees value={best.price} /></strong><span>{t.unit}</span></> : <strong>—</strong>}</dd>
           <dd className="price-watch-source">{best ? `${best.source} · ${best.date}` : t.noRate}</dd></div>
-        <div className="is-target"><dt>{t.target}</dt><dd><strong>{target ? rupees(target) : "—"}</strong>{target > 0 && <span>{t.unit}</span>}</dd></div>
+        <div className="is-target"><dt>{t.target}</dt><dd><strong>{target ? <Rupees value={target} /> : "—"}</strong>{target > 0 && <span>{t.unit}</span>}</dd></div>
       </dl>
       {anchor > 0 && <div className="price-watch-distance">
-        <div className="price-watch-bar" style={{ "--best": best ? at(best.price) : 0, "--target": at(target) } as CSSProperties}>
+        <div className={`price-watch-bar${best ? " has-best" : ""}`} style={{ "--best": best ? at(best.price) : 0, "--target": at(target) } as CSSProperties}>
           <i aria-hidden="true" />
           <input type="range" min={low} max={high} step={STEP} value={Math.max(low, Math.min(high, target))} aria-label={t.adjust} aria-valuetext={rupees(target)}
             onChange={(event) => showForm ? edit(event.target.value) : setPreview(Number(event.target.value))} />
         </div>
         {gap !== null && <span className={`price-watch-gap${reached ? " is-reached" : ""}`}>{reached ? <><Check size={16} aria-hidden="true" />{t.reached}</>
-          : t.toGo(`${rupees(gap)} (${((gap / best!.price) * 100).toFixed(1)}%)`)}</span>}
+          : t.toGo(share >= 0.1 ? `${rupees(gap)} (${share.toFixed(1)}%)` : rupees(gap))}</span>}
       </div>}
 
       {showForm ? <form onSubmit={save} noValidate>
         <div className="price-watch-set">
-          <label htmlFor={inputId}><Target size={18} aria-hidden="true" /><span aria-hidden="true">{t.set}</span><span className="sr-only">{t.label}</span></label>
+          <label htmlFor={inputId}><Target size={18} aria-hidden="true" /><span aria-hidden="true">{t.set}</span><span className="price-watch-per" aria-hidden="true">{t.unit}</span><span className="sr-only">{t.label}</span></label>
           <div key={invalid} className={`price-watch-field${invalid ? " is-invalid" : ""}`}><span aria-hidden="true">₹</span>
             <PriceInput id={inputId} value={draft} onChange={edit} invalid={invalid > 0} describedBy={invalid ? errorId : undefined} /><span aria-hidden="true">{t.unit}</span></div>
           {invalid > 0 && <p id={errorId} className="price-watch-error" role="alert">{t.invalid}</p>}
-          <div className="price-watch-nudges">{NUDGES.map((step) => <button key={step} type="button" disabled={!isValidWatchPrice(Number(draft) + step)} onClick={() => edit(String(Number(draft) + step))}>
+          <div className="price-watch-nudges">{NUDGES.map((step) => <button key={step} type="button" className={step < 0 ? "is-down" : "is-up"} disabled={!isValidWatchPrice(Number(draft) + step)} onClick={() => edit(String(Number(draft) + step))}>
             {step < 0 ? "−" : "+"} {rupees(Math.abs(step))}</button>)}</div>
+          <button type="submit" className="price-watch-save"><BellRing size={18} aria-hidden="true" />{watch ? t.update : t.save}<ChevronRight size={18} aria-hidden="true" /></button>
         </div>
-        <button type="submit" className="price-watch-save"><BellRing size={18} aria-hidden="true" />{watch ? t.update : t.save}<ChevronRight size={18} aria-hidden="true" /></button>
         {editing && <button type="button" className="price-watch-cancel" onClick={() => setEditing(false)}>{t.cancel}</button>}
       </form> : <div className={`price-watch-on${reached ? " is-reached" : ""}`}>
         <p><span className="price-watch-badge" aria-hidden="true">{reached ? <Check key="hit" size={18} /> : <BellRing key="bell" size={18} />}</span>
