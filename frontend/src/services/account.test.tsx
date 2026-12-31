@@ -161,3 +161,9 @@ it("keeps account records out of the long-lived backups", () => {
   expect(tables.length).toBe(7);
   for (const table of tables) expect(table).toMatch(new RegExp(rule));
 });
+
+it("builds the site with the same settings from every workflow that uploads it", () => {
+  const settings = (file: string) => [...readFileSync(`.github/workflows/${file}`, "utf8").matchAll(/^\s+(VITE_\w+): \$\{\{ vars\.\1 \}\}/gm)].map((match) => match[1]).sort();
+  expect(settings("deploy-cloudflare.yml")).toContain("VITE_ACCOUNT_API_URL");
+  expect(settings("refresh-rate-pages.yml")).toEqual(settings("deploy-cloudflare.yml"));
+});
