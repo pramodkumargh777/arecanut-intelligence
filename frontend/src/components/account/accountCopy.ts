@@ -11,10 +11,17 @@ export const ACCOUNT_COPY = defineCopy({
     optional: "Prices, history and comparisons stay free without an account.",
     privacyLead: "We keep your name, email and photo from Google, and what you save.",
     privacy: "Privacy policy",
+    cancel: "Cancel",
+    undo: "Undo",
+    benefits: {
+      markets: { title: "My markets", text: "The latest rate from each source, for the towns you follow." },
+      alerts: { title: "Price alerts", text: "Your target prices in one place. Messages are not sent yet." },
+      reports: { title: "Saved reports", text: "Your filters and comparisons, reopened with today's prices." },
+    },
     reasons: {
-      menu: { title: "Sign in to save your markets", text: "Keep your markets, price alerts and reports together, on every device." },
+      menu: { title: "Sign in to save your markets", text: "One place for the markets you follow, the same on your phone and computer." },
       markets: { title: "Save your favourite markets", text: "Sign in to access your saved markets across devices." },
-      alerts: { title: "Get notified about the markets you follow", text: "Sign in to create personalised price alerts. We don't send messages yet; until we do, your alerts are kept here." },
+      alerts: { title: "Keep your price alerts", text: "Sign in to keep your target prices with your account, on every device." },
       reports: { title: "Keep your market analysis", text: "Sign in to save and access your reports later." },
     },
     problems: {
@@ -46,10 +53,17 @@ export const ACCOUNT_COPY = defineCopy({
     optional: "ಖಾತೆ ಇಲ್ಲದೆಯೂ ದರ, ಇತಿಹಾಸ ಮತ್ತು ಹೋಲಿಕೆ ಉಚಿತವಾಗಿ ನೋಡಬಹುದು.",
     privacyLead: "Google ನಿಂದ ನಿಮ್ಮ ಹೆಸರು, ಇಮೇಲ್, ಫೋಟೋ ಮತ್ತು ನೀವು ಉಳಿಸಿದ್ದನ್ನು ಮಾತ್ರ ಇಡುತ್ತೇವೆ.",
     privacy: "ಗೌಪ್ಯತಾ ನೀತಿ",
+    cancel: "ರದ್ದುಮಾಡಿ",
+    undo: "ಮರಳಿ ಸೇರಿಸಿ",
+    benefits: {
+      markets: { title: "ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳು", text: "ನೀವು ಅನುಸರಿಸುವ ಊರುಗಳಿಗೆ ಪ್ರತಿ ಮೂಲದ ಇತ್ತೀಚಿನ ದರ." },
+      alerts: { title: "ದರ ಅಲರ್ಟ್‌ಗಳು", text: "ನಿಮ್ಮ ಗುರಿ ದರಗಳು ಒಂದೇ ಕಡೆ. ಸಂದೇಶಗಳನ್ನು ಇನ್ನೂ ಕಳುಹಿಸುತ್ತಿಲ್ಲ." },
+      reports: { title: "ಉಳಿಸಿದ ವರದಿಗಳು", text: "ನಿಮ್ಮ ಫಿಲ್ಟರ್ ಮತ್ತು ಹೋಲಿಕೆಗಳು, ಇಂದಿನ ದರಗಳೊಂದಿಗೆ." },
+    },
     reasons: {
-      menu: { title: "ನಿಮ್ಮ ಮಾರುಕಟ್ಟೆ ಉಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ", text: "ನಿಮ್ಮ ಮಾರುಕಟ್ಟೆ, ದರ ಅಲರ್ಟ್ ಮತ್ತು ವರದಿಗಳು ಎಲ್ಲ ಸಾಧನಗಳಲ್ಲೂ ಒಂದೇ ಕಡೆ." },
+      menu: { title: "ನಿಮ್ಮ ಮಾರುಕಟ್ಟೆ ಉಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ", text: "ನೀವು ಅನುಸರಿಸುವ ಮಾರುಕಟ್ಟೆಗಳು ಒಂದೇ ಕಡೆ, ಫೋನ್ ಮತ್ತು ಕಂಪ್ಯೂಟರ್ ಎರಡರಲ್ಲೂ." },
       markets: { title: "ನಿಮ್ಮ ನೆಚ್ಚಿನ ಮಾರುಕಟ್ಟೆ ಉಳಿಸಿ", text: "ಉಳಿಸಿದ ಮಾರುಕಟ್ಟೆಗಳನ್ನು ಎಲ್ಲ ಸಾಧನಗಳಲ್ಲಿ ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ." },
-      alerts: { title: "ನೀವು ಅನುಸರಿಸುವ ಮಾರುಕಟ್ಟೆಯ ಸೂಚನೆ ಪಡೆಯಿರಿ", text: "ನಿಮ್ಮದೇ ದರ ಅಲರ್ಟ್ ಮಾಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ. ಸಂದೇಶ ಕಳುಹಿಸುವ ವ್ಯವಸ್ಥೆ ಇನ್ನೂ ಇಲ್ಲ; ಅಲ್ಲಿಯವರೆಗೆ ಅಲರ್ಟ್‌ಗಳು ಇಲ್ಲಿ ಉಳಿದಿರುತ್ತವೆ." },
+      alerts: { title: "ನಿಮ್ಮ ದರ ಅಲರ್ಟ್‌ಗಳನ್ನು ಉಳಿಸಿ", text: "ನಿಮ್ಮ ಗುರಿ ದರಗಳನ್ನು ಖಾತೆಯಲ್ಲಿ ಇಟ್ಟು ಎಲ್ಲ ಸಾಧನಗಳಲ್ಲಿ ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ." },
       reports: { title: "ನಿಮ್ಮ ಮಾರುಕಟ್ಟೆ ವಿಶ್ಲೇಷಣೆ ಉಳಿಸಿ", text: "ವರದಿಗಳನ್ನು ಉಳಿಸಿ ನಂತರ ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ." },
     },
     problems: {

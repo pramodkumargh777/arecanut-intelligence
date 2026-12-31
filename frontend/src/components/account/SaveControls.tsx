@@ -1,5 +1,5 @@
 import { BellPlus, Bookmark, BookmarkCheck, Check, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ALERT_PRICE_MAX, ALERT_PRICE_MIN, REPORT_NAME_MAX, type FavouriteMarket } from "../../../../shared/accounts";
 import { AccountError, accountsEnabled, addAlert, addFavourite, addReport, askToSignIn, isFavourite, removeFavourite, useAccount } from "../../services/account";
@@ -15,12 +15,12 @@ const COPY = defineCopy({
   en: {
     follow: "Save to My markets", choose: "Which variety do you want to follow here?", followOne: (place: string, variety: string) => `Save ${place} · ${variety} to My markets`, following: (place: string, variety: string) => `${place} · ${variety} is in My markets`,
     open: "My markets", report: "Save this view", reportName: "Name for this report", save: "Save", cancel: "Cancel", saved: "Saved", openReports: "Saved reports",
-    alert: "Keep this alert in your account", alertSaved: "This alert is in your account", openAlerts: "My alerts",
+    all: (n: number) => `All ${n} varieties`, alert: "Keep this alert in your account", alertSaved: "This alert is in your account", openAlerts: "My alerts",
   },
   kn: {
     follow: "ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳಿಗೆ ಸೇರಿಸಿ", choose: "ಇಲ್ಲಿ ಯಾವ ತಳಿ ಅನುಸರಿಸಬೇಕು?", followOne: (place: string, variety: string) => `${place} · ${variety} ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳಿಗೆ ಸೇರಿಸಿ`, following: (place: string, variety: string) => `${place} · ${variety} ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳಲ್ಲಿದೆ`,
     open: "ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳು", report: "ಈ ನೋಟ ಉಳಿಸಿ", reportName: "ಈ ವರದಿಯ ಹೆಸರು", save: "ಉಳಿಸಿ", cancel: "ರದ್ದುಮಾಡಿ", saved: "ಉಳಿದಿದೆ", openReports: "ಉಳಿಸಿದ ವರದಿಗಳು",
-    alert: "ಈ ಅಲರ್ಟ್ ಖಾತೆಯಲ್ಲಿ ಉಳಿಸಿ", alertSaved: "ಈ ಅಲರ್ಟ್ ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿದೆ", openAlerts: "ನನ್ನ ಅಲರ್ಟ್‌ಗಳು",
+    all: (n: number) => `ಎಲ್ಲ ${n} ತಳಿಗಳು`, alert: "ಈ ಅಲರ್ಟ್ ಖಾತೆಯಲ್ಲಿ ಉಳಿಸಿ", alertSaved: "ಈ ಅಲರ್ಟ್ ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿದೆ", openAlerts: "ನನ್ನ ಅಲರ್ಟ್‌ಗಳು",
   },
 });
 
@@ -57,19 +57,31 @@ export function FollowTown({ place, varieties }: { place: MarketPlace; varieties
   const copy = COPY[language];
   const { data } = useAccount();
   const { busy, error, toggle } = useFollow();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [all, setAll] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null), choices = useRef<HTMLDivElement>(null);
+  // On wide screens the choices float over the page, so a press elsewhere or Escape puts them away; the sign-in dialog does not.
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: Event) => { const target = event.target as Element; if (!choices.current?.contains(target) && !trigger.current?.contains(target) && !target.closest?.("dialog")) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && !document.querySelector("dialog[open]")) { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+  }, [open]);
   if (!accountsEnabled) return null;
   const followed = data.markets.filter((item) => item.market === place.slug);
+  const isFollowed = (key: string) => followed.some((saved) => saved.variety === key);
   // The everyday varieties stay on offer when a town has not reported them lately, and a followed one never disappears.
-  const choices = VARIETIES.filter((item) => item.everyday || varieties.includes(item.key) || followed.some((saved) => saved.variety === item.key));
+  const varietiesOffered = VARIETIES.filter((item) => item.everyday || varieties.includes(item.key) || isFollowed(item.key));
+  const shown = all ? varietiesOffered : varietiesOffered.filter((item) => item.everyday || isFollowed(item.key));
   return <>
-    <button type="button" className={`my-town-save${followed.length ? " is-saved" : ""}`} aria-expanded={open} aria-controls="follow-varieties" onClick={() => setOpen(!open)}>
+    <button ref={trigger} type="button" className={`my-town-save${followed.length ? " is-saved" : ""}`} aria-expanded={open} aria-controls="follow-varieties" onClick={() => setOpen(!open)}>
       {followed.length ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{followed.length ? copy.open : copy.follow}</button>
-    {open && <div id="follow-varieties" className="follow-varieties"><p>{copy.choose}</p>
-      <div className="follow-chips">{choices.map((item) => {
+    {open && <div ref={choices} id="follow-varieties" className="follow-varieties"><p>{copy.choose}</p>
+      <div className="follow-chips">{shown.map((item) => {
         const value = { market: place.slug, variety: item.key }, saved = isFavourite(value, data);
         return <button key={item.key} type="button" aria-pressed={saved} disabled={busy} onClick={() => toggle(value, saved)}>{saved ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}{item[language]}</button>;
-      })}</div>
+      })}{shown.length < varietiesOffered.length && <button type="button" className="follow-all" onClick={() => setAll(true)}>{copy.all(varietiesOffered.length)}</button>}</div>
       {followed.length > 0 && <Link to={accountHref("markets")}>{copy.open}</Link>}
       {error && <p className="account-problem" role="alert">{error}</p>}
     </div>}
