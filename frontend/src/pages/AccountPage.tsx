@@ -44,10 +44,12 @@ const VIEWS: Record<AccountView, (props: ViewProps) => ReactNode> = { markets: M
 function Tabs({ view, label, counts }: { view: AccountView; label: string; counts: Partial<Record<AccountView, number>> }) {
   const { language } = useLanguage();
   const nav = useRef<HTMLElement>(null);
+  // The counts arrive with the account and widen the tabs, so the open one is placed again then.
+  const widths = ACCOUNT_VIEWS.map(({ key }) => counts[key] ?? 0).join();
   useEffect(() => {
     const row = nav.current, tab = row?.querySelector<HTMLElement>('[aria-current="page"]');
     if (row && tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
-  }, [view, language]);
+  }, [view, language, widths]);
   return <nav ref={nav} className="account-tabs" aria-label={label}>{ACCOUNT_VIEWS.map(({ key, icon: Icon }) => <Link key={key} to={accountHref(key)} aria-current={key === view ? "page" : undefined}>
     <Icon size={16} aria-hidden="true" />{ACCOUNT_COPY[language][key]}{counts[key] ? <span className="account-tab-count">{counts[key]}</span> : null}</Link>)}</nav>;
 }
