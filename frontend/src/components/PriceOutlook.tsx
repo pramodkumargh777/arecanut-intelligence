@@ -5,6 +5,7 @@ import { defineCopy, useCopy, useFormat } from "../services/language";
 import { LazyOutlookChart } from "./LazyCharts";
 import { RollingText } from "./RollingNumber";
 import { monthlyVolatility } from "../../../shared/volatility";
+import { Tinted } from "./Tinted";
 
 /**
  * The reader-facing outlook for one variety: the likely range and most likely price for each of the next six months,
@@ -145,7 +146,7 @@ export function PriceOutlook({ variety, outlook, forecast, evaluation, prices, h
         {/* The figures roll when the variety changes, so it is plain that the answer moved with the choice. */}
         <h2><RollingText text={t.headline(rupees(next.lower), rupees(next.upper))} /></h2>
         <p className="fx-hero-detail"><strong><RollingText text={t.mostLikely(rupees(next.point))} /></strong>{" "}
-          {Math.abs(change) < 0.0005 ? t.flat(month(last.reporting_month)) : t.vsLast(month(last.reporting_month), `${change > 0 ? "+" : "−"}${Math.abs(change * 100).toFixed(1)}%`)}
+          {Math.abs(change) < 0.0005 ? t.flat(month(last.reporting_month)) : <Tinted text={t.vsLast(month(last.reporting_month), `${change > 0 ? "+" : "−"}${Math.abs(change * 100).toFixed(1)}%`)} />}
           {next.chance_higher != null && <> {t.chance(month(last.reporting_month), pct(next.chance_higher))}</>}
           {next.model === "last_value" && <> {t.whyFlat}</>}</p>
         <p className="fx-tested">{outlook?.calibration_history

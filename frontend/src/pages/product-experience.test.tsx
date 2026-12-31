@@ -488,7 +488,7 @@ describe("market experience", () => {
     // Each year on one axis, with its change on the year before (the first year has none).
     expect(text).toContain("39k 39,443 tonnes");
     expect(text).toContain("42k 42,174 tonnes");
-    expect(html).toContain('class="imports-yoy">+7% YoY');
+    expect(html).toContain('class="imports-yoy"><span class="hold-up">+7%</span> YoY');
     // The three largest sources in order, with their share of the total; the rest are "Others".
     expect(text).toContain("Largest sources (2024-25) Bangladesh 12,155 tonnes 29% Indonesia 11,590 tonnes 27% Sri Lanka 8,354 tonnes 20%");
     expect(text).toContain("Others 24%");
@@ -1872,7 +1872,9 @@ describe("sell-or-hold: selling in parts", () => {
       expect(html).toContain("If you had sold in parts");
       expect(html).toContain("A quarter now, then a quarter every 2 months");
       expect(html).toContain("Selling everything in November (0%)");
-      expect(html).toContain(`In the worst year, selling in parts came out ${signed(summary("parts").lowest_percent!)}; waiting 6 months and selling everything came out ${signed(summary("wait6").lowest_percent!)}.`);
+      // The figures are coloured spans inside the sentence: the wording is read without tags, the colour with them.
+      expect(html).toMatch(/selling in parts came out <span class="hold-(up|down)">/);
+      expect(html.replace(/<\/?span[^>]*>/g, "")).toContain(`In the worst year, selling in parts came out ${signed(summary("parts").lowest_percent!)}; waiting 6 months and selling everything came out ${signed(summary("wait6").lowest_percent!)}.`);
       expect(html).toContain(`Better in ${summary("halves").beat_selling_now} of 11 years`);
       state.language = "kn";
       expect(render(<SellOrHoldPage />, "/sell-or-hold")).toContain("ಹಂತ ಹಂತವಾಗಿ ಮಾರಿದ್ದರೆ");

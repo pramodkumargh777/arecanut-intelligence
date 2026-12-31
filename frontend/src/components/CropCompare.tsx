@@ -3,6 +3,7 @@
  * ranked against one of them, with the difference written for the reader's own lot. Black pepper compares towns and
  * cardamom auctioneers; the caller says what a place is and where its monthly prices are.
  */
+import { Tinted } from "./Tinted";
 import { useQueries } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
@@ -79,7 +80,7 @@ export function CropCompare({ places, reference, first, loadMonths, queryKey, wo
           {chosen.length > 1 && <button type="button" className="icon-button" aria-label={copy.remove(place.name)} onClick={() => setPicked(keys.filter((key) => key !== place.key))}><X size={16} aria-hidden="true" /></button>}</header>
         {place.price === null ? <p className="crop-side-none">{copy.none}</p> : <>
           <p className="crop-side-price"><strong>{rupees(place.price)}</strong><span>{language === "kn" ? "/ಕೆ.ಜಿ." : "/kg"}</span></p>
-          {place.detail && <p className="crop-side-detail">{place.detail}</p>}
+          {place.detail && <p className="crop-side-detail"><Tinted text={place.detail} /></p>}
           {place.note && <p className="crop-side-note">{place.note}</p>}
           <RateInsight trend={place.trend ?? null} minimum={place.minimum} price={place.price} maximum={place.maximum} /></>}
         {year !== null && <p className="crop-side-year"><span>{copy.year}</span><b className={year > 0 ? "hold-up" : year < 0 ? "hold-down" : undefined}>{year === 0 ? "0%" : `${year > 0 ? "↑" : "↓"} ${Math.abs(year)}%`}</b></p>}
@@ -101,7 +102,7 @@ export function CropCompare({ places, reference, first, loadMonths, queryKey, wo
       <ol>{shown.map((place) => {
         const gap = Math.round(place.price!) - Math.round(base), isBase = place.key === baseKey;
         return <li key={place.key} className={isBase ? "is-base" : undefined}>
-          <span className="crop-rank-name"><strong>{place.to ? <Link to={place.to}>{place.name}</Link> : place.name}</strong>{place.mine && <em>{copy.mine}</em>}{place.detail && <small>{place.detail}</small>}</span>
+          <span className="crop-rank-name"><strong>{place.to ? <Link to={place.to}>{place.name}</Link> : place.name}</strong>{place.mine && <em>{copy.mine}</em>}{place.detail && <small><Tinted text={place.detail} /></small>}</span>
           <span className="crop-rank-bar" aria-hidden="true"><i style={{ width: `${high === low ? 100 : 24 + ((place.price! - low) / (high - low)) * 76}%` }} /></span>
           <strong className="crop-rank-price">{rupees(place.price!)}</strong>
           <span className={`crop-rank-gap${gap > 0 ? " hold-up" : gap < 0 ? " hold-down" : ""}`}>{isBase ? copy.base : gap === 0 ? copy.same : (gap > 0 ? copy.more : copy.less)(rupees(Math.abs(gap) * lot))}</span></li>;

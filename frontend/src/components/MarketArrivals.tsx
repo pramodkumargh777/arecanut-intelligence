@@ -14,6 +14,7 @@ import { LineSeriesChart } from "./InsightCharts";
 import { SelectField } from "./SelectPopover";
 import { ErrorState, SkeletonRows } from "./State";
 import { linkableUrl } from "../services/sourceLinks";
+import { Tinted } from "./Tinted";
 
 /**
  * Market arrivals from the daily APMC reports (KRAMA): the latest day at one town's APMC, the busiest markets this week,
@@ -272,7 +273,7 @@ export function ArrivalsLeaders({ town, limit = 6 }: { town?: MarketPlace; limit
         })}
       </ol>
       <footer className="arrivals-leaders-foot">
-        <span>{copy.stateWeek(qtl(data.state.week_quintals))}{change !== null && <> · {copy.vsLastWeek(change)}</>}</span>
+        <span>{copy.stateWeek(qtl(data.state.week_quintals))}{change !== null && <> · <Tinted text={copy.vsLastWeek(change)} /></>}</span>
         {linkableUrl(data.source.url) ? <a className="rate-source" href={linkableUrl(data.source.url)} target="_blank" rel="noreferrer">KRAMA<ExternalLink size={14} aria-hidden="true" /></a> : <span className="rate-source">KRAMA</span>}
       </footer>
     </div>
@@ -333,7 +334,7 @@ export function ArrivalSeasonCard() {
           <dd className="arrivals-fact-sub">{copy.shareOfYear(data.share[data.peak_month - 1].median!)}</dd></div>}
         {data.quiet_month && <div><dt>{copy.quietest}</dt><dd>{monthName(data.quiet_month, language, true)}</dd>
           <dd className="arrivals-fact-sub">{copy.shareOfYear(data.share[data.quiet_month - 1].median!)}</dd></div>}
-        {like && <div><dt>{copy.thisYear}</dt><dd className={like.change_percent > 0 ? "is-up" : like.change_percent < 0 ? "is-down" : undefined}>
+        {like && <div><dt>{copy.thisYear}</dt><dd className={like.change_percent > 0 ? "hold-up" : like.change_percent < 0 ? "hold-down" : undefined}>
           {like.change_percent > 0 ? "+" : like.change_percent < 0 ? "−" : ""}{Math.abs(Math.round(like.change_percent))}%</dd>
           <dd className="arrivals-fact-sub">{copy.likeForLike(copy.months(1, like.through_month), like.previous_year, like.markets)}</dd></div>}
       </dl>

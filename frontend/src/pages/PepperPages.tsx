@@ -165,7 +165,7 @@ function QuoteList({ quotes, rows, unit, today, language }: { quotes: LatestQuot
           {repeated.has(quote.market) && <span lang="en">{quote.variety}</span>}</span></div>
       <div className="pepper-quote-price"><strong><RollingNumber text={money(quote.modal, unit)} /></strong></div>
       <RateInsight trend={trends.get(quoteKey(quote)) ?? null} minimum={quote.minimum} price={quote.modal} maximum={quote.maximum} format={(value) => money(value, unit)} />
-      {gap && <span className={`pepper-gap${quote.standing === "in_line" ? "" : " is-apart"}`} aria-label={copy.gapAria(gap)}>{copy.gap(gap)}</span>}
+      {gap && <span className={`pepper-gap${quote.standing === "in_line" ? "" : " is-apart"}${gap.startsWith("+") ? " hold-up" : gap.startsWith("−") ? " hold-down" : ""}`} aria-label={copy.gapAria(gap)}>{copy.gap(gap)}</span>}
     </li>;
   })}</ul>{folds && <FoldToggle open={open} count={quotes.length} onToggle={() => setOpen(!open)} language={language} />}</>;
 }

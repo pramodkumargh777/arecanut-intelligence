@@ -380,7 +380,9 @@ small { font-size: 11px; color: var(--muted); }
 .card-hint, .market-name { margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .change-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; font-size: 12.5px; font-weight: 550; }
 .change-line span { font-weight: 400; color: var(--subtle); }
-.positive, .negative { color: #fff; }
+/* On the forest-green index card, in both themes. */
+.positive { color: #a9e8bb; }
+.negative { color: #ffb8ae; }
 .feature-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--subtle); line-height: 1.5; }
 .coverage-track { height: 4px; margin-top: auto; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
 .coverage-track span { display: block; height: 100%; background: var(--ink); }
@@ -499,8 +501,8 @@ details[open] > summary { margin-bottom: 8px; }
 .imports-change b { font-weight: 700; }
 /* Kannada says the year first: "2023-24ಕ್ಕಿಂತ +7%". */
 .imports-change:lang(kn) > span { order: -1; }
-.imports-change { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 5px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 650; color: var(--brand);
-  background: color-mix(in srgb, var(--brand-leaf) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-leaf) 35%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.imports-change { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 5px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 650;
+  background: color-mix(in srgb, currentColor 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* The chart: an axis, dashed gridlines and one column per year. Labels sit above each bar; the year under it. */
 .imports-chart { margin-top: 8px; }
@@ -621,6 +623,8 @@ details[open] > summary { margin-bottom: 8px; }
 .chart-stats > div { min-width: 0; }
 .chart-stats dt { font-size: 11.5px; color: var(--muted); }
 .chart-stats dd { margin: 3px 0 1px; font-size: 18px; font-weight: 600; letter-spacing: -.018em; line-height: 1.25; color: var(--ink); }
+.chart-stats dd.hold-up { color: var(--up); }
+.chart-stats dd.hold-down { color: var(--down); }
 .chart-stats small { display: block; }
 .price-chart-caption { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .single-observation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; padding: 22px 24px; background: var(--bg); border: 1px solid var(--surface-2); border-radius: var(--radius-sm); }
@@ -1626,6 +1630,8 @@ td.month-source details[open] { white-space: normal; min-width: 320px; }
 /* Period and median share the top line; the count of rising years sits under it on one line. */
 .hold-medians li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
 .hold-medians span { color: var(--muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.hold-medians b.hold-up { color: var(--up); }
+.hold-medians b.hold-down { color: var(--down); }
 .hold-medians b { color: var(--ink); font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hold-medians small { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
 /* On a phone five cards would wrap 2-2-1; a tight list keeps each period, its count and its median on one line. */
@@ -2321,8 +2327,8 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .arrivals-note { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
 .arrivals-pace { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
 .arrivals-chip { position: relative; display: inline-flex; align-items: center; min-height: 26px; padding: 0 11px; border-radius: 999px; font-size: 12.5px; font-weight: 650; white-space: nowrap; }
-.arrivals-chip.is-busy { background: var(--brand-tint); color: var(--brand); }
-.arrivals-chip.is-quiet { background: var(--warn-bg); color: var(--warn-ink); box-shadow: inset 0 0 0 1px var(--warn-line); }
+.arrivals-chip.is-busy { background: var(--brand-tint); color: var(--up); }
+.arrivals-chip.is-quiet { background: var(--bad-bg); color: var(--down); box-shadow: inset 0 0 0 1px var(--bad-line); }
 .arrivals-chip.is-usual { background: var(--surface-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
 .arrivals-usual { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .arrivals-week { margin: 0; min-width: 0; }
@@ -2414,13 +2420,17 @@ a.chat-cite:hover { border-color: var(--brand); color: var(--brand); }
 .arrivals-season { container: arrivals-season / inline-size; }
 /* (Rules for its children only: a container query never restyles the container itself.) */
 .arrivals-season-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
-.arrivals-season-head > div { flex: 1 1 320px; min-width: 0; }
+.arrivals-season-head > div:first-child { flex: 1 1 320px; min-width: 0; }
+/* The market picker is as wide as the market it names, never stretched across the card. */
+.arrivals-season-head > .arrivals-scope { flex: 0 1 auto; width: auto; max-width: min(100%, 320px); }
 .arrivals-scope { flex: none; max-width: 100%; }
 .arrivals-scope select, .arrivals-scope .select-inline-trigger { max-width: min(260px, 60vw); text-overflow: ellipsis; }
 .arrivals-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 16px 0 0; }
 .arrivals-facts > div { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
 .arrivals-facts dt { color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .arrivals-facts dd { margin: 2px 0 0; color: var(--ink); font-size: 19px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.arrivals-facts dd.hold-up { color: var(--up); }
+.arrivals-facts dd.hold-down { color: var(--down); }
 .arrivals-facts dd.arrivals-fact-sub { margin-top: 2px; color: var(--muted); font-size: 12.5px; font-weight: 500; letter-spacing: 0; line-height: 1.45; }
 .arrivals-ahead { margin: 14px 0 4px; color: var(--ink-2); font-size: 14px; font-weight: 550; line-height: 1.5; }
 @container arrivals-season (max-width: 480px) {

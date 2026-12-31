@@ -73,6 +73,8 @@ export const MARKET_PLACES: MarketPlace[] = [
   { slug: "hosadurga", en: "Hosadurga", kn: "ಹೊಸದುರ್ಗ", district: CHITRADURGA, branches: {}, apmc: "Hosadurga APMC" },
   { slug: "holalkere", en: "Holalkere", kn: "ಹೊಳಲ್ಕೆರೆ", district: CHITRADURGA, branches: {}, apmc: "Holalkere APMC" },
   { slug: "hiriyur", en: "Hiriyur", kn: "ಹಿರಿಯೂರು", district: CHITRADURGA, branches: {}, apmc: "Hiriyur APMC" },
+  // Beside Chitradurga, not Mandya: districts flow down the town list in this order, and here its columns end level.
+  { slug: "chamarajanagar", en: "Chamarajanagar", kn: "ಚಾಮರಾಜನಗರ", district: CHAMARAJANAGAR, branches: {}, apmc: "Chamarajanagar APMC" },
   { slug: "arasikere", en: "Arasikere", kn: "ಅರಸೀಕೆರೆ", alias: "Arsikere", district: HASSAN, branches: {}, apmc: "Arasikere APMC" },
   { slug: "arakalgud", en: "Arakalgud", kn: "ಅರಕಲಗೂಡು", district: HASSAN, branches: {}, apmc: "Arakalgud APMC" },
   { slug: "holenarasipura", en: "Holenarasipura", kn: "ಹೊಳೆನರಸೀಪುರ", district: HASSAN, branches: {}, apmc: "Holenarsipura APMC" },
@@ -86,7 +88,6 @@ export const MARKET_PLACES: MarketPlace[] = [
   { slug: "kr-nagar", en: "K.R. Nagar", kn: "ಕೆ.ಆರ್. ನಗರ", district: MYSURU, branches: {}, apmc: "K.R.Nagar APMC" },
   { slug: "hunsur", en: "Hunsur", kn: "ಹುಣಸೂರು", district: MYSURU, branches: {}, apmc: "Hunsur APMC" },
   { slug: "kr-pete", en: "K.R. Pete", kn: "ಕೆ.ಆರ್. ಪೇಟೆ", district: MANDYA, branches: {}, apmc: "K.R. Pet APMC" },
-  { slug: "chamarajanagar", en: "Chamarajanagar", kn: "ಚಾಮರಾಜನಗರ", district: CHAMARAJANAGAR, branches: {}, apmc: "Chamarajanagar APMC" },
   { slug: "haveri", en: "Haveri", kn: "ಹಾವೇರಿ", district: HAVERI, branches: {}, apmc: "Haveri APMC" },
   { slug: "hanagal", en: "Hanagal", kn: "ಹಾನಗಲ್", alias: "Hangal", district: HAVERI, branches: {}, apmc: "Hanagal APMC" },
   { slug: "byadagi", en: "Byadagi", kn: "ಬ್ಯಾಡಗಿ", alias: "Byadgi", district: HAVERI, branches: {}, apmc: "Byadagi APMC" },

@@ -283,30 +283,41 @@ td, dd, time, .roll-face, .rate-row, .chart-stats, .arrivals-figure, .arrivals-l
 /* ---- 13 Price alert (components/PriceWatch.tsx) ----------------------------------------------------------------------
  * A banner (the garden fading into the card), then the ticket: two prices, one bar for the distance between them, and the
  * box that sets the price. Stacked on phones and tablets; from 860px of its own width the two sit side by side.
+ * Depth: the card is lit from its top edge and glows softly from below, the price box is a recessed well, and the
+ * chips, the handle and the button are raised keys that go down when pressed.
  */
 .price-watch { container: price-watch / inline-size; }
-.price-watch-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.price-watch-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
+  --lit: inset 0 1px 0 rgb(255 255 255 / 55%), inset 0 -1px 0 rgb(0 0 0 / 7%); --key-top: #fff; --handle: color-mix(in srgb, var(--brand-leaf) 32%, #fff); }
+:where(:root[data-theme="dark"]) .price-watch-layout { --lit: inset 0 1px 0 rgb(255 255 255 / 9%), inset 0 -1px 0 rgb(0 0 0 / 35%); --key-top: color-mix(in srgb, var(--brand-leaf) 20%, var(--surface)); --handle: var(--brand-leaf); }
 .price-watch p, .price-watch dl, .price-watch dd { margin: 0; }
-.price-watch-banner, .price-watch-ticket { border: 1px solid var(--card-line); border-radius: var(--radius-lg); box-shadow: var(--card-edge), var(--shadow); }
-.price-watch-banner { position: relative; display: grid; align-items: center; min-height: 168px; overflow: hidden; background: linear-gradient(100deg, color-mix(in srgb, var(--brand-leaf) 12%, var(--surface)), var(--surface) 78%); }
+.price-watch-banner, .price-watch-ticket { border: 1px solid var(--card-line); border-radius: var(--radius-lg); box-shadow: var(--card-edge), var(--shadow), 0 18px 40px -26px var(--glow-color); }
+.price-watch-ticket { position: relative; }
+.price-watch-banner::after, .price-watch-ticket::after { content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand-leaf) 55%, transparent), transparent 32% 74%, color-mix(in srgb, var(--brand-leaf) 26%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.price-watch-banner { position: relative; display: grid; align-items: center; min-height: 116px; overflow: hidden; background: linear-gradient(100deg, color-mix(in srgb, var(--brand-leaf) 12%, var(--surface)), var(--surface) 78%); }
 /* Faded with a mask, not a colour laid on top, so the same picture settles into the light and the dark card. */
-.price-watch-banner img { position: absolute; inset: 0 auto 0 0; width: 56%; height: 100%; object-fit: cover; object-position: 10% 94%; -webkit-mask-image: linear-gradient(90deg, #000 46%, transparent 88%); mask-image: linear-gradient(90deg, #000 46%, transparent 88%); }
+.price-watch-banner img { position: absolute; inset: 0 auto 0 0; width: 46%; height: 100%; object-fit: cover; object-position: 10% 94%; -webkit-mask-image: linear-gradient(90deg, #000 38%, rgb(0 0 0 / 82%) 52%, rgb(0 0 0 / 45%) 68%, rgb(0 0 0 / 14%) 84%, transparent); mask-image: linear-gradient(90deg, #000 38%, rgb(0 0 0 / 82%) 52%, rgb(0 0 0 / 45%) 68%, rgb(0 0 0 / 14%) 84%, transparent); }
 :where(:root[data-theme="dark"]) .price-watch-banner img { filter: brightness(.74) saturate(.92); }
-.price-watch-banner > div { position: relative; margin-left: 47%; padding: 18px 18px 18px 0; }
-.price-watch-kicker { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--brand-leaf) 22%, var(--surface)); color: var(--brand); font-size: 13px; font-weight: 650; line-height: 1.5; }
-.price-watch-banner h2 { margin: 10px 0 0; color: var(--ink); font-size: 20px; font-weight: 750; line-height: 1.24; letter-spacing: -.025em; text-wrap: balance; }
-.price-watch-banner h2:lang(kn) { font-size: 18px; line-height: 1.42; letter-spacing: 0; }
+.price-watch-banner > div { position: relative; margin-left: 35%; padding: 12px 12px 12px 0; }
+.price-watch-kicker { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--brand-leaf) 22%, var(--surface)); box-shadow: var(--lit), 0 0 16px -4px var(--glow-color); color: var(--brand); font-size: 12.5px; font-weight: 650; line-height: 1.5; }
+.price-watch-banner h2 { margin: 6px 0 0; color: var(--ink); font-size: 18px; font-weight: 750; line-height: 1.24; letter-spacing: -.025em; text-wrap: balance; }
+.price-watch-banner h2:lang(kn) { font-size: 16px; line-height: 1.42; letter-spacing: 0; }
 .price-watch-banner h2 span { display: block; }
-.price-watch-banner .price-watch-lead { margin-top: 6px; color: var(--muted); font-size: 13.5px; line-height: 1.5; text-wrap: pretty; }
+.price-watch-banner .price-watch-lead { margin-top: 3px; color: var(--muted); font-size: 13px; line-height: 1.5; text-wrap: pretty; }
 
-.price-watch-ticket { display: grid; align-content: center; gap: 16px; padding: 18px 16px 16px; background: var(--card-bg); }
-.price-watch-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.price-watch-prices > div + div { padding-left: 16px; border-left: 1px solid var(--card-line); }
+.price-watch-ticket { display: grid; align-content: center; gap: 10px; padding: 14px; background: radial-gradient(75% 90% at 100% 0%, color-mix(in srgb, var(--brand-leaf) 13%, transparent), transparent 70%), var(--card-bg); }
+.price-watch-prices { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.price-watch-prices > div + div { position: relative; padding-left: 14px; }
+.price-watch-prices > div + div::before { content: ""; position: absolute; inset: 2px auto 2px 0; width: 1px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ink) 20%, transparent) 30% 70%, transparent); }
+.price-watch-prices strong small { margin-right: .08em; font-size: .74em; font-weight: 600; opacity: .72; }
 .price-watch-prices > div:first-child { padding-right: 12px; }
 .price-watch-prices dt { color: var(--muted); font-size: 13.5px; font-weight: 550; line-height: 1.45; }
 .price-watch-prices dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; color: var(--muted); font-size: 12.5px; }
-.price-watch-prices strong { color: var(--ink); font-size: 27px; font-weight: 750; line-height: 1.25; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.price-watch-prices strong { color: var(--ink); font-size: 25px; font-weight: 750; line-height: 1.25; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .price-watch-prices .is-target :is(dt, strong) { color: var(--brand); }
+:where(:root[data-theme="dark"]) .price-watch-prices .is-target strong { text-shadow: 0 6px 28px color-mix(in srgb, var(--brand-leaf) 38%, transparent); }
 
 .price-watch-distance { display: flex; align-items: center; gap: 14px; }
 /* Dark green to today's best, then a lighter stretch still to be covered, up to the round handle at the reader's price. */
@@ -315,27 +326,35 @@ td, dd, time, .roll-face, .rate-row, .chart-stats, .arrivals-figure, .arrivals-l
 .price-watch-bar i::before, .price-watch-bar i::after { content: ""; position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
 .price-watch-bar i::before { width: var(--to); background: color-mix(in srgb, var(--brand-leaf) 55%, var(--surface)); }
 .price-watch-bar i::after { width: min(var(--from), var(--to)); background: var(--brand); }
-.price-watch-bar input { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; cursor: grab; touch-action: pan-y; }
+/* A fine notch marks today's best rate, so the handle is read against it. */
+.price-watch-bar.has-best::after { content: ""; position: absolute; top: 5px; bottom: 5px; left: calc(var(--from) - 1px); width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 62%, transparent); pointer-events: none; }
+.price-watch-bar input { z-index: 1; -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; cursor: grab; touch-action: pan-y; }
 .price-watch-bar input:active { cursor: grabbing; }
 .price-watch-bar input::-webkit-slider-runnable-track { height: 22px; background: transparent; }
 .price-watch-bar input::-moz-range-track { height: 22px; background: transparent; }
-.price-watch-bar input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border: 3px solid var(--brand); border-radius: 50%; background: var(--surface); box-shadow: 0 2px 6px rgb(0 0 0 / 22%); transition: box-shadow .15s ease; }
-.price-watch-bar input::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 22px; border: 3px solid var(--brand); border-radius: 50%; background: var(--surface); box-shadow: 0 2px 6px rgb(0 0 0 / 22%); }
+.price-watch-bar input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border: 3px solid var(--brand); border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff, var(--handle) 78%); box-shadow: 0 2px 6px rgb(0 0 0 / 30%), 0 0 14px -1px var(--glow-color); transition: box-shadow .15s ease; }
+.price-watch-bar input::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 22px; border: 3px solid var(--brand); border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff, var(--handle) 78%); box-shadow: 0 2px 6px rgb(0 0 0 / 30%), 0 0 14px -1px var(--glow-color); }
 .price-watch-bar input:is(:active, :focus-visible)::-webkit-slider-thumb { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-leaf) 30%, transparent); }
 .price-watch-bar input:focus-visible { outline: none; }
 .price-watch-bar input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-leaf) 30%, transparent); }
-.price-watch-gap { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: color-mix(in srgb, var(--brand-leaf) 16%, var(--surface)); color: var(--brand); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-watch-gap { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 3px 10px; box-shadow: var(--lit); border-radius: 999px; background: color-mix(in srgb, var(--brand-leaf) 16%, var(--surface)); color: var(--brand); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-watch-ticket:has(form) .price-watch-gap.is-reached { background: color-mix(in srgb, var(--brand-leaf) 16%, var(--surface)); color: var(--brand); }
 .price-watch-gap.is-reached { background: var(--brand); color: var(--surface); }
 
 .price-watch form { display: grid; gap: 12px; }
-.price-watch-set { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--brand-leaf) 11%, var(--surface)); }
+/* The price and its button share a row; the chips sit under them on a phone and beside the heading on wider cards. */
+.price-watch-set { display: grid; grid-template: "label label" "field save" "nudges nudges" "error error" / minmax(0, 1fr) auto; gap: 8px; padding: 10px; border-radius: 14px; background: color-mix(in srgb, var(--brand-leaf) 11%, var(--surface)); box-shadow: var(--lit); }
+.price-watch-set > label { grid-area: label; } .price-watch-field { grid-area: field; } .price-watch-nudges { grid-area: nudges; } .price-watch-error { grid-area: error; }
+.price-watch-set:not(:has(.price-watch-error)) { grid-template: "label label" "field save" "nudges nudges" / minmax(0, 1fr) auto; }
+.price-watch-per { color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .price-watch-set label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; font-weight: 620; }
 .price-watch-set label svg { flex: none; color: var(--brand); }
-.price-watch-field { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--muted); font-size: 14px; transition: border-color .15s ease, box-shadow .15s ease; }
+.price-watch-field { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px; box-shadow: inset 0 2px 5px rgb(0 0 0 / 12%); border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--muted); font-size: 14px; transition: border-color .15s ease, box-shadow .15s ease; }
 .price-watch-field:focus-within { border-color: var(--brand-leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-leaf) 24%, transparent); }
 .price-watch-field span { flex: none; }
-.price-watch-field span:first-child { font-size: 21px; font-weight: 600; }
-.price-watch-field input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 26px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.price-watch-field span:last-child { display: none; }
+.price-watch-field span:first-child { font-size: 18px; font-weight: 600; }
+.price-watch-field input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 22px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 /* A quick shake says "no" to a price out of range; the red ring and the message stay until the price is fixed. */
 .price-watch-field.is-invalid { border-color: var(--bad-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad-ink) 18%, transparent); animation: field-shake .38s cubic-bezier(.36, .07, .19, .97); }
 @keyframes field-shake { 15%, 85% { transform: translateX(-2px); } 30%, 70% { transform: translateX(5px); } 45% { transform: translateX(-6px); } 60% { transform: translateX(6px); } }
@@ -345,22 +364,30 @@ td, dd, time, .roll-face, .rate-row, .chart-stats, .arrivals-figure, .arrivals-l
 .price-watch button:active:not(:disabled) { transform: scale(.98); }
 .price-watch button:disabled { opacity: .45; cursor: default; }
 .price-watch button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.price-watch-nudges button { padding: 0 4px; border-color: color-mix(in srgb, var(--brand-leaf) 34%, var(--card-line)); border-radius: 999px; white-space: nowrap; }
-.price-watch .price-watch-save { position: relative; min-height: 54px; padding: 0 44px; border-color: transparent; border-radius: 14px; background: var(--brand); color: var(--surface); font-size: 16.5px; font-weight: 650; box-shadow: 0 10px 22px -14px var(--glow-color); }
-.price-watch-save svg:last-child { position: absolute; right: 18px; }
-.price-watch .price-watch-cancel { border-color: transparent; background: none; color: var(--muted); }
+.price-watch .price-watch-nudges button { min-height: 40px; padding: 0 4px; background: linear-gradient(180deg, var(--key-top), var(--surface)); box-shadow: var(--lit), 0 2px 4px -1px rgb(0 0 0 / 18%); border-color: color-mix(in srgb, var(--brand-leaf) 34%, var(--card-line)); border-radius: 999px; white-space: nowrap; }
+.price-watch .price-watch-save { grid-area: save; min-height: 48px; padding: 0 16px; border-color: transparent; border-radius: 12px; background: linear-gradient(180deg, color-mix(in srgb, #fff 16%, var(--brand)), var(--brand) 55%, color-mix(in srgb, #000 9%, var(--brand))); color: var(--surface); font-size: 15px; font-weight: 650; white-space: nowrap;
+  letter-spacing: -.005em; box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), inset 0 -1px 0 rgb(0 0 0 / 14%), 0 1px 2px rgb(0 0 0 / 20%), 0 10px 24px -10px color-mix(in srgb, var(--brand-leaf) 65%, transparent); }
+/* Up is a deep green key, down a red one, in the same pair every price move on the site uses. */
+.price-watch .price-watch-nudges button { --tone: var(--up); --deep: #17562f; border-color: color-mix(in srgb, var(--tone) 30%, transparent); color: var(--tone);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 12%, #fff), color-mix(in srgb, var(--tone) 22%, #fff)); }
+.price-watch .price-watch-nudges button.is-down { --tone: var(--down); --deep: #6e2a27; }
+:root[data-theme="dark"] .price-watch .price-watch-nudges button { color: color-mix(in srgb, var(--tone) 55%, #fff); background: linear-gradient(180deg, var(--deep), color-mix(in srgb, var(--deep) 62%, #000)); }
+.price-watch :is(.price-watch-save, .price-watch-nudges button):active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 4px rgb(0 0 0 / 22%); }
+.price-watch-save svg:last-child { display: none; }
+.price-watch .price-watch-cancel { min-height: 40px; margin-block: -4px; border-color: transparent; background: none; color: var(--muted); }
 @media (hover: hover) {
   .price-watch button:hover:not(:disabled) { border-color: var(--brand-leaf); }
-  .price-watch .price-watch-save:hover { border-color: transparent; background: color-mix(in srgb, var(--brand) 90%, var(--ink)); }
+  .price-watch .price-watch-nudges button:hover:not(:disabled) { border-color: var(--tone); }
+  .price-watch .price-watch-save:hover { border-color: transparent; filter: brightness(1.05); }
 }
 
 /* Once set: what it is waiting for, or that the price came. */
-.price-watch-on { display: grid; gap: 14px; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--brand-leaf) 11%, var(--surface)); }
+.price-watch-on { display: grid; gap: 10px; padding: 12px; box-shadow: var(--lit); border-radius: 14px; background: color-mix(in srgb, var(--brand-leaf) 11%, var(--surface)); }
 .price-watch-on.is-reached { background: color-mix(in srgb, var(--brand-leaf) 22%, var(--surface)); }
 .price-watch-on > p { display: flex; align-items: center; gap: 12px; }
 .price-watch-on > p > span:last-child { display: grid; color: var(--muted); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
 .price-watch-on strong { color: var(--ink); font-size: 16px; font-weight: 680; }
-.price-watch-badge { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--brand); color: var(--surface); }
+.price-watch-badge { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--brand); box-shadow: inset 0 1px 0 rgb(255 255 255 / 38%), 0 0 18px -2px var(--glow-color); color: var(--surface); }
 .price-watch-badge svg { animation: icon-swap .32s cubic-bezier(.2, .8, .2, 1); }
 .price-watch-on > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .price-watch-on > div button:last-child { border-color: transparent; background: none; color: var(--muted); }
@@ -370,26 +397,37 @@ td, dd, time, .roll-face, .rate-row, .chart-stats, .arrivals-figure, .arrivals-l
 .price-watch-foot p svg { flex: none; margin-top: 2px; }
 
 @container price-watch (max-width: 330px) {
-  .price-watch-banner h2 { font-size: 18px; } .price-watch-banner h2:lang(kn) { font-size: 16.5px; }
-  .price-watch-prices strong { font-size: 23px; }
+  .price-watch-banner h2 { font-size: 16.5px; } .price-watch-banner h2:lang(kn) { font-size: 15px; }
+  .price-watch-prices strong { font-size: 21px; }
   .price-watch-distance { gap: 10px; } .price-watch-gap { padding-inline: 9px; font-size: 12.5px; }
-  .price-watch-field input { font-size: 23px; }
+  .price-watch-field { padding: 0 9px; } .price-watch-field input { font-size: 18px; } .price-watch-field span:first-child { font-size: 16px; }
+  .price-watch .price-watch-save { padding: 0 11px; font-size: 14px; } .price-watch-save svg:first-child { display: none; }
+  .price-watch-on > div button { padding: 0 6px; font-size: 13.5px; white-space: nowrap; }
   .price-watch-nudges { gap: 6px; } .price-watch .price-watch-nudges button { font-size: 13px; letter-spacing: -.01em; }
 }
+/* The unit stands in the box's heading on a phone, where beside each price it would take a line of its own. */
+@container price-watch (max-width: 559px) { .price-watch-prices dd > strong + span { display: none; } }
 @container price-watch (min-width: 560px) {
-  .price-watch-banner { min-height: 220px; }
-  .price-watch-banner h2 { font-size: 28px; } .price-watch-banner h2:lang(kn) { font-size: 24px; }
-  .price-watch-banner .price-watch-lead { font-size: 15.5px; }
-  .price-watch-ticket { gap: 18px; padding: 22px; }
-  .price-watch-prices > div + div { padding-left: 24px; }
-  .price-watch-prices strong { font-size: 32px; }
+  .price-watch-banner { min-height: 132px; }
+  .price-watch-banner h2 { font-size: 23px; } .price-watch-banner h2:lang(kn) { font-size: 20px; }
+  .price-watch-banner .price-watch-lead { font-size: 14.5px; }
+  .price-watch-ticket { gap: 12px; padding: 16px 18px; }
+  .price-watch-prices > div + div { padding-left: 22px; }
+  .price-watch-prices strong { font-size: 28px; }
+  .price-watch-set, .price-watch-set:not(:has(.price-watch-error)) { grid-template: "label nudges" "field save" / minmax(0, 1fr) auto; }
+  .price-watch-set:has(.price-watch-error) { grid-template: "label nudges" "field save" "error error" / minmax(0, 1fr) auto; }
+  .price-watch .price-watch-nudges button { min-height: 36px; padding: 0 13px; font-size: 13.5px; }
+  .price-watch-per { display: none; } .price-watch-field span:last-child { display: inline; }
+  .price-watch .price-watch-save { padding: 0 20px; }
+  .price-watch-save svg:last-child { display: block; }
+  .price-watch-on { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .price-watch-foot { justify-items: start; }
 }
 @container price-watch (min-width: 860px) {
-  .price-watch-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 14px 16px; }
-  .price-watch-banner img { width: 58%; object-position: 6% 100%; }
-  .price-watch-banner > div { margin-left: 53%; }
-  .price-watch-banner h2 { font-size: 26px; } .price-watch-banner h2:lang(kn) { font-size: 22px; }
+  .price-watch-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px 12px; }
+  .price-watch-banner img { width: 56%; object-position: 6% 100%; }
+  .price-watch-banner > div { margin-left: 48%; }
+  .price-watch-banner h2 { font-size: 23px; } .price-watch-banner h2:lang(kn) { font-size: 20px; }
   .price-watch-foot { grid-column: 1 / -1; }
 }
 

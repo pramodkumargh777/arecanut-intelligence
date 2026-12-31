@@ -4,6 +4,7 @@ import { curve, type Point } from "../services/curve";
 import { defineCopy, useCopy, useLanguage } from "../services/language";
 import { turningYears, type PepperTownData, type YearTurn } from "../services/pepper";
 import { useSlidingPill } from "./useSlidingPill";
+import { Tinted } from "./Tinted";
 
 const COPY = defineCopy({
   en: {
@@ -179,7 +180,7 @@ function Chart({ years, name, today, format }: { years: PepperTownData["years"];
         {drawn.callouts.map(({ turn, left, top, width: box, title, sub }) => <p key={turn.year} className={`pepper-years-callout${shown ? " is-quiet" : ""}`} style={{ left, top, width: box, height: CALLOUT_HEIGHT }}><strong>{title}</strong><span>{sub}</span></p>)}
         {shown && <p className="pepper-years-callout is-tip" style={{ top: 4, left: Math.max(2, Math.min(width - 172, drawn.x(shown[0]) + (drawn.x(shown[0]) > width / 2 ? -182 : 12))) }}>
           <strong>{yearName(shown[0])}</strong><span><i className="is-own" />{format(shown[1])}</span>
-          <span><i />{shown[2] === null ? t.none : `${t.refShort} ${format(shown[2])}`}</span>{shown[2] !== null && <span>{t.gap} {signed(shown[1] / shown[2] - 1)}</span>}</p>}
+          <span><i />{shown[2] === null ? t.none : `${t.refShort} ${format(shown[2])}`}</span>{shown[2] !== null && <span>{t.gap} <Tinted text={signed(shown[1] / shown[2] - 1)} /></span>}</p>}
       </div>
     </>}
   </div>;
