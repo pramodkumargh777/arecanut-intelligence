@@ -25,7 +25,7 @@ function MenuLinks({ onChoose }: { onChoose: () => void }) {
   const [failed, setFailed] = useState(false);
   return <>
     {ACCOUNT_VIEWS.map(({ key, icon: Icon }) => <Link key={key} to={accountHref(key)} onClick={onChoose}><Icon size={16} aria-hidden="true" />{copy[key]}</Link>)}
-    <button type="button" onClick={() => { signOut().then(() => { onChoose(); if (window.location.pathname === ACCOUNT_PATH) navigate("/"); }, () => setFailed(true)); }}><LogOut size={16} aria-hidden="true" />{copy.signOut}</button>
+    <button type="button" className="account-signout" onClick={() => { signOut().then(() => { onChoose(); if (window.location.pathname === ACCOUNT_PATH) navigate("/"); }, () => setFailed(true)); }}><LogOut size={16} aria-hidden="true" />{copy.signOut}</button>
     {failed && <p className="account-problem" role="alert">{copy.errors.network}</p>}
   </>;
 }
@@ -52,7 +52,7 @@ export function AccountButton() {
   return <div className="account-menu" ref={root}>
     <button ref={trigger} type="button" className="account-trigger" aria-label={`${copy.menu}: ${user?.name}`} aria-expanded={open} aria-controls="account-menu" onClick={() => setOpen(!open)}><Avatar px={32} /></button>
     {open && <div id="account-menu" className="account-popover">
-      <p className="account-who"><strong>{user?.name}</strong><span>{user?.email}</span></p>
+      <div className="account-who"><Avatar px={36} /><p><strong>{user?.name}</strong><span>{user?.email}</span></p></div>
       <MenuLinks onChoose={() => setOpen(false)} />
     </div>}
   </div>;
