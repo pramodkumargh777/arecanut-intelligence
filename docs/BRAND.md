@@ -41,7 +41,7 @@ asks for exactly this at small sizes.
 
 The header theme control switches instantly between light and dark. Before the app renders, the external
 `frontend/public/theme-init.js` reads the `areca-pulse-theme` local storage preference; without a saved choice it
-uses the system colour scheme and follows system changes. A manually selected preference takes precedence.
+uses light on every device and does not follow the system colour scheme. A manually selected preference is kept.
 The dark tokens in `frontend/src/styles.css` and chart palette in `frontend/src/components/chartPalette.ts`
 apply across routes. Favicon and iOS app icon use their existing branded assets in both modes.
 
@@ -106,6 +106,10 @@ drawn on the same 24-unit grid.
 - **Stroke:** lucide's default (2) everywhere. Do not pass `strokeWidth`, so lines weigh the same at every size.
 - **Colour:** icons inherit text colour (`currentColor`). Forest green (`--brand`) for primary icons; leaf green
   (`--brand-leaf`) only for selected states and highlights, never as the colour of small text beside the icon.
+- **Menu and phone bottom bar:** the one exception. Their main links use our own two-tone drawings
+  (`frontend/src/components/MenuIcon.tsx`), 18px on computers and 24px on phones, drawn with lucide's stroke of 2. In the menu each link keeps one quiet
+  colour (`--icon` in `styles.css`, lighter in dark mode); the bottom bar shows the same drawings in grey, and in
+  green for the current tab. Bright red is left out, since it means a falling price. "More tools" stays plain.
 - **Backgrounds:** cards share one surface. Do not give each card or icon its own coloured background.
 - **Labels:** an icon sits beside a word wherever a grower might not know the symbol. An icon alone is allowed only
   for universal controls (close, menu, theme, copy, send), and it always carries an `aria-label` in the page's

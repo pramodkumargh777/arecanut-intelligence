@@ -143,18 +143,18 @@ beforeEach(() => {
 });
 
 describe("market experience", () => {
-  it("initializes the selected or system theme before the app loads", () => {
+  it("starts in light on every device unless the reader has chosen dark", () => {
     const script = readFileSync("frontend/public/theme-init.js", "utf8");
     const initial = (saved: string | null, dark: boolean) => {
       const document = { documentElement: { dataset: { theme: "" } } };
       runInNewContext(script, { document, localStorage: { getItem: () => saved }, window: { matchMedia: () => ({ matches: dark }) }, console });
       return document.documentElement.dataset.theme;
     };
-    expect(initial(null, true)).toBe("dark");
+    expect(initial(null, true)).toBe("light");
     expect(initial(null, false)).toBe("light");
     expect(initial("light", true)).toBe("light");
     expect(initial("dark", false)).toBe("dark");
-    expect(initial("invalid", true)).toBe("dark");
+    expect(initial("invalid", true)).toBe("light");
     // The same early script marks that scripts run, which hides the plain copy written for search engines.
     const marked = { documentElement: { dataset: {} as Record<string, string> } };
     runInNewContext(script, { document: marked, localStorage: { getItem: () => null }, window: { matchMedia: () => ({ matches: false }) }, console });
@@ -1047,7 +1047,7 @@ describe("my town", () => {
     expect(homeAt("/?town=tumkur")).toContain("No cooperative publishes branch rates in Tumakuru.");
   });
 
-  it("gives phones a bottom bar with rates, my town, compare, sell or wait and the full menu, but not on the assistant", () => {
+  it("gives phones a bottom bar with rates, my town, compare, and sell or wait, but not on the assistant, and the full menu at the top right", () => {
     const html = render(<AppShell />);
     const bar = html.slice(html.indexOf('class="tab-bar"'));
     expect(bar).toContain('href="/"');
@@ -1056,11 +1056,9 @@ describe("my town", () => {
     expect(bar).toContain(">Compare<");
     expect(bar).toContain('href="/sell-or-hold"');
     expect(bar).toContain(">Sell or wait<");
-    expect(bar).toContain('aria-controls="main-navigation"');
-    // A page outside the bar's places belongs to More.
-    const more = (path: string) => /<button type="button" class="(tab-bar-item[^"]*)"/.exec(render(<AppShell />, path))?.[1];
-    expect(more("/")).toBe("tab-bar-item");
-    expect(more("/monthly-trends")).toBe("tab-bar-item active");
+    // The menu button sits in the top bar on every page, the assistant included.
+    expect(bar).not.toContain('aria-controls="main-navigation"');
+    for (const path of ["/", "/assistant"]) expect(render(<AppShell />, path)).toMatch(/<button type="button" class="menu-more" aria-label="Open menu" aria-expanded="false" aria-controls="main-navigation">/);
     expect(render(<AppShell />, "/assistant")).not.toContain('class="tab-bar"');
   });
 

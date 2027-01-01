@@ -3,7 +3,7 @@ import { defineCopy } from "../../services/language";
 /** Words shared by the account controls. A page's own words stay in that page. */
 export const ACCOUNT_COPY = defineCopy({
   en: {
-    cta: "Sign in to save your markets",
+    cta: "Login",
     google: "Continue with Google",
     opening: "Opening Google…",
     close: "Close",
@@ -19,7 +19,7 @@ export const ACCOUNT_COPY = defineCopy({
       reports: { title: "Saved reports", text: "Your filters and comparisons, reopened with today's prices." },
     },
     reasons: {
-      menu: { title: "Sign in to save your markets", text: "One place for the markets you follow, the same on your phone and computer." },
+      menu: { title: "Login", text: "One place for the markets you follow, the same on your phone and computer." },
       markets: { title: "Save your favourite markets", text: "Sign in to access your saved markets across devices." },
       alerts: { title: "Keep your price alerts", text: "Sign in to keep your target prices with your account, on every device." },
       reports: { title: "Keep your market analysis", text: "Sign in to save and access your reports later." },
@@ -45,7 +45,7 @@ export const ACCOUNT_COPY = defineCopy({
     retry: "Try again",
   },
   kn: {
-    cta: "ನಿಮ್ಮ ಮಾರುಕಟ್ಟೆ ಉಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    cta: "ಲಾಗಿನ್",
     google: "Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ",
     opening: "Google ತೆರೆಯುತ್ತಿದೆ…",
     close: "ಮುಚ್ಚಿ",
@@ -61,7 +61,7 @@ export const ACCOUNT_COPY = defineCopy({
       reports: { title: "ಉಳಿಸಿದ ವರದಿಗಳು", text: "ನಿಮ್ಮ ಫಿಲ್ಟರ್ ಮತ್ತು ಹೋಲಿಕೆಗಳು, ಇಂದಿನ ದರಗಳೊಂದಿಗೆ." },
     },
     reasons: {
-      menu: { title: "ನಿಮ್ಮ ಮಾರುಕಟ್ಟೆ ಉಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ", text: "ನೀವು ಅನುಸರಿಸುವ ಮಾರುಕಟ್ಟೆಗಳು ಒಂದೇ ಕಡೆ, ಫೋನ್ ಮತ್ತು ಕಂಪ್ಯೂಟರ್ ಎರಡರಲ್ಲೂ." },
+      menu: { title: "ಲಾಗಿನ್", text: "ನೀವು ಅನುಸರಿಸುವ ಮಾರುಕಟ್ಟೆಗಳು ಒಂದೇ ಕಡೆ, ಫೋನ್ ಮತ್ತು ಕಂಪ್ಯೂಟರ್ ಎರಡರಲ್ಲೂ." },
       markets: { title: "ನಿಮ್ಮ ನೆಚ್ಚಿನ ಮಾರುಕಟ್ಟೆ ಉಳಿಸಿ", text: "ಉಳಿಸಿದ ಮಾರುಕಟ್ಟೆಗಳನ್ನು ಎಲ್ಲ ಸಾಧನಗಳಲ್ಲಿ ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ." },
       alerts: { title: "ನಿಮ್ಮ ದರ ಅಲರ್ಟ್‌ಗಳನ್ನು ಉಳಿಸಿ", text: "ನಿಮ್ಮ ಗುರಿ ದರಗಳನ್ನು ಖಾತೆಯಲ್ಲಿ ಇಟ್ಟು ಎಲ್ಲ ಸಾಧನಗಳಲ್ಲಿ ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ." },
       reports: { title: "ನಿಮ್ಮ ಮಾರುಕಟ್ಟೆ ವಿಶ್ಲೇಷಣೆ ಉಳಿಸಿ", text: "ವರದಿಗಳನ್ನು ಉಳಿಸಿ ನಂತರ ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ." },

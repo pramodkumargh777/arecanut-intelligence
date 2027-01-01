@@ -22,13 +22,25 @@
 .account-popover :is(a, button) svg { color: var(--subtle); }
 .account-popover .account-signout { position: relative; margin-top: 13px; }
 .account-popover .account-signout::before { content: ""; position: absolute; inset: -7px -6px auto; border-top: 1px solid var(--line); }
-/* Phones only, like the theme switch beside it: wider screens have the top-bar entry. */
+/* Phones only, like the theme switch above it: wider screens have the top-bar entry. */
 .drawer-account { display: none; }
 @media (max-width: 640px) {
   .topbar :is(.account-cta, .account-menu) { display: none; }
-  .drawer-account { display: flex; text-align: left; }
-  .drawer-account-open { display: block; margin: 0 0 8px; border: 1px solid var(--card-line); border-radius: var(--radius-sm); background: var(--card-bg); }
-  .drawer-account-open summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; font-weight: 600; cursor: pointer; }
+  /* The menu's one filled button: forest green with the account's gold on the mark, light along the top edge. */
+  .drawer-login { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; margin: 6px 0 4px; padding: 0 16px; border: 0; border-radius: 14px;
+    background: linear-gradient(180deg, #14503d, #0b3d2e); color: #f8f6ee; font: inherit; font-size: 16px; font-weight: 650; line-height: 1.6; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(5 20 14 / 20%), 0 10px 20px -12px rgb(11 61 46 / 70%); transition: transform .15s ease, opacity .15s ease; }
+  .drawer-login svg { flex: none; color: #dcbf7c; }
+  .drawer-login:active { transform: scale(.98); }
+  .drawer-login[aria-busy="true"] { opacity: .7; }
+  .drawer-login:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  :root[data-theme="dark"] .drawer-login { background: linear-gradient(180deg, #b3ebc3, #93d9a8); color: #07110d; box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), 0 10px 22px -14px rgb(0 0 0 / 90%); }
+  :root[data-theme="dark"] .drawer-login svg { color: #0b3d2e; }
+  .drawer-account-open { display: block; margin: 6px 0 4px; border: 1px solid var(--card-line); border-radius: 14px; background: var(--surface-2); }
+  .drawer-account-open summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; font-size: 15px; font-weight: 650; list-style: none; cursor: pointer; }
+  .drawer-account-open summary::-webkit-details-marker { display: none; }
+  .drawer-account-open summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--subtle); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .drawer-account-open[open] summary::after { transform: translateY(4px) rotate(225deg); }
   .drawer-account-open summary > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .drawer-account-open :is(a, button) { min-height: 44px; padding-inline: 14px; }
 }
