@@ -598,6 +598,12 @@
   .town-clear { flex: none; justify-content: center; width: 46px; height: 46px; padding: 0; border: 1px solid var(--control-line); border-radius: 12px; color: var(--ink); }
   /* Finger-sized: the town page's pair of pills and the saved-town chip. */
   .my-town-save, .market-actions .rate-share, .market-mine { min-height: 44px; }
+  /* A town page's actions fill one row: two equal buttons with words, and sharing as its icon (its name is spoken). */
+  .market-page > .home-heading > .market-actions { gap: 8px; margin-top: 12px; }
+  .market-page .market-actions > .my-town-save { flex: 1 1 0; justify-content: center; min-width: max-content; padding: 0 10px; font-size: 14px; white-space: nowrap; }
+  .market-page .market-actions > .market-share { flex: none; }
+  .market-page .market-actions .rate-share { justify-content: center; gap: 0; width: 44px; padding: 0; font-size: 0; }
+  .market-page .market-actions .rate-share svg { width: 18px; height: 18px; }
   .town-clear-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* Phones: the top bar keeps to "Arecanut / Shivamogga"; the page's own "← All towns" link is the way back. */
   .breadcrumb-link, .breadcrumb-link-sep { display: none; }
@@ -774,3 +780,6 @@
   .sidebar-open > .sidebar-bottom { animation-delay: .11s; }
 }
 @keyframes menu-rise { from { opacity: 0; transform: translateY(10px); } }
+@media (max-width: 389px) { .market-page > .home-heading > .market-actions { gap: 6px; } .market-page .market-actions > .my-town-save { gap: 5px; padding: 0 6px; font-size: 13.5px; } }
+/* The smallest phones: the words keep the row, without the icons beside them. */
+@media (max-width: 355px) { .market-page .market-actions > .my-town-save { padding: 0 8px; font-size: 13.5px; } .market-page .market-actions > .my-town-save > svg { display: none; } }
