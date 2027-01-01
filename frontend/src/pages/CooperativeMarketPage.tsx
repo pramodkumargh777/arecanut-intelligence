@@ -17,6 +17,7 @@ import { IntelligenceScorecard } from "../components/Scorecard";
 import { AboutData } from "../components/AboutData";
 import { usePhone } from "../components/usePhone";
 import { ImportsPanel } from "../components/ImportsPanel";
+import { SaveReport } from "../components/account/SaveControls";
 import { SourceControl, SourceSlot } from "../components/SourceSlot";
 import { pageParam, readPage, readPreset, readSort, sortParams, withoutFilters, withParams } from "../services/priceFilters";
 import { defineCopy, useCopy, useFormat, useLanguage } from "../services/language";
@@ -267,7 +268,7 @@ export function MarketDataPage({ official }: { official: ReactNode }) {
       }))}
     />
   );
-  return <SourceControl.Provider value={sourceSelect}>
+  return <SourceControl.Provider value={<>{sourceSelect}{supported && <SaveReport feed={feed} feedName={feedBadge[feed as MarketFeed].text} />}</>}>
     {!supported ? <div className="page-stack"><div className="heading-controls"><SourceSlot /></div><ErrorState error={new Error(t.unsupported(name, feeds.map((value) => t.feeds[value].split(" · ")[0]).join(", ")))} /></div>
       : feed === "official" ? official : <CooperativeMarketPage key={`${location.pathname}:${feed}:${commodity?.code}`} source={feed as CooperativeSource} />}
     {/* Price trends carry the one supply signal published for arecanut: yearly imports. */}

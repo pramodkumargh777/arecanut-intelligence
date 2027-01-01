@@ -31,8 +31,12 @@ const query = (sql) => JSON.parse(wrangler("d1", "execute", database, "--json", 
 const schema = query("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name");
 const virtualTables = schema.filter((row) => /^CREATE VIRTUAL TABLE/i.test(row.sql ?? "")).map((row) => row.name);
 const isDerived = (name) => virtualTables.some((vt) => name === vt || name.startsWith(`${vt}_`));
-const excludedTables = schema.map((row) => row.name).filter(isDerived);
-const exportTables = schema.map((row) => row.name).filter((name) => !isDerived(name) && /^[A-Za-z0-9_]+$/.test(name));
+// Visitor accounts (api/migrations/0032_user_accounts.sql) stay out: backups are kept for up to 3 years, and a deleted
+// account must not live on in them. D1 Time Travel still covers recent accidents.
+const isPersonal = (name) => /^(users$|user_|account_)/.test(name);
+const personalTables = schema.map((row) => row.name).filter(isPersonal);
+const excludedTables = schema.map((row) => row.name).filter((name) => isDerived(name) || isPersonal(name));
+const exportTables = schema.map((row) => row.name).filter((name) => !excludedTables.includes(name) && /^[A-Za-z0-9_]+$/.test(name));
 wrangler("d1", "export", database, "--output", dumpPath, "-y", ...(excludedTables.length ? exportTables.flatMap((name) => ["--table", name]) : []));
 const bytes = readFileSync(dumpPath);
 const manifest = {
@@ -46,7 +50,8 @@ const manifest = {
   table_counts: null,
   excluded_tables: excludedTables,
   notes: "Restore-check with: npm run db:restore-check -- <manifest>. R2 archive objects are not inside this dump; archive_objects rows reference them."
-    + (excludedTables.length ? " Derived FTS5 tables are excluded; after restore call POST /api/v1/admin/documents/reindex, which recreates and repopulates them." : ""),
+    + (personalTables.length ? " Visitor account tables are excluded on purpose; after restore run api/migrations/0032_user_accounts.sql once to recreate them empty." : "")
+    + (virtualTables.length ? " Derived FTS5 tables are excluded; after restore call POST /api/v1/admin/documents/reindex, which recreates and repopulates them." : ""),
 };
 if (!flag("--skip-counts")) {
   const tables = exportTables;

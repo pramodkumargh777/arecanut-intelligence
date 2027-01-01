@@ -1412,7 +1412,7 @@ describe("town pages", () => {
   it("serves private client-only pages through the noindex shell, and nothing else", () => {
     const rules = readFileSync("frontend/public/_redirects", "utf8").split("\n").filter((line) => line.trim() && !line.startsWith("#"))
       .map((line) => line.trim().split(/\s+/));
-    expect(rules.filter(([, , status]) => status === "200").map(([from, to]) => [from, to])).toEqual([["/workspace", "/404.html"], ["/data-quality", "/404.html"]]);
+    expect(rules.filter(([, , status]) => status === "200").map(([from, to]) => [from, to])).toEqual([["/workspace", "/404"], ["/data-quality", "/404"], ["/account", "/404"]]);
     expect(rules.every(([from]) => !from.includes("*"))).toBe(true);
   });
 
@@ -1688,7 +1688,7 @@ describe("pages search engines may index", () => {
   });
 
   it("keeps private pages and unknown addresses out", () => {
-    for (const path of ["/workspace", "/data-quality", "/market/atlantis", "/variety/not-a-variety", "/nothing-here"]) expect(searchablePath(path), path).toBe(false);
+    for (const path of ["/workspace", "/data-quality", "/account", "/market/atlantis", "/variety/not-a-variety", "/nothing-here"]) expect(searchablePath(path), path).toBe(false);
   });
 });
 

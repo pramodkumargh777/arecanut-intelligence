@@ -2,9 +2,11 @@
 # status (written by the build: the app shell, noindex, showing "Page not found").
 #
 # Client-only pages, private to each visitor or reviewer, have no written file: they load that same noindex shell with
-# a 200, and the app opens the page.
-/workspace     /404.html  200
-/data-quality  /404.html  200
+# a 200, and the app opens the page. The target is /404, not /404.html: Pages redirects .html addresses, which would
+# lose the page address.
+/workspace     /404  200
+/data-quality  /404  200
+/account       /404  200
 # Old addresses the app used to redirect itself.
 /history       /monthly-trends            301
 /intelligence  /intelligence/production   301

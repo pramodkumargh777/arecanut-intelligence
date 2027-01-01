@@ -3,9 +3,15 @@ import type { AssistantConfig } from "./assistant/providers";
 export type Env = {
   Bindings: {
     DB: D1Database;
+    // Anonymous product analytics event collection uses the existing D1 database.
     CORS_ORIGIN?: string;
     INGESTION_TOKEN?: string;
     ADMIN_TOKEN?: string;
+    /** Optional accounts (docs/ACCOUNTS.md). Sign-in stays off until all three are set. */
+    GOOGLE_CLIENT_ID?: string;
+    GOOGLE_CLIENT_SECRET?: string;
+    /** Site addresses that may use accounts, comma-separated; a sign-in returns to the first. */
+    ACCOUNT_ORIGINS?: string;
     MIN_INDEX_MARKETS?: string;
     REFERENCE_STATE?: string;
     MAMCOS_SCHEDULE_ENABLED?: string;

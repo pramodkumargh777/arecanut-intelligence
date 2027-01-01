@@ -109,6 +109,8 @@ jobs:
       - run: npm --workspace frontend run build
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          # Optional accounts; unset hides them (docs/ACCOUNTS.md).
+          VITE_ACCOUNT_API_URL: ${{ vars.VITE_ACCOUNT_API_URL }}
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
           VITE_CF_ANALYTICS_TOKEN: ${{ vars.VITE_CF_ANALYTICS_TOKEN }}
           VITE_GOOGLE_TAG_ID: ${{ vars.VITE_GOOGLE_TAG_ID }}

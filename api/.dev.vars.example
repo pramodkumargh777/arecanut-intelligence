@@ -5,6 +5,13 @@ INGESTION_TOKEN=
 ADMIN_TOKEN=
 CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
 MIN_INDEX_MARKETS=3
+
+# Optional accounts: Google sign-in (docs/ACCOUNTS.md). Leave the two Google values empty to keep sign-in off.
+# Both come from Google Cloud console -> Google Auth Platform -> Clients. Never commit the filled-in values.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# Site addresses that may use accounts; a sign-in returns to the first.
+ACCOUNT_ORIGINS=http://localhost:5173
 REFERENCE_STATE=Karnataka
 
 # Enable collection only after confirming publisher/service permissions.

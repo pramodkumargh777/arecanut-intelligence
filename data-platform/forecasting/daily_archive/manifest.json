@@ -2522,15 +2522,17 @@
     },
     "2026-11": {
       "first_date": "2026-11-01",
-      "last_date": "2026-11-09",
-      "fetched_at": "2026-11-11T05:36:40Z",
-      "source_rows": 370,
-      "kept": 370,
-      "needs_review": 0,
-      "rejected": 0,
+      "last_date": "2026-11-30",
+      "fetched_at": "2026-12-04T03:48:35Z",
+      "source_rows": 1493,
+      "kept": 1485,
+      "needs_review": 1,
+      "rejected": 8,
       "duplicates": 0,
       "out_of_scope": 0,
-      "rejection_reasons": {},
+      "rejection_reasons": {
+        "conflicting_duplicate": 8
+      },
       "dates_with_no_records": [],
       "renamed_markets": 0
     }

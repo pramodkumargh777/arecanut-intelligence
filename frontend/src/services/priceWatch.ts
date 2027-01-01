@@ -58,6 +58,9 @@ function subscribe(callback: () => void) {
   return () => { window.removeEventListener(EVENT, callback); window.removeEventListener("storage", storageChanged); };
 }
 
+/** Every watch on this device, for offering them to an account after sign-in (services/deviceImport.ts). */
+export const readPriceWatches = (): Watches => parse(readRaw());
+
 /** The saved watch for one variety, or null. */
 export function readPriceWatch(variety: string): PriceWatch | null {
   return parse(readRaw())[variety] ?? null;

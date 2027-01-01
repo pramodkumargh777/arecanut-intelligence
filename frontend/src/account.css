@@ -1,0 +1,319 @@
+/* Optional accounts: the top-bar entry, sign-in dialog, save controls and the account page. */
+
+:root { --account-gold: #b8964a; }
+:root[data-theme="dark"] { --account-gold: #cfb06a; }
+
+/* ---- Top bar and drawer ---- */
+.account-cta { grid-auto-flow: column; gap: 7px; }
+.account-cta-text { display: none; padding-right: 4px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+@media (min-width: 1100px) { .topbar:not(:has(.topbar-tools)) .account-cta { padding-inline: 10px; } .topbar:not(:has(.topbar-tools)) .account-cta-text { display: inline; } }
+.account-avatar { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: var(--brand-tint); color: var(--brand); font-size: 14px; font-weight: 700; }
+.account-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.account-menu { position: relative; display: flex; }
+.account-trigger { display: inline-grid; padding: 2px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); cursor: pointer; }
+.account-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.account-popover { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: 272px; padding: 6px; border: 1px solid var(--card-line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-lift); animation: account-fade .16s ease-out; }
+.account-who { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; padding: 8px 10px 12px; border-bottom: 1px solid var(--line); }
+.account-who p { display: grid; min-width: 0; margin: 0; line-height: 1.45; }
+.account-who p > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-who p span { color: var(--muted); font-size: 12.5px; }
+:is(.account-popover, .drawer-account-open) :is(a, button) { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-2); font: inherit; font-weight: 550; text-align: left; text-decoration: none; cursor: pointer; }
+:is(.account-popover, .drawer-account-open) :is(a, button):is(:hover, :focus-visible) { background: var(--brand-tint); color: var(--ink); }
+.account-popover :is(a, button) svg { color: var(--subtle); }
+.account-popover .account-signout { position: relative; margin-top: 13px; }
+.account-popover .account-signout::before { content: ""; position: absolute; inset: -7px -6px auto; border-top: 1px solid var(--line); }
+/* Phones only, like the theme switch beside it: wider screens have the top-bar entry. */
+.drawer-account { display: none; }
+@media (max-width: 640px) {
+  .topbar :is(.account-cta, .account-menu) { display: none; }
+  .drawer-account { display: flex; text-align: left; }
+  .drawer-account-open { display: block; margin: 0 0 8px; border: 1px solid var(--card-line); border-radius: var(--radius-sm); background: var(--card-bg); }
+  .drawer-account-open summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; font-weight: 600; cursor: pointer; }
+  .drawer-account-open summary > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drawer-account-open :is(a, button) { min-height: 44px; padding-inline: 14px; }
+}
+
+/* ---- Dialogs ---- */
+html:has(.account-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+.account-dialog { width: min(560px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - 32px)); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--card-line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgb(6 39 30 / 8%), 0 32px 64px -24px rgb(6 39 30 / 42%); }
+.account-dialog-small { width: min(440px, calc(100vw - 32px)); }
+:root:not([data-theme="dark"]) .account-dialog { background: #fdfcf8; }
+.account-dialog::backdrop { background: rgb(6 39 30 / 46%); animation: account-fade .18s ease-out; }
+.account-dialog[open] { animation: account-rise .2s cubic-bezier(.2, .8, .2, 1); }
+@keyframes account-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes account-fade { from { opacity: 0; } }
+.account-dialog-body { position: relative; display: grid; gap: 16px; padding: 36px 40px 28px; }
+.account-dialog-small .account-dialog-body { gap: 10px; padding: 28px 28px 24px; }
+.account-dialog h2, .account-signed-out h1 { margin: 0; color: var(--ink); font-size: 25px; font-weight: 700; line-height: 1.25; letter-spacing: -.022em; text-wrap: balance; outline: none; }
+/* A short gold rule marks the brand's own dialogs; it replaces a border along the whole top edge. */
+.account-dialog-regular h2::before, .account-signed-out h1::before { content: ""; display: block; width: 32px; height: 3px; margin-bottom: 18px; border-radius: 2px; background: var(--account-gold); }
+.account-dialog h2 { padding-right: 36px; }
+.account-dialog-small h2 { font-size: 19px; letter-spacing: -.015em; }
+:is(.account-dialog h2, .account-signed-out h1):lang(kn) { letter-spacing: 0; line-height: 1.45; }
+.account-dialog p, .account-signed-out p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
+.account-dialog-close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.account-dialog-close:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.account-dialog-close:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.account-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.account-dialog-actions button { min-height: 42px; padding-inline: 16px; }
+.account-delete { min-height: 42px; border: 1px solid #a32020; border-radius: var(--radius-sm); background: #a32020; color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: background-color .15s ease; }
+.account-delete:hover:not(:disabled) { background: #871818; }
+.account-delete:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.account-delete:disabled { opacity: .65; cursor: progress; }
+
+.account-benefits { display: grid; margin: 2px 0 4px; padding: 0; border-block: 1px solid var(--line); list-style: none; }
+.account-benefits li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 14px; padding: 12px 0; }
+.account-benefits li + li { border-top: 1px solid var(--line); }
+.account-benefits svg { margin-top: 2px; color: var(--brand); }
+.account-benefits p { display: grid; gap: 1px; font-size: 14px; line-height: 1.5; }
+.account-benefits strong { color: var(--ink); font-weight: 650; }
+.account-benefits span { color: var(--muted); }
+.account-signin-actions { display: grid; gap: 4px; }
+
+/* Google's branding guidelines fix these colours, the border and the font in both themes. */
+.google-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #747775; border-radius: var(--radius-sm); background: #fff; color: #1f1f1f; font: 500 15.5px/20px Roboto, "Areca Kannada", arial, sans-serif; cursor: pointer; transition: background-color .15s ease, box-shadow .15s ease; }
+.google-button:hover:not(:disabled) { background: #f8faf8; box-shadow: 0 2px 8px -3px rgb(6 39 30 / 26%); }
+.google-button:active:not(:disabled) { background: #f0f3f0; box-shadow: none; }
+.google-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.google-button:disabled { cursor: progress; }
+.account-later { justify-self: center; min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: color .15s ease; }
+.account-later:hover { color: var(--ink); }
+.account-later:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.account-dialog .account-fine, .account-signed-out .account-fine, .account-fine { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.account-fine a, .account-muted a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+.account-problem, .account-dialog .account-problem { margin: 0; padding: 10px 14px; border: 1px solid var(--bad-line); border-radius: var(--radius-sm); background: var(--bad-bg); color: var(--bad-ink); font-size: 13.5px; line-height: 1.5; }
+.account-wide { justify-content: center; min-height: 46px; }
+.account-checks { display: grid; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.account-checks legend { margin-bottom: 4px; padding: 0; font-weight: 650; }
+.account-checks label:not(.account-field), .account-check { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.account-checks input, .account-check input { flex: none; width: 18px; height: 18px; accent-color: var(--brand); }
+.account-field { display: grid; gap: 4px; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.account-field select { min-height: 42px; padding: 0 10px; border: 1px solid var(--control-line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+@media (max-width: 640px) {
+  .account-dialog { width: 100%; max-width: none; max-height: calc(100dvh - 24px); margin: auto 0 0; border-inline: 0; border-bottom: 0; border-radius: 20px 20px 0 0; }
+  .account-dialog-body, .account-dialog-small .account-dialog-body { gap: 14px; padding: 28px 20px max(16px, env(safe-area-inset-bottom)); }
+  .account-dialog h2, .account-signed-out h1 { font-size: 22px; }
+  .account-dialog-small h2 { font-size: 19px; }
+  .account-dialog-close { top: 12px; right: 12px; width: 44px; height: 44px; }
+  /* Stacked, so a long Kannada label keeps to one line. */
+  .account-dialog-actions { flex-direction: column-reverse; flex-wrap: nowrap; }
+  .account-dialog-actions button { width: 100%; justify-content: center; min-height: 48px; }
+  @keyframes account-rise { from { transform: translateY(32px); opacity: 0; } }
+}
+/* Short screens: the benefits give way before the button does. */
+@media (max-height: 700px) { .account-dialog .account-benefits { display: none; } }
+
+.account-notice { position: fixed; bottom: 24px; left: 50%; z-index: 60; transform: translateX(-50%); max-width: calc(100vw - 32px); pointer-events: none; }
+.account-notice > div { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 6px 4px 18px; border-radius: 12px; background: #06271e; color: #f8f6ee; font-size: 14px; font-weight: 550; line-height: 1.45; box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), var(--shadow-lift); pointer-events: auto; animation: account-rise .2s cubic-bezier(.2, .8, .2, 1); }
+.account-notice span { padding: 6px 12px 6px 0; }
+.account-notice button { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: rgb(255 255 255 / 10%); color: #e6cf94; font: inherit; font-weight: 650; cursor: pointer; }
+.account-notice button:hover { background: rgb(255 255 255 / 18%); }
+.account-notice button:focus-visible { outline: 2px solid #e6cf94; }
+@media (max-width: 640px) { .account-notice { bottom: 88px; width: max-content; } }
+
+/* ---- Save controls on public pages ---- */
+.follow-varieties { order: 1; flex: 1 1 100%; display: grid; gap: 8px; min-width: 0; }
+/* Wide screens: the title and the buttons share a row, so the choices float under the buttons instead of pushing the title aside. */
+@media (min-width: 1100px) {
+  .market-page .market-actions { position: relative; }
+  .market-page .follow-varieties { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 380px; padding: 14px 16px 16px; border: 1px solid var(--card-line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-lift); animation: account-fade .16s ease-out; }
+}
+.follow-varieties p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.follow-varieties > a, .follow-market a { justify-self: start; color: var(--brand); font-size: 13.5px; font-weight: 600; }
+.follow-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.follow-chips button { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
+.follow-chips .follow-all { border-color: transparent; background: none; color: var(--brand); }
+.follow-chips button[aria-pressed="true"] { border-color: var(--brand-leaf); background: var(--brand-tint); color: var(--brand); }
+.follow-chips button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.follow-market { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.follow-kept { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.save-report, .save-report-form { order: 9; }
+.save-report { align-self: flex-end; text-decoration: none; }
+.save-report-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.save-report-form .account-problem { flex: 1 1 100%; }
+
+/* ---- Account page ---- */
+.account-page { container: account / inline-size; width: min(1180px, 100%); margin-inline: auto; gap: 20px; }
+.account-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; }
+.account-head > div { flex: 1 1 320px; min-width: 0; }
+.account-head h1 { margin: 0; color: var(--ink); font-size: var(--text-page-title); font-weight: 700; line-height: 1.2; letter-spacing: -.028em; }
+.account-head h1:lang(kn), [lang="kn"] .account-head h1 { letter-spacing: 0; line-height: 1.4; }
+.account-head p { max-width: 640px; margin: 6px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; text-wrap: pretty; }
+.account-page :is(.button-primary, .button-secondary) { min-height: 40px; padding-inline: 16px; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.account-page [aria-disabled="true"] { cursor: default; opacity: .5; }
+.account-page [aria-busy="true"] { cursor: progress; }
+
+.account-tabs { display: flex; gap: 4px; overflow-x: auto; box-shadow: inset 0 -1px 0 var(--line); scrollbar-width: none; }
+.account-tabs::-webkit-scrollbar { display: none; }
+.account-tabs a { position: relative; display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: color .15s ease; }
+.account-tabs a:first-child { padding-left: 2px; }
+.account-tabs a:hover { color: var(--ink); }
+.account-tabs a:focus-visible { border-radius: var(--radius-sm); outline: 2px solid var(--ink); outline-offset: -3px; }
+.account-tabs a[aria-current="page"] { color: var(--brand); }
+.account-tabs a[aria-current="page"]::after { content: ""; position: absolute; inset: auto 14px 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--account-gold); }
+.account-tabs a:first-child[aria-current="page"]::after { left: 2px; }
+.account-tab-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; line-height: 20px; text-align: center; }
+[aria-current="page"] > .account-tab-count { background: var(--brand-tint); color: var(--brand); }
+
+.account-page .panel { padding: 0; }
+.account-page .account-compose { padding: 20px 24px 22px; }
+.account-compose h2 { margin: 0 0 12px; color: var(--ink); font-size: 16px; font-weight: 650; line-height: 1.4; }
+.account-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.account-form .filter-control { flex: 1 1 180px; min-width: 0; }
+.account-page :is(.account-form, .account-choice) :is(.select-trigger, input:not([type="checkbox"])) { height: 42px; padding-inline: 12px; font-size: 14.5px; }
+.account-form input[aria-invalid="true"] { border-color: var(--bad-ink); }
+.account-form-actions { display: flex; gap: 8px; }
+.account-form-actions button { min-height: 42px; }
+.account-fault:empty { display: none; }
+.account-fault { margin: 8px 0 0; color: var(--bad-ink); font-size: 13px; line-height: 21px; }
+
+/* A ledger: one surface, hairlines between entries, columns that line up from row to row. */
+.account-ledger-head { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding: 12px 24px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.account-ledger-head span:last-child { font-variant-numeric: tabular-nums; }
+.account-list { margin: 0; padding: 0; list-style: none; }
+.account-row { display: grid; align-items: center; gap: 14px 24px; padding: 18px 16px 18px 24px; transition: background-color .15s ease; }
+.account-row + .account-row { border-top: 1px solid var(--line); }
+.account-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.account-ledger-head + .account-list > .account-row:first-child { border-radius: 0; }
+.account-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+@media (hover: hover) { .account-row:hover { background: color-mix(in srgb, var(--brand-tint) 32%, transparent); } }
+.account-market { grid-template-columns: minmax(170px, 1fr) minmax(0, 2.4fr) auto; }
+.account-alert { grid-template-columns: minmax(150px, 1fr) minmax(112px, .5fr) minmax(0, 2.2fr) 204px; }
+.account-report, .account-report-head { display: grid; grid-template-columns: minmax(180px, 1.5fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(90px, .7fr) 120px; }
+.account-report-head { gap: 24px; padding-right: 16px; }
+.account-row-main { min-width: 0; }
+.account-row-main h2 { margin: 0; color: var(--ink); font-size: 16.5px; font-weight: 650; line-height: 1.4; letter-spacing: -.01em; overflow-wrap: anywhere; }
+[lang="kn"] .account-row-main h2 { letter-spacing: 0; }
+.account-row-main h2 a { color: inherit; text-decoration: none; }
+.account-row-main h2 a:hover { color: var(--brand); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.account-row-main p { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.account-row-main p strong { color: var(--ink-2); font-weight: 600; }
+
+.account-rates { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px 20px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.account-rates > li { display: grid; align-content: start; min-width: 0; }
+.account-rate-source { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; font-weight: 600; letter-spacing: .02em; line-height: 1.6; }
+.account-rate-source::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--src-mark, var(--muted)); }
+.account-rate-source em { padding: 0 7px; border-radius: 999px; background: var(--brand-tint); color: var(--brand); font-size: 11px; font-style: normal; line-height: 18px; }
+.account-rates strong { color: var(--ink); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.35; letter-spacing: -.015em; }
+.account-rate-date { display: flex; flex-wrap: wrap; gap: 0 8px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.account-rate-date > span { color: var(--warn-ink); }
+.account-rates-waiting { grid-template-columns: 110px; gap: 9px; }
+.account-rates-waiting .skeleton-bar { width: 100%; }
+p.account-rates { display: block; }
+.account-muted { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+.account-rule { display: grid; margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.account-rule strong { color: var(--ink); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.35; letter-spacing: -.015em; }
+.account-alert.is-paused :is(.account-row-main, .account-rule, .account-rates) { opacity: .72; }
+.account-cell { display: grid; min-width: 0; margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.account-cell strong { color: var(--ink-2); font-weight: 600; }
+
+.account-row-tools { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.account-tool { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--subtle); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.account-tool:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.account-tool:active:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.account-tool-danger:hover { background: var(--bad-bg) !important; color: var(--bad-ink) !important; }
+.account-tool:focus-visible, .account-switch:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.account-page .account-tool[aria-disabled="true"] { opacity: .32; }
+.account-tool::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 5; padding: 4px 9px; transform: translateX(-50%); border-radius: 7px; background: #06271e; color: #f8f6ee; font-size: 12px; font-weight: 550; line-height: 1.5; white-space: nowrap; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s ease; }
+.account-tool:last-child::after { right: 0; left: auto; transform: none; }
+@media (hover: hover) { .account-tool:hover:not([aria-disabled="true"])::after { opacity: 1; visibility: visible; transition-delay: .35s; } }
+.account-tool:focus-visible::after { opacity: 1; visibility: visible; }
+.account-switch { display: inline-flex; align-items: center; gap: 9px; min-height: 38px; margin-right: 6px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.account-switch > span { position: relative; width: 34px; height: 20px; border-radius: 999px; background: var(--control-line); transition: background-color .16s ease; }
+.account-switch > span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 25%); transition: transform .16s ease; }
+.account-switch[aria-checked="true"] > span { background: var(--brand); }
+.account-switch[aria-checked="true"] > span::after { transform: translateX(14px); background: var(--surface); }
+.account-row-edit { grid-column: 1 / -1; padding: 14px 8px 0 0; border-top: 1px dashed var(--line-strong); }
+.account-row-edit .filter-control { max-width: 380px; }
+.account-row-edit .account-check { min-height: 42px; }
+
+.account-pending { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 2px 0 2px 14px; border-left: 2px solid var(--account-gold); color: var(--ink-2); }
+.account-pending svg { margin-top: 2px; color: var(--muted); }
+.account-pending p { display: grid; max-width: 760px; margin: 0; font-size: 13.5px; line-height: 1.6; }
+.account-pending strong { color: var(--ink); font-weight: 650; }
+.account-pending span { color: var(--muted); }
+
+.account-blank { display: grid; justify-items: center; gap: 6px; padding: 28px 20px 16px; text-align: center; }
+.account-blank-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px; border: 1px solid var(--card-line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); color: var(--brand); }
+.account-blank h2 { margin: 0; color: var(--ink); font-size: 18px; font-weight: 650; line-height: 1.4; }
+.account-blank > div { display: grid; justify-items: center; gap: 18px; max-width: 460px; color: var(--muted); font-size: 14px; line-height: 1.6; text-wrap: pretty; }
+.account-loading { padding: 8px 6px; }
+
+/* Settings: what it is on the left, the control on the right, as one sheet. */
+.account-setting { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px 56px; padding: 26px 28px; }
+.account-setting + .account-setting { border-top: 1px solid var(--line); }
+.account-setting h2 { margin: 0; color: var(--ink); font-size: 15.5px; font-weight: 650; line-height: 1.45; }
+.account-setting > div:first-child p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; text-wrap: pretty; }
+.account-setting-body { display: grid; align-content: center; justify-items: start; gap: 12px; min-width: 0; }
+.account-identity { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.account-identity .account-avatar { font-size: 21px; }
+.account-identity p { display: grid; min-width: 0; margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.account-identity strong { font-size: 16.5px; font-weight: 650; }
+.account-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; width: 100%; min-height: 44px; }
+.account-choice + .account-choice { padding-top: 12px; border-top: 1px solid var(--line); }
+.account-choice p { display: grid; flex: 1 1 180px; margin: 0; line-height: 1.5; }
+.account-choice p strong { font-weight: 600; }
+.account-choice p span { color: var(--muted); font-size: 13px; }
+.account-choice .select-trigger { width: 220px; }
+.account-choice .language-toggle button { min-width: 72px; }
+.account-theme button[aria-pressed="true"] { background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 86%, #fff), var(--brand)); }
+.account-stored { display: grid; gap: 6px; margin: 0; padding-left: 16px; list-style: disc; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+.account-stored li::marker { color: var(--account-gold); }
+.account-danger { color: var(--bad-ink); }
+.account-danger:hover { border-color: var(--bad-line) !important; background: var(--bad-bg) !important; }
+
+.account-page .account-signed-out { display: grid; justify-self: center; gap: 16px; width: min(560px, 100%); margin-block: 20px; padding: 36px 40px 30px; }
+
+/* Narrow: each entry stacks, its tools stay beside its name. */
+@container account (max-width: 860px) {
+  .account-market, .account-alert { grid-template-columns: minmax(0, 1fr) auto; }
+  .account-row { align-items: start; }
+  .account-market > .account-row-tools, .account-alert > .account-row-tools { grid-column: 2; grid-row: 1; margin-top: -2px; }
+  .account-market > .account-rates, .account-alert > .account-rates { grid-column: 1 / -1; }
+  .account-alert > .account-rule { grid-column: 1 / -1; order: 1; }
+  .account-alert > .account-rates { order: 2; }
+  .account-alert > .account-row-edit { order: 3; }
+  span.account-rates { display: none; }
+  .account-report-head { display: none; }
+  .account-report { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px 20px; }
+  .account-report > .account-row-main { grid-column: 1 / 3; }
+  .account-report > .account-row-tools { grid-column: 3; grid-row: 1; }
+  .account-cell::before { content: attr(data-label); color: var(--muted); font-size: 12px; }
+}
+@container account (max-width: 600px) {
+  .account-row { gap: 12px; padding: 16px 8px 16px 16px; }
+  .account-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-right: 8px; }
+  .account-rates-waiting { grid-template-columns: 110px; }
+  .account-ledger-head { padding: 11px 16px; }
+  .account-page .account-compose { padding: 18px 16px; }
+  .account-form .filter-control { flex-basis: 100%; max-width: none; }
+  .account-form-actions { flex: 1 1 100%; }
+  .account-form-actions .button-primary { flex: 1; justify-content: center; }
+  .account-alert > .account-row-main { grid-column: 1; }
+  .account-alert { grid-template-columns: minmax(0, 1fr); }
+  .account-alert > .account-row-tools { grid-column: 1; grid-row: auto; order: 3; justify-content: flex-start; margin-left: -8px; }
+  .account-alert > .account-row-tools .account-switch { margin-right: auto; }
+  .account-alert > .account-row-edit { order: 4; padding-right: 8px; }
+  /* The name itself opens the market here, which leaves room for the other tools beside it. */
+  .account-market > .account-row-tools { margin-top: -4px; }
+  .account-market > .account-row-tools > a { display: none; }
+  .account-report { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .account-report > .account-row-main, .account-report > .account-cell:nth-child(2) { grid-column: 1 / -1; }
+  .account-report > .account-row-tools { grid-column: 1 / -1; grid-row: auto; order: 3; }
+  .account-report > .account-row-edit { order: 4; padding-right: 8px; }
+  .account-tool { width: 44px; height: 44px; }
+  .account-switch { min-height: 44px; }
+  .account-setting { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 16px; }
+  .account-choice .select-trigger { width: 100%; }
+  .account-choice:has(.select-trigger) > :last-child { width: 100%; }
+  .account-page .account-signed-out { margin-block: 0; padding: 26px 18px 22px; }
+}
+@media (max-width: 640px) {
+  .account-page { gap: 16px; }
+  .account-head > .button-primary { width: 100%; min-height: 46px; justify-content: center; }
+  .account-tabs { margin-inline: -16px; padding-inline: 14px; }
+  .account-page :is(.button-primary, .button-secondary) { min-height: 44px; }
+  .account-page :is(.account-form, .account-choice) :is(.select-trigger, input:not([type="checkbox"])) { height: 46px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .account-dialog[open], .account-dialog::backdrop, .account-popover, .follow-varieties, .account-notice > div { animation: none !important; } .account-switch > span, .account-switch > span::after { transition: none; } }

@@ -16,7 +16,9 @@ import { forecastingRoutes } from "./forecasting";
 import { supplyRoutes } from "./supply-routes";
 import { createAssistantRoutes } from "./assistant/routes";
 import type { Env } from "./env";
+import { accountCors, accountRoutes, isAccountPath } from "./accounts/routes";
 import { marketRoutes } from "./market-routes";
+import { events } from "./events";
 import { EVENING_CRON, scheduled } from "./scheduled";
 
 /**
@@ -27,6 +29,7 @@ export type { Env };
 
 const app = new Hono<Env>().basePath("/api/v1");
 app.use("*", async (c, next) => {
+  if (isAccountPath(c.req.path)) return accountCors(c, next);
   const allowedOrigins = (c.env.CORS_ORIGIN ?? "http://localhost:5173,http://127.0.0.1:5173")
     .split(",")
     .map((origin) => origin.trim())
@@ -40,6 +43,7 @@ app.onError((error, c) => {
 });
 
 app.get("/health", (c) => c.json({ status: "ok", service: "ani-market-api" }));
+app.route("/", accountRoutes);
 app.route("/", cooperativeRoutes);
 app.route("/", historyRoutes);
 app.route("/", decisionRoutes);
@@ -57,6 +61,7 @@ app.route("/", supplyRoutes);
 // Tools call existing public endpoints in-process, so the assistant reads exactly what the UI reads.
 app.route("/", createAssistantRoutes((path, init, env) => Promise.resolve(app.request(`/api/v1${path}`, init, env))));
 app.route("/", marketRoutes);
+app.route("/", events);
 
 export { EVENING_CRON };
 
