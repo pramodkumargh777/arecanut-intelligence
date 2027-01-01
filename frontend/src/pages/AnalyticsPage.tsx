@@ -24,7 +24,7 @@ const COPY = defineCopy({
     summary: "Historical summary in INR per quintal", observations: "Daily index observations", average: "Period average · INR/qtl", high: "Period high · INR/qtl",
     low: "Period low · INR/qtl", dispersion: "Price dispersion (σ) · INR/qtl", basedOn: "Based on available verified reports",
     indexTitle: "Karnataka reference index", indexHint: (variety: string) => `Median modal price for ${variety || "the selected variety"} across markets · INR / quintal`,
-    method: "DOCUMENTED METHOD", loadingIndex: "Loading verified index", loadingChart: "Loading chart", notEnough: "Not enough history to chart yet", noVarietiesAvailable: "No verified varieties available",
+    method: "Documented method", loadingIndex: "Loading verified index", loadingChart: "Loading chart", notEnough: "Not enough history to chart yet", noVarietiesAvailable: "No verified varieties available",
     requires: (n: number) => `The index requires at least ${n} verified markets for a reporting date. Current imports and coverage are shown in Data quality.`,
     spreads: "Market spreads", spreadsHint: "Same-date verified quotations only · within-market spread is maximum minus minimum; cross-market spread is highest minus lowest modal price",
     loadingSpreads: "Loading market spreads", fewerThanTwo: "Fewer than two verified markets on a common date",

@@ -207,7 +207,7 @@ function FreshRates({ place, today, language }: { place: MarketPlace; today: str
     <p className="rate-card-note-top">{text.lead[language]}</p>
     {lines.length ? rateList(lines, today, language) : queries.some((query) => query.isPending) ? <SkeletonRows label={copy.loading} rows={3} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
     <p className="rate-card-note-top">{text.note[language]}</p>
-    <footer className="rate-card-foot"><Link to={varietyPath(FRESH_VARIETY.key)}>{copy.freshMore} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+    <footer className="rate-card-foot"><Link to={varietyPath(FRESH_VARIETY.key)}>{copy.freshMore}</Link></footer>
   </section></div>;
 }
 
@@ -325,14 +325,14 @@ export function MarketPage() {
             </header>
             {query?.isPending ? <SkeletonRows label={copy.loading} rows={3} /> : query?.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void query.refetch()} />
               : rows.length ? <RateLines lines={coopLines(source, rows, language, copy.unstated, query?.data?.trend)} today={today} language={language} state={cards[source]} onToggle={() => toggle(source)} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
-            <footer className="rate-card-foot"><Link to={`/prices?feed=${source}`}>{copy.allRates} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+            <footer className="rate-card-foot"><Link to={`/prices?feed=${source}`}>{copy.allRates}</Link></footer>
           </section>;
         })}
         {place.apmc && <section className={`rate-card${isWideCard("apmc") ? " rate-card-wide" : ""}`} data-source="apmc" aria-labelledby="market-apmc">
           <header className="rate-card-head"><div><h2 id="market-apmc" className="market-card-title">{copy.apmc(name)}</h2><span className="rate-card-basis">{withKrama ? copy.apmcBasisKrama : copy.apmcBasis}</span></div></header>
           {apmc.isPending ? <SkeletonRows label={copy.loading} rows={2} /> : apmc.isError ? <ErrorState error={new Error(copy.failed)} retryLabel={copy.retry} onRetry={() => void apmc.refetch()} />
             : apmcLines.length ? <RateLines lines={apmcLines} today={today} language={language} state={cards.apmc} onToggle={() => toggle("apmc")} /> : <p className="rate-empty">{copy.noRates(WINDOW_DAYS)}</p>}
-          <footer className="rate-card-foot"><Link to="/prices?feed=official">{copy.allRates} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+          <footer className="rate-card-foot"><Link to="/prices?feed=official">{copy.allRates}</Link></footer>
         </section>}
       </div>;
     })()}

@@ -431,7 +431,7 @@ function TownApmcCard({ title, rows, history, matched, loading, failed, onRetry,
     <footer className="rate-card-foot">{shown.length > 0 && <ShareButton labels={shareLabels} ariaLabel={copy.shareAria("APMC")} title={title} message={() => shareMessage({
       title, lines: ordered.map((row) => ({ place: agmarknetVarietyName(row.variety_name, language), price: rupees(row.modal_price), date: dateText(row.reporting_date, language) })),
       more: copy.shareOfficialMore, note: copy.shareOfficialNote, url: url(),
-    })} />}<Link to="/prices?feed=official" aria-label={copy.officialMore}>{copy.explore} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+    })} />}<Link to="/prices?feed=official" aria-label={copy.officialMore}>{copy.explore}</Link></footer>
   </section>;
 }
 
@@ -791,7 +791,7 @@ export function HomePage() {
             })} />}
             {/* Phones hide the header, so its source link moves down here. */}
             {linkableUrl(rows[0]?.source_url) && <a className="rate-foot-source" href={linkableUrl(rows[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
-            <Link to={`/prices?feed=${source.key}${published.length === 1 ? `&variety=${encodeURIComponent(published[0])}` : ""}`} aria-label={copy.moreFrom(source.en)}>{copy.explore} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+            <Link to={`/prices?feed=${source.key}${published.length === 1 ? `&variety=${encodeURIComponent(published[0])}` : ""}`} aria-label={copy.moreFrom(source.en)}>{copy.explore}</Link></footer>
         </section>;
       })}
     </div>
@@ -813,7 +813,7 @@ export function HomePage() {
           lines: tumcos.map((row) => ({ place: branchName(row.branch, language), price: rupees(row.average_price) })),
           more: copy.shareMore, note: copy.shareTumcosNote, url: varietyShareUrl(variety.key),
         })} />}{linkableUrl(tumcos[0]?.source_url) && <a className="rate-foot-source" href={linkableUrl(tumcos[0].source_url)} target="_blank" rel="noreferrer">{copy.source}<ExternalLink size={14} aria-hidden="true" /></a>}
-          <Link to="/prices?feed=tumcos" aria-label={copy.moreFrom("TUMCOS")}>{copy.explore} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+          <Link to="/prices?feed=tumcos" aria-label={copy.moreFrom("TUMCOS")}>{copy.explore}</Link></footer>
       </section>}
 
     {town ? town.apmc && <TownApmcCard title={copy.townApmcTitle(townName)} rows={townApmcMatched.length ? townApmcMatched : townApmcLatest} history={townApmc.data?.data ?? []} matched={townApmcMatched.length > 0}
@@ -832,7 +832,7 @@ export function HomePage() {
         date: copy.shareReport(dateText(apmcRow.reporting_date, language)),
         lines: apmcDay.map((row) => ({ place: `${row.market_name} · ${row.variety_name}`, price: rupees(row.modal_price) })),
         more: copy.shareOfficialMore, note: copy.shareOfficialNote, url: shareUrl("/prices?feed=official"),
-      })} /> : null}<Link to="/prices?feed=official" aria-label={copy.officialMore}>{copy.explore} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
+      })} /> : null}<Link to="/prices?feed=official" aria-label={copy.officialMore}>{copy.explore}</Link></footer>
     </section>}
     </div>
     </section>}

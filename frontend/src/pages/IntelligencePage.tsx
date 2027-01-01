@@ -30,9 +30,9 @@ const COPY = defineCopy({
       news: "Curated official PIB releases and DASD announcements only, not a comprehensive or live news feed. Historical policy notices describe the position on publication date, not necessarily today's law. No inferred sentiment, price impact or health endorsement.",
     } as Record<string, string>,
     staleWeather: "Weather capture is more than 24 hours old. A forecast at capture is not necessarily a current forecast.",
-    selected: "SELECTED RECORDS", captures: (n: number) => `${n} current source captures; older captures retained`,
-    latestFetch: "LATEST PLATFORM FETCH", latestFetchShort: "LATEST FETCH", notPeriod: "Not the reporting period or source publication time",
-    sourceCoverage: "SOURCE COVERAGE", sirsi: "Sirsi", indiaWide: "India-wide", india: "India",
+    selected: "Selected records", captures: (n: number) => `${n} current source captures; older captures retained`,
+    latestFetch: "Latest platform fetch", latestFetchShort: "Latest fetch", notPeriod: "Not the reporting period or source publication time",
+    sourceCoverage: "Source coverage", sirsi: "Sirsi", indiaWide: "India-wide", india: "India",
     coverageHint: {
       weather: "Open-Meteo gridded model; recent and future model days", trade: "Annual imports; one annual export aggregate",
       production: "Karnataka default; select All India or All available for national comparison. DASD annual estimates.", news: "Curated PIB / DASD publications",

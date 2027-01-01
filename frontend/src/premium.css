@@ -20,8 +20,7 @@ body { background: var(--bg); }
 /* ---- 2 Shell -------------------------------------------------------------------------------------------------------- */
 .sidebar { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, var(--brand-tint)), var(--surface)); border-right-color: var(--card-line); }
 .brand { min-height: 72px; }
-.nav-group { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--subtle); }
-.nav-group:lang(kn) { letter-spacing: 0; text-transform: none; font-size: 12px; }
+.nav-group { font-size: 12px; font-weight: 600; color: var(--subtle); }
 .nav-link { min-height: 36px; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
 .nav-link:hover { background: color-mix(in srgb, var(--brand-tint) 55%, transparent); }
 .nav-link.active { background: linear-gradient(90deg, color-mix(in srgb, var(--brand-leaf) 16%, var(--surface)), color-mix(in srgb, var(--brand-leaf) 7%, var(--surface)));
@@ -74,10 +73,9 @@ body { background: var(--bg); }
 .panel-heading h2, .section-heading h2, .home-section-heading h2, .scorecard-heading h2, .market-nearby-head h2, .imports-head h2, .fx-card-head h2 { font-weight: 650; letter-spacing: -.018em; }
 .home-price-section .home-section-heading h2 { font-weight: 650; }
 .glance-head h2 { font-size: 16px; font-weight: 650; }
-/* Small-caps labels on tablet and up; phones keep sentence case, where uppercase would wrap a label to two lines. */
+/* Small labels above figures and table columns, in normal case as on phones. */
 @media (min-width: 641px) {
-  .card-kicker, .metric-card > span, .metric-strip span, .chart-stats dt, .arrivals-leaders-head, .fx-board-labels, .fx-live-labels, .po-labels { letter-spacing: .04em; text-transform: uppercase; font-size: 11px; font-weight: 600; }
-  :lang(kn) :is(.card-kicker, .metric-card > span, .metric-strip span, .chart-stats dt, .arrivals-leaders-head) { letter-spacing: 0; text-transform: none; font-size: 12px; }
+  .card-kicker, .metric-card > span, .metric-strip span, .chart-stats dt, .arrivals-leaders-head, .fx-board-labels, .fx-live-labels, .po-labels { letter-spacing: 0; font-size: 12px; font-weight: 600; }
 }
 .snapshot-value, .metric-card strong, .glance-range, .rate-price strong, .score-value, .fx-stats dd, .arrivals-figure strong, .forecast-estimate, .otd-stat-price, .chat-rates strong {
   font-variant-numeric: tabular-nums; letter-spacing: -.025em; }

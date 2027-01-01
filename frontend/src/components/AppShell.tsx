@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { marketFeeds, routeAvailable } from "../../../shared/commodities";
 import { commodityName, useCommodity } from "../services/commodity";
@@ -168,7 +168,8 @@ export function AppShell() {
   const [search, setSearch] = useState("");
   const sidebar = useRef<HTMLElement>(null);
   const mainColumn = useRef<HTMLDivElement>(null);
-  const menuButton = useRef<HTMLButtonElement>(null);
+  /** The button that opened the menu (☰ or the bar's More), so focus returns to it on close. */
+  const menuOpener = useRef<HTMLButtonElement | null>(null);
   // A variety page (/variety/rashi) is the rates page at another address.
   const ratesPage = pathname === "/" || Boolean(varietyFromPath(pathname));
   const townPlace = marketFromPath(pathname);
@@ -195,15 +196,21 @@ export function AppShell() {
   const marketSearch = marketContext.toString() ? `?${marketContext}` : "";
   const commoditySearch = commodityContext.toString() ? `?${commodityContext}` : "";
   const currentCommodity = commodityName(commodityCode, commodity, language);
-  // The bar's three places are the crop's own too. Cardamom has no towns, so waiting takes that place.
+  // The bar's places are the crop's own too. Cardamom has no towns, so its bar has one place fewer.
   const myPepperTown = PEPPER_LISTED.find((place) => place.slug === myTown?.slug);
   const tab = TAB_COPY[language], comparePath = crop.pages.compare!, towns = crop.pages.towns;
   const tabs = [
     { to: crop.pages.rates, icon: House, label: tab.rates, active: ownCrop ? pathname === crop.pages.rates : ratesPage },
-    towns ? { to: ownCrop ? (myPepperTown ? pepperTownPath(myPepperTown.slug) : towns) : `${myTown ? marketPath(myTown.slug) : towns}${commoditySearch}`, icon: MapPin, label: tab.town, active: pathname === towns || Boolean(townPlace || pepperPlace) }
-      : { to: crop.pages.sell!, icon: Hourglass, label: tab.sell, active: pathname === crop.pages.sell },
+    ...(towns ? [{ to: ownCrop ? (myPepperTown ? pepperTownPath(myPepperTown.slug) : towns) : `${myTown ? marketPath(myTown.slug) : towns}${commoditySearch}`, icon: MapPin, label: tab.town, active: pathname === towns || Boolean(townPlace || pepperPlace) }] : []),
     { to: ownCrop ? comparePath : `${comparePath}${marketSearch}`, icon: ArrowLeftRight, label: tab.compare, active: pathname === comparePath },
+    { to: ownCrop ? crop.pages.sell! : `${crop.pages.sell}${commoditySearch}`, icon: Hourglass, label: tab.sell, active: pathname === crop.pages.sell },
   ];
+  /** Every other page is reached through More, so More is the one marked there. */
+  const underMore = !tabs.some((item) => item.active);
+  function openMenu(event: MouseEvent<HTMLButtonElement>) {
+    menuOpener.current = event.currentTarget;
+    setMenuOpen(true);
+  }
   /** A chosen market opens its prices: APMC markets by id, cooperative branches by name under their own source. */
   function openMarket(suggestion: MarketSuggestion) {
     const params = new URLSearchParams();
@@ -301,7 +308,7 @@ export function AppShell() {
       document.body.style.overflow = previousOverflow;
       mainColumn.current?.removeAttribute("inert");
       document.removeEventListener("keydown", handleKey);
-      menuButton.current?.focus();
+      menuOpener.current?.focus();
     };
   }, [menuOpen]);
 
@@ -350,7 +357,7 @@ export function AppShell() {
       </aside>
       <div className="main-column" ref={mainColumn}>
         <header data-nosnippet="" className={`topbar${cropPage ? " topbar-crops" : ""}`}>
-          <button ref={menuButton} className="icon-button menu-toggle" onClick={() => setMenuOpen(true)} aria-label={copy.openMenu} aria-expanded={menuOpen} aria-controls="main-navigation"><Menu size={18} /></button>
+          <button className="icon-button menu-toggle" onClick={openMenu} aria-label={copy.openMenu} aria-expanded={menuOpen} aria-controls="main-navigation"><Menu size={18} /></button>
           {/* Desktop only, at the start of the top bar so it stays in view whatever the menu's height. */}
           <button type="button" className="icon-button sidebar-collapse" onClick={toggleCollapsed} aria-label={collapsed ? copy.expand : copy.collapse} title={collapsed ? copy.expand : copy.collapse} aria-controls="main-navigation">
             {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
@@ -394,10 +401,10 @@ export function AppShell() {
         <main id="main-content" tabIndex={-1} className="page-content"><CommodityGate><div key={location.pathname} className="page-enter"><Outlet /></div></CommodityGate></main>
         <SiteFooter />
       </div>
-      {/* Phones only (CSS): the four places growers go most, always one tap away. The ☰ menu still lists everything. */}
+      {/* Phones only (CSS): the places growers go most, always one tap away. More opens the full menu, so phones show no ☰ beside it. */}
       {showTabBar && <nav data-nosnippet="" className="tab-bar" aria-label={TAB_COPY[language].label}>
         {tabs.map(({ to, icon: Icon, label, active }) => <Link key={label} to={to} className={`tab-bar-item${active ? " active" : ""}`} aria-current={active ? "page" : undefined}><Icon size={24} aria-hidden="true" /><span>{label}</span></Link>)}
-        <button type="button" className={`tab-bar-item${menuOpen ? " active" : ""}`} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(true)}><Menu size={24} aria-hidden="true" /><span>{TAB_COPY[language].more}</span></button>
+        <button type="button" className={`tab-bar-item${menuOpen || underMore ? " active" : ""}`} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={openMenu}><Menu size={24} aria-hidden="true" /><span>{TAB_COPY[language].more}</span></button>
       </nav>}
     </div>
   );
