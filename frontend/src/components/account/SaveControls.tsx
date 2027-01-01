@@ -13,12 +13,12 @@ import { accountHref } from "./AccountEntry";
 
 const COPY = defineCopy({
   en: {
-    follow: "Save to My markets", choose: "Which variety do you want to follow here?", followOne: (place: string, variety: string) => `Save ${place} · ${variety} to My markets`, following: (place: string, variety: string) => `${place} · ${variety} is in My markets`,
+    follow: "Save to My markets", followShort: "Save market", choose: "Which variety do you want to follow here?", followOne: (place: string, variety: string) => `Save ${place} · ${variety} to My markets`, following: (place: string, variety: string) => `${place} · ${variety} is in My markets`,
     open: "My markets", report: "Save this view", reportName: "Name for this report", save: "Save", cancel: "Cancel", saved: "Saved", openReports: "Saved reports",
     all: (n: number) => `All ${n} varieties`, alert: "Keep this alert in your account", alertSaved: "This alert is in your account", openAlerts: "My alerts",
   },
   kn: {
-    follow: "ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳಿಗೆ ಸೇರಿಸಿ", choose: "ಇಲ್ಲಿ ಯಾವ ತಳಿ ಅನುಸರಿಸಬೇಕು?", followOne: (place: string, variety: string) => `${place} · ${variety} ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳಿಗೆ ಸೇರಿಸಿ`, following: (place: string, variety: string) => `${place} · ${variety} ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳಲ್ಲಿದೆ`,
+    follow: "ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳಿಗೆ ಸೇರಿಸಿ", followShort: "ಮಾರುಕಟ್ಟೆ ಉಳಿಸಿ", choose: "ಇಲ್ಲಿ ಯಾವ ತಳಿ ಅನುಸರಿಸಬೇಕು?", followOne: (place: string, variety: string) => `${place} · ${variety} ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳಿಗೆ ಸೇರಿಸಿ`, following: (place: string, variety: string) => `${place} · ${variety} ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳಲ್ಲಿದೆ`,
     open: "ನನ್ನ ಮಾರುಕಟ್ಟೆಗಳು", report: "ಈ ನೋಟ ಉಳಿಸಿ", reportName: "ಈ ವರದಿಯ ಹೆಸರು", save: "ಉಳಿಸಿ", cancel: "ರದ್ದುಮಾಡಿ", saved: "ಉಳಿದಿದೆ", openReports: "ಉಳಿಸಿದ ವರದಿಗಳು",
     all: (n: number) => `ಎಲ್ಲ ${n} ತಳಿಗಳು`, alert: "ಈ ಅಲರ್ಟ್ ಖಾತೆಯಲ್ಲಿ ಉಳಿಸಿ", alertSaved: "ಈ ಅಲರ್ಟ್ ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿದೆ", openAlerts: "ನನ್ನ ಅಲರ್ಟ್‌ಗಳು",
   },
@@ -76,7 +76,7 @@ export function FollowTown({ place, varieties }: { place: MarketPlace; varieties
   const shown = all ? varietiesOffered : varietiesOffered.filter((item) => item.everyday || isFollowed(item.key));
   return <>
     <button ref={trigger} type="button" className={`my-town-save${followed.length ? " is-saved" : ""}`} aria-expanded={open} aria-controls="follow-varieties" onClick={() => setOpen(!open)}>
-      {followed.length ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{followed.length ? copy.open : copy.follow}</button>
+      {followed.length ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{followed.length ? copy.open : <><span className="label-full">{copy.follow}</span><span className="label-short" aria-hidden="true">{copy.followShort}</span></>}</button>
     {open && <div ref={choices} id="follow-varieties" className="follow-varieties"><p>{copy.choose}</p>
       <div className="follow-chips">{shown.map((item) => {
         const value = { market: place.slug, variety: item.key }, saved = isFavourite(value, data);

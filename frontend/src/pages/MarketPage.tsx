@@ -39,12 +39,12 @@ const COPY = defineCopy({
     title: (place: string) => `${place} ಅಡಿಕೆ ಧಾರಣೆ`,
     intro: (district: string) => `${district} ಜಿಲ್ಲೆ. ಪ್ರತಿ ಮೂಲದ ಇತ್ತೀಚಿನ ದರ, ತಳಿವಾರು, ಪ್ರತಿ ಕ್ವಿಂಟಾಲ್‌ಗೆ. ಪ್ರತಿ ದರಕ್ಕೂ ಅದರದೇ ವರದಿ ದಿನಾಂಕ ಇದೆ.`,
     branch: (source: string, place: string) => `${source} · ${place} ಶಾಖೆ`,
-    coopBasis: "ಶಾಖೆಯ ಸರಾಸರಿ ದರ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
-    tssBasis: "ಟೆಂಡರ್ ಸರಾಸರಿ ದರ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
-    tumcosBasis: "ಸರಾಸರಿ ದರ · ತಳಿ ತಿಳಿಸಿಲ್ಲ",
+    coopBasis: "ಶಾಖೆಯ ಸರಾಸರಿ ದರ, ₹/ಕ್ವಿಂಟಾಲ್ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
+    tssBasis: "ಟೆಂಡರ್ ಸರಾಸರಿ ದರ, ₹/ಕ್ವಿಂಟಾಲ್ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
+    tumcosBasis: "ಸರಾಸರಿ ದರ, ₹/ಕ್ವಿಂಟಾಲ್ · ತಳಿ ತಿಳಿಸಿಲ್ಲ",
     apmc: (name: string) => `ಎಪಿಎಂಸಿ · ${name}`,
-    apmcBasis: "AGMARKNET · ಮಾದರಿ ದರ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
-    apmcBasisKrama: "AGMARKNET ಮತ್ತು KRAMA · ಮಾದರಿ ದರ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
+    apmcBasis: "AGMARKNET · ಮಾದರಿ ದರ, ₹/ಕ್ವಿಂಟಾಲ್ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
+    apmcBasisKrama: "AGMARKNET ಮತ್ತು KRAMA · ಮಾದರಿ ದರ, ₹/ಕ್ವಿಂಟಾಲ್ · ಕನಿಷ್ಠ – ಗರಿಷ್ಠ",
     kramaRow: "KRAMA ವರದಿ",
     noRates: (days: number) => `ಕಳೆದ ${days} ದಿನಗಳಲ್ಲಿ ಪ್ರಕಟಿತ ದರ ಇಲ್ಲ.`,
     unstated: "ಅಡಿಕೆ (ತಳಿ ತಿಳಿಸಿಲ್ಲ)",
@@ -76,12 +76,12 @@ const COPY = defineCopy({
     title: (place: string) => `${place} arecanut rates`,
     intro: (district: string) => `${district} district. The latest rate from each source, by variety, per quintal. Every rate shows its own report date.`,
     branch: (source: string, place: string) => `${source} · ${place} branch`,
-    coopBasis: "Branch average · minimum – maximum",
-    tssBasis: "Tender average · minimum – maximum",
-    tumcosBasis: "Average · variety not stated",
+    coopBasis: "Branch average, ₹/quintal · minimum – maximum",
+    tssBasis: "Tender average, ₹/quintal · minimum – maximum",
+    tumcosBasis: "Average, ₹/quintal · variety not stated",
     apmc: (name: string) => `APMC · ${name}`,
-    apmcBasis: "AGMARKNET · modal price · minimum – maximum",
-    apmcBasisKrama: "AGMARKNET and KRAMA · modal price · minimum – maximum",
+    apmcBasis: "AGMARKNET · modal price, ₹/quintal · minimum – maximum",
+    apmcBasisKrama: "AGMARKNET and KRAMA · modal price, ₹/quintal · minimum – maximum",
     kramaRow: "KRAMA report",
     noRates: (days: number) => `No published rate in the last ${days} days.`,
     unstated: "Arecanut (variety not stated)",
@@ -281,7 +281,7 @@ export function MarketPage() {
       {/* The way back to the town list, where the eyebrow sat; the district is in the line under the title. */}
       <Link className="market-back" to={MARKETS_PATH}><ArrowLeft size={16} aria-hidden="true" />{copy.allTowns}</Link>
       <h1>{copy.title(name)}</h1>
-      <p>{copy.intro(district)}</p>
+      <p className="phone-hide">{copy.intro(district)}</p>
       {!newest && waiting && <p className="home-date-pill market-date-pill" style={{ visibility: "hidden" }} aria-hidden="true"><span>&nbsp;</span></p>}
       {newest && <p className={`home-date-pill market-date-pill${newestAge !== null && newestAge > 2 ? " home-date-pill-old" : ""}`}>
         <span className="home-date-dot" aria-hidden="true" />
