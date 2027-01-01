@@ -181,7 +181,7 @@ describe("market experience", () => {
   it.each(["production", "trade", "weather", "policy", "news"])("keeps operational controls off the %s customer page", (domain) => {
     state.intelligence = ready({ data: [], attempts: [{ id: "attempt", source_key: "test-source", status: "failed", started_at: "2026-10-01T10:00:00Z", error_message: "capture failed" }] });
     const html = render(<Routes><Route path="/intelligence/:domain" element={<IntelligencePage />} /></Routes>, `/intelligence/${domain}`);
-    expect(html).toContain('<span class="label-full">LATEST PLATFORM FETCH</span><span class="label-short" aria-hidden="true">LATEST FETCH</span>');
+    expect(html).toContain('<span class="label-full">Latest platform fetch</span><span class="label-short" aria-hidden="true">Latest fetch</span>');
     expect(html).toContain("No source records are available yet");
     expect(html).not.toContain("Recent capture attempts");
     expect(html).not.toContain("npm run refresh:intelligence");
@@ -1047,14 +1047,20 @@ describe("my town", () => {
     expect(homeAt("/?town=tumkur")).toContain("No cooperative publishes branch rates in Tumakuru.");
   });
 
-  it("gives phones a bottom bar with rates, my town, compare and the full menu, but not on the assistant", () => {
+  it("gives phones a bottom bar with rates, my town, compare, sell or wait and the full menu, but not on the assistant", () => {
     const html = render(<AppShell />);
     const bar = html.slice(html.indexOf('class="tab-bar"'));
     expect(bar).toContain('href="/"');
     expect(bar).toContain('href="/market"');
     expect(bar).toContain(">My town<");
     expect(bar).toContain(">Compare<");
+    expect(bar).toContain('href="/sell-or-hold"');
+    expect(bar).toContain(">Sell or wait<");
     expect(bar).toContain('aria-controls="main-navigation"');
+    // A page outside the bar's places belongs to More.
+    const more = (path: string) => /<button type="button" class="(tab-bar-item[^"]*)"/.exec(render(<AppShell />, path))?.[1];
+    expect(more("/")).toBe("tab-bar-item");
+    expect(more("/monthly-trends")).toBe("tab-bar-item active");
     expect(render(<AppShell />, "/assistant")).not.toContain('class="tab-bar"');
   });
 
