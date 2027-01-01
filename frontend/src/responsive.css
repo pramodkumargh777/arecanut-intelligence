@@ -715,40 +715,53 @@
     border: 1px solid var(--card-line); border-radius: 20px; background: var(--surface); box-shadow: 0 2px 6px rgb(5 20 14 / 8%), 0 28px 56px -16px rgb(5 20 14 / 42%);
     opacity: 0; transform: scale(.94); transform-origin: calc(100% - 22px) 22px; transition: transform .2s cubic-bezier(.4, 0, 1, 1), opacity .18s ease, visibility 0s linear .2s; }
   .sidebar-open { opacity: 1; transform: none; transition: transform .38s var(--menu-ease), opacity .2s ease, visibility 0s; }
-  .sidebar .brand { position: sticky; top: 0; z-index: 2; flex: none; align-items: flex-start; min-height: 42px; margin: 0 -12px 8px; padding: 0 0 0 14px; background: var(--surface); }
-  .sidebar .brand-lockup { flex: 0 1 180px; margin-top: 6px; }
+  .sidebar .brand { position: sticky; top: 0; z-index: 2; flex: none; align-items: flex-start; min-height: 42px; margin: 0 -12px 2px; padding: 0 0 0 18px; background: var(--surface); }
+  .sidebar .brand-lockup { display: none; }
+  .menu-title { display: block; align-self: center; color: var(--muted); font-size: 14px; font-weight: 600; line-height: 1.6; }
 
-  /* The crops as one slim switch: a small photo over each name in a shared tray. The chosen one is a raised tile with a
-     tick, so it does not depend on colour. */
-  .sidebar .drawer-crops { gap: 4px; margin: 2px 0 10px; padding: 4px; border-radius: 16px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--card-line); }
-  .sidebar .drawer-crops a { grid-template: auto auto / minmax(0, 1fr); justify-items: center; align-content: center; gap: 5px; overflow: visible; min-height: 76px; padding: 8px 2px 6px; border-radius: 12px; background: none; box-shadow: none;
-    color: var(--muted); font-size: 12.5px; font-weight: 600; transition: background-color .2s ease, transform .15s ease; -webkit-tap-highlight-color: transparent; }
-  .sidebar .drawer-crops a::before { content: none; }
-  .sidebar .drawer-crops img { width: 44px; height: 44px; aspect-ratio: 1; border-radius: 13px; box-shadow: 0 0 0 1px rgb(5 20 14 / 10%), 0 2px 5px -1px rgb(5 20 14 / 24%); }
+  /* The crops themselves, cut out and standing on the menu with no frames round them, as good shops show their products.
+     The chosen one has a dark name and a bar on the line below, so it does not depend on colour. */
+  .sidebar .drawer-crops { gap: 0; margin: 0 0 10px; border-bottom: 1px solid var(--card-line); }
+  .sidebar .drawer-crops a { grid-template: auto auto / minmax(0, 1fr); justify-items: center; gap: 5px; overflow: visible; padding: 2px 2px 11px; border-radius: 12px; background: none; box-shadow: none;
+    color: var(--muted); font-size: 13.5px; font-weight: 550; transition: transform .15s ease; -webkit-tap-highlight-color: transparent; }
+  .sidebar .drawer-crops a::before, .sidebar .drawer-crops i { display: none; }
+  .sidebar .drawer-crops img { width: 84px; height: auto; aspect-ratio: 264 / 174; object-fit: contain; transition: transform .32s var(--menu-ease); }
   .sidebar .drawer-crops span { padding: 0; line-height: 1.5; }
-  .sidebar .drawer-crops a[aria-current] { background: var(--surface); color: var(--ink); font-weight: 650; box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 26%, transparent), 0 1px 2px rgb(5 20 14 / 8%), 0 5px 12px -6px rgb(5 20 14 / 26%); }
-  .sidebar .drawer-crops i { top: 4px; right: auto; left: calc(50% + 12px); width: 17px; height: 17px; background: var(--brand); color: var(--surface); box-shadow: 0 0 0 2px var(--surface); }
-  .sidebar .drawer-crops i svg { width: 11px; height: 11px; stroke-width: 3.25; }
-  :root[data-theme="dark"] .sidebar .drawer-crops { background: rgb(0 0 0 / 26%); }
-  :root[data-theme="dark"] .sidebar .drawer-crops img { box-shadow: 0 0 0 1px rgb(255 255 255 / 12%); }
-  :root[data-theme="dark"] .sidebar .drawer-crops a[aria-current] { background: var(--brand-tint); }
-  :root[data-theme="dark"] .sidebar .drawer-crops i { box-shadow: 0 0 0 2px var(--brand-tint); }
+  .sidebar .drawer-crops a::after { content: ""; position: absolute; bottom: -1px; left: 50%; width: 44px; height: 3px; margin-left: -22px; border-radius: 3px 3px 0 0; background: var(--brand); transform: scaleX(0); transition: transform .32s var(--menu-ease); }
+  .sidebar .drawer-crops a[aria-current] { background: none; box-shadow: none; color: var(--ink); font-weight: 700; }
+  .sidebar .drawer-crops a[aria-current]::after { transform: none; }
+  /* Pepper is nearly as dark as the night menu, so the heaps are lifted a little there. */
+  :root[data-theme="dark"] .sidebar .drawer-crops img { filter: brightness(1.22); }
 
   /* Two columns, so the whole menu is in view without scrolling. */
   .sidebar .main-nav, .nav-advanced > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
-  .nav-advanced, .nav-group { grid-column: 1 / -1; }
+  .nav-group { grid-column: 1 / -1; }
+  .sidebar .main-nav .nav-link { min-height: 46px; }
+  /* "More tools" takes the free place beside the seventh link and opens its list below, across both columns. Both sit in
+     the fourth row, so the list can grow there; its empty left half lets taps through to the link. */
+  .main-nav > .nav-advanced { grid-area: 4 / 1 / auto / -1; margin: 0; padding: 0; border: 0; pointer-events: none; }
+  .main-nav:has(> .nav-advanced) > .nav-link:nth-child(7) { grid-area: 4 / 1; align-self: start; }
+  .nav-advanced > * { pointer-events: auto; }
+  .nav-advanced .menu-art { display: block; width: 24px; height: 24px; color: var(--subtle); }
   .sidebar .nav-link { padding: 6px 2px 6px 8px; gap: 9px; border-radius: 12px; font-size: 14.5px; font-weight: 550; color: var(--ink-2); transition: background-color .15s ease, transform .15s ease; }
   .sidebar .nav-link.active { color: var(--brand); }
   .nav-link > .menu-art { width: 24px; height: 24px; }
   .sidebar .nav-link:active, .sidebar .drawer-theme:active { transform: scale(.97); }
   .nav-advanced { interpolate-size: allow-keywords; }
-  .nav-advanced summary { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px 8px 10px; list-style: none; -webkit-tap-highlight-color: transparent; }
+  .nav-advanced summary { display: flex; align-items: center; gap: 9px; min-height: 46px; margin-left: calc(50% + 3px); padding: 6px 10px 6px 9px; border-radius: 12px; font-size: 14.5px; line-height: 1.25; list-style: none; -webkit-tap-highlight-color: transparent; }
   .nav-advanced summary::-webkit-details-marker { display: none; }
-  .nav-advanced summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-top: -4px; border: solid var(--subtle); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .3s var(--menu-ease); }
+  .nav-advanced summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 0 0 auto; border: solid var(--subtle); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .3s var(--menu-ease); }
   .sidebar summary:hover { text-decoration: none; }
   /* A plain row like "More tools", so Login below it is the only button that stands out. */
   .sidebar .drawer-theme { min-height: 48px; margin: 0; padding: 0 10px; border: 0; border-radius: 12px; background: none; font-size: 15px; font-weight: 550; }
-  .sidebar .sidebar-bottom { padding: 6px 0 12px; }
+  .sidebar .main-nav { padding-bottom: 8px; }
+  .sidebar .sidebar-bottom { padding: 10px 0 12px; }
+  /* Login and the theme switch share the last row. Without accounts the switch has the row, and its words, to itself. */
+  .sidebar-bottom:has(> .drawer-account) { display: flex; align-items: flex-start; gap: 8px; }
+  .sidebar-bottom > .drawer-account { flex: 1 1 0; min-width: 0; margin: 0; }
+  .sidebar .drawer-account + .drawer-theme { flex: none; justify-content: center; width: 52px; min-height: 52px; padding: 0; border: 1px solid var(--line-strong); border-radius: 14px; }
+  .drawer-account + .drawer-theme > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .drawer-account + .drawer-theme > svg { width: 18px; height: 18px; }
   .nav-advanced[open] summary::after { transform: translateY(4px) rotate(225deg); }
   .nav-advanced::details-content { block-size: 0; overflow: clip; transition: block-size .32s var(--menu-ease), content-visibility .32s allow-discrete; }
   .nav-advanced[open]::details-content { block-size: auto; }

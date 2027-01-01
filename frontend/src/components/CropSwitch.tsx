@@ -7,12 +7,19 @@ import cardamomImage from "../assets/crops/cardamom.webp";
 import arecanutTile from "../assets/crops/arecanut-tile.webp";
 import pepperTile from "../assets/crops/black-pepper-tile.webp";
 import cardamomTile from "../assets/crops/cardamom-tile.webp";
+import arecanutHeap from "../assets/crops/arecanut-heap.webp";
+import pepperHeap from "../assets/crops/black-pepper-heap.webp";
+import cardamomHeap from "../assets/crops/cardamom-heap.webp";
 import { CROPS, samePageFor, type CropKey } from "../services/crops";
 import { useLanguage } from "../services/language";
 
 const IMAGES: Record<CropKey, string> = { arecanut: arecanutImage, pepper: pepperImage, cardamom: cardamomImage };
 const TILES: Record<CropKey, string> = { arecanut: arecanutTile, pepper: pepperTile, cardamom: cardamomTile };
+/** Cut out on a clear background for phones, where the crops stand on the menu itself (scripts/crop-heaps.mjs). */
+const HEAPS: Record<CropKey, string> = { arecanut: arecanutHeap, pepper: pepperHeap, cardamom: cardamomHeap };
 export const CROP_CHOICES = CROPS.map((crop) => ({ ...crop, image: IMAGES[crop.key] }));
+
+export const CROP_MENU_LABEL = { kn: "ಬೆಳೆ ಆಯ್ಕೆ", en: "Choose a crop" };
 
 /**
  * Which crop's prices the page shows. The menu holds links, not options: each crop has its own address, and they stay
@@ -24,7 +31,7 @@ export function CropSwitch({ current, pathname }: { current: CropKey; pathname: 
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLElement>(null), trigger = useRef<HTMLButtonElement>(null);
   const listId = useId();
-  const label = language === "kn" ? "ಬೆಳೆ ಆಯ್ಕೆ" : "Choose a crop";
+  const label = CROP_MENU_LABEL[language];
   const active = CROP_CHOICES.find((crop) => crop.key === current)!;
 
   useEffect(() => {
@@ -53,10 +60,10 @@ export function CropSwitch({ current, pathname }: { current: CropKey; pathname: 
   </nav>;
 }
 
-/** The same choice as photo cards at the top of the phone menu; the chosen crop has a lime border and a tick. */
+/** The same choice at the top of the menu: photo cards with a tick on tablets, and on phones the crops themselves over an underline. */
 export function DrawerCrops({ current, pathname, onChoose }: { current: CropKey; pathname: string; onChoose: () => void }) {
   const { language } = useLanguage();
-  return <nav className="drawer-crops" aria-label={language === "kn" ? "ಬೆಳೆ ಆಯ್ಕೆ" : "Choose a crop"}>{CROP_CHOICES.map((crop) => <Link key={crop.key} to={samePageFor(crop, pathname)} aria-current={crop.key === current ? "true" : undefined} onClick={onChoose}>
-    <img src={TILES[crop.key]} alt="" width={288} height={216} loading="lazy" decoding="async" /><span>{crop.name[language]}</span>
+  return <nav className="drawer-crops" aria-label={CROP_MENU_LABEL[language]}>{CROP_CHOICES.map((crop) => <Link key={crop.key} to={samePageFor(crop, pathname)} aria-current={crop.key === current ? "true" : undefined} onClick={onChoose}>
+    <picture><source media="(max-width: 640px)" srcSet={HEAPS[crop.key]} width={264} height={174} /><img src={TILES[crop.key]} alt="" width={288} height={216} loading="lazy" decoding="async" /></picture><span>{crop.name[language]}</span>
     {crop.key === current && <i aria-hidden="true"><Check size={14} /></i>}</Link>)}</nav>;
 }
