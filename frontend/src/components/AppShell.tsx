@@ -14,16 +14,18 @@ import { CommodityGate } from "./CommodityGate";
 import { MarketSearch } from "./MarketSearch";
 import { SelectField } from "./SelectPopover";
 import { SiteFooter } from "./SiteFooter";
-import { ACCOUNT_PATH, AccountButton, DrawerAccount } from "./account/AccountEntry";
+import { ACCOUNT_PATH, AccountButton, Avatar, DrawerAccount } from "./account/AccountEntry";
 import { AccountHost } from "./account/AccountHost";
 import { ACCOUNT_COPY } from "./account/accountCopy";
-import { accountsEnabled } from "../services/account";
+import { accountsEnabled, useAccount } from "../services/account";
 import type { MarketSuggestion } from "../services/marketSuggestions";
 import brandIcon from "../assets/areca-pulse-icon.svg";
 import darkLogo from "../assets/areca-pulse-mark-dark.svg";
 import appIcon from "../assets/areca-pulse-app-icon.svg";
 import { setTheme, useTheme } from "../services/theme";
-import { Activity, ArrowLeftRight, BookOpenText, Calculator, CalendarRange, ChartNoAxesCombined, ChevronDown, Ellipsis, FlaskConical, Gauge, Hourglass, House, MapPin, Menu, MessageSquareText, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, TableProperties, X } from "lucide-react";
+import { MenuIcon } from "./MenuIcon";
+import { useTuckAway } from "./useTuckAway";
+import { Activity, ArrowLeftRight, BookOpenText, Calculator, CalendarRange, ChartNoAxesCombined, ChevronDown, Ellipsis, FlaskConical, Gauge, Hourglass, House, MapPin, Menu, MessageSquareText, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, TableProperties, UserRound, X } from "lucide-react";
 
 /** The title, description and structured data the loaded HTML arrived with, before the app changes routes. */
 const WRITTEN_HEAD = typeof document === "undefined" ? null : (() => {
@@ -125,8 +127,8 @@ export function searchablePath(pathname: string) {
 
 /** Bottom bar on phones: short words that fit four across on a 360px screen. */
 const TAB_COPY = defineCopy({
-  en: { label: "Main sections", rates: "Rates", town: "My town", compare: "Compare", sell: "Sell or wait", more: "More" },
-  kn: { label: "ಮುಖ್ಯ ವಿಭಾಗಗಳು", rates: "ಧಾರಣೆ", town: "ನನ್ನ ಊರು", compare: "ಹೋಲಿಸಿ", sell: "ಕಾಯಬೇಕೇ?", more: "ಇನ್ನಷ್ಟು" },
+  en: { label: "Main sections", rates: "Rates", town: "My town", compare: "Compare", sell: "Sell or wait", you: "You" },
+  kn: { label: "ಮುಖ್ಯ ವಿಭಾಗಗಳು", rates: "ಧಾರಣೆ", town: "ನನ್ನ ಊರು", compare: "ಹೋಲಿಸಿ", sell: "ಕಾಯಬೇಕೇ?", you: "ನೀವು" },
 });
 
 const SHELL_COPY = defineCopy({
@@ -164,6 +166,7 @@ export function AppShell() {
   }
   const [marketToolsOpen, setMarketToolsOpen] = useState(false);
   const myTown = useMyTown();
+  const signedIn = useAccount().status === "signed-in";
   const location = useLocation();
   const pathname = cleanPath(location.pathname);
   // The assistant's question box sits at the bottom of the screen, where the bar would cover it.
@@ -172,8 +175,10 @@ export function AppShell() {
   const [search, setSearch] = useState("");
   const sidebar = useRef<HTMLElement>(null);
   const mainColumn = useRef<HTMLDivElement>(null);
-  /** The button that opened the menu (☰ or the bar's More), so focus returns to it on close. */
+  /** The button that opened the menu (the tablet's or the phone's), so focus returns to it on close. */
   const menuOpener = useRef<HTMLButtonElement | null>(null);
+  const topbar = useRef<HTMLElement>(null);
+  useTuckAway(topbar);
   // A variety page (/variety/rashi) is the rates page at another address.
   const ratesPage = pathname === "/" || Boolean(varietyFromPath(pathname));
   const townPlace = marketFromPath(pathname);
@@ -200,17 +205,17 @@ export function AppShell() {
   const marketSearch = marketContext.toString() ? `?${marketContext}` : "";
   const commoditySearch = commodityContext.toString() ? `?${commodityContext}` : "";
   const currentCommodity = commodityName(commodityCode, commodity, language);
-  // The bar's places are the crop's own too. Cardamom has no towns, so its bar has one place fewer.
+  // The bar's places are the crop's own too, and the last is the reader's account. Waiting to sell takes a free place:
+  // cardamom's, which has no towns, or the account's, where accounts are switched off. The menu always lists it.
   const myPepperTown = PEPPER_LISTED.find((place) => place.slug === myTown?.slug);
   const tab = TAB_COPY[language], comparePath = crop.pages.compare!, towns = crop.pages.towns;
   const tabs = [
     { to: crop.pages.rates, icon: House, label: tab.rates, active: ownCrop ? pathname === crop.pages.rates : ratesPage },
     ...(towns ? [{ to: ownCrop ? (myPepperTown ? pepperTownPath(myPepperTown.slug) : towns) : `${myTown ? marketPath(myTown.slug) : towns}${commoditySearch}`, icon: MapPin, label: tab.town, active: pathname === towns || Boolean(townPlace || pepperPlace) }] : []),
     { to: ownCrop ? comparePath : `${comparePath}${marketSearch}`, icon: ArrowLeftRight, label: tab.compare, active: pathname === comparePath },
-    { to: ownCrop ? crop.pages.sell! : `${crop.pages.sell}${commoditySearch}`, icon: Hourglass, label: tab.sell, active: pathname === crop.pages.sell },
+    ...(towns && accountsEnabled ? [] : [{ to: ownCrop ? crop.pages.sell! : `${crop.pages.sell}${commoditySearch}`, icon: Hourglass, label: tab.sell, active: pathname === crop.pages.sell }]),
+    ...(accountsEnabled ? [{ to: ACCOUNT_PATH, icon: UserRound, label: tab.you, active: pathname === ACCOUNT_PATH }] : []),
   ];
-  /** Every other page is reached through More, so More is the one marked there. */
-  const underMore = !tabs.some((item) => item.active);
   function openMenu(event: MouseEvent<HTMLButtonElement>) {
     menuOpener.current = event.currentTarget;
     setMenuOpen(true);
@@ -288,7 +293,7 @@ export function AppShell() {
     document.body.style.overflow = "hidden";
     mainColumn.current?.setAttribute("inert", "");
     const closeButton = sidebar.current?.querySelector<HTMLButtonElement>(".mobile-close");
-    closeButton?.focus();
+    closeButton?.focus({ preventScroll: true });
     function handleKey(event: KeyboardEvent) {
       if (event.key === "Escape") setMenuOpen(false);
       if (event.key !== "Tab") return;
@@ -312,36 +317,38 @@ export function AppShell() {
       document.body.style.overflow = previousOverflow;
       mainColumn.current?.removeAttribute("inert");
       document.removeEventListener("keydown", handleKey);
-      menuOpener.current?.focus();
+      menuOpener.current?.focus({ preventScroll: true });
     };
   }, [menuOpen]);
 
   return (
     <div className={`app-shell${collapsed ? " app-shell-collapsed" : ""}${showTabBar ? " app-shell-tabs" : ""}`}>
       <a className="skip-link" href="#main-content">{copy.skip}</a>
-      {menuOpen && <button className="mobile-scrim" tabIndex={-1} aria-label={copy.closeNavigation} onClick={() => setMenuOpen(false)} />}
+      {/* Always in the page, so it can fade out as well as in; hidden (and out of the tab order) while the menu is closed. */}
+      <button type="button" className={`mobile-scrim${menuOpen ? " is-open" : ""}`} tabIndex={-1} aria-hidden={!menuOpen || undefined} aria-label={copy.closeNavigation} onClick={() => setMenuOpen(false)} />
       <aside ref={sidebar} id="main-navigation" data-nosnippet="" aria-label={copy.navigation} role={menuOpen ? "dialog" : undefined} aria-modal={menuOpen || undefined} className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <BrandLockup />
-          <button className="icon-button mobile-close" onClick={() => setMenuOpen(false)} aria-label={copy.closeMenu}><X size={18} /></button>
+          <button className="icon-button mobile-close" onClick={() => setMenuOpen(false)} aria-label={copy.closeMenu}><X size={18} aria-hidden="true" /><MenuLines /></button>
         </div>
         <DrawerCrops current={crop.key} pathname={pathname} onChoose={() => setMenuOpen(false)} />
         <nav className="main-nav" aria-label={copy.navigation}>
           {(() => {
-            const links = (items: typeof navigation) => items.map(({ to, label, kn, icon: Icon, end }) => {
+            // The main links have drawings of their own; those under More tools keep the plain line icons.
+            const links = (items: typeof navigation, main = false) => items.map(({ to, label, kn, icon: Icon, end }) => {
               const available = ownCrop || routeAvailable(commodity, to) || addressForCommodity(commodityCode, to) !== undefined;
               const unavailableText = copy.noSourceFor(currentCommodity);
               // The reason is visible as a badge and spoken in full, not only in a hover tooltip that touch and screen-reader users miss.
               return <NavLink key={to} to={["/overview", "/prices", "/analytics", "/compare"].includes(to) ? `${to}${marketSearch}` : `${to}${commoditySearch}`} end={end} onClick={() => setMenuOpen(false)}
                 // A collapsed menu shows icons only, so the name appears on hover; screen readers still read the hidden label.
                 title={collapsed ? `${language === "kn" ? kn : label}${available ? "" : ` · ${unavailableText}`}` : available ? undefined : unavailableText} className={({ isActive }) => `nav-link ${isActive || (to === "/" && ratesPage) || (to === PEPPER_TOWNS_PATH && pepperPlace) ? "active" : ""} ${available ? "" : "nav-link-unavailable"}`}>
-                <Icon size={16} /><span lang={language}>{language === "kn" ? kn : label}</span>
+                {main ? <MenuIcon of={Icon} /> : <Icon size={16} aria-hidden="true" />}<span lang={language}>{language === "kn" ? kn : label}</span>
                 {!available && <><span className="nav-badge" aria-hidden="true">{copy.noSource}</span><span className="sr-only">({unavailableText})</span></>}
               </NavLink>;
             });
-            if (crop.key !== "arecanut") return links(CROP_NAVIGATION[crop.key]);
+            if (crop.key !== "arecanut") return links(CROP_NAVIGATION[crop.key], true);
             return <>
-              {links(primaryNavigation)}
+              {links(primaryNavigation, true)}
               <details className="nav-advanced" open={advancedGroups.some((group) => group.items.some((item) => item.to === location.pathname)) || undefined}>
                 <summary title={collapsed ? copy.moreTools : undefined}><Ellipsis className="nav-advanced-icon" size={16} aria-hidden="true" /><span>{copy.moreTools}</span></summary>
                 {advancedGroups.map((group) => <div key={group.label} role="group" aria-label={language === "kn" ? group.kn : group.label}>
@@ -353,15 +360,15 @@ export function AppShell() {
           })()}
         </nav>
         <div className="sidebar-bottom">
-          {accountsEnabled && <DrawerAccount onChoose={() => setMenuOpen(false)} />}
           {/* Phones: the theme switch lives here, so the top bar keeps to the menu, the name and the language. */}
           <button type="button" className="drawer-theme" onClick={(event) => setTheme(theme === "dark" ? "light" : "dark", event.currentTarget)}>
             {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}<span>{theme === "dark" ? copy.switchLight : copy.switchDark}</span></button>
+          {accountsEnabled && <DrawerAccount onChoose={() => setMenuOpen(false)} />}
           <div className="sidebar-caption"><p>{copy.tagline}</p><small>{copy.taglineHint}</small></div>
         </div>
       </aside>
       <div className="main-column" ref={mainColumn}>
-        <header data-nosnippet="" className={`topbar${cropPage ? " topbar-crops" : ""}`}>
+        <header ref={topbar} data-nosnippet="" className={`topbar${cropPage ? " topbar-crops" : ""}`}>
           <button className="icon-button menu-toggle" onClick={openMenu} aria-label={copy.openMenu} aria-expanded={menuOpen} aria-controls="main-navigation"><Menu size={18} /></button>
           {/* Desktop only, at the start of the top bar so it stays in view whatever the menu's height. */}
           <button type="button" className="icon-button sidebar-collapse" onClick={toggleCollapsed} aria-label={collapsed ? copy.expand : copy.collapse} title={collapsed ? copy.expand : copy.collapse} aria-controls="main-navigation">
@@ -401,20 +408,26 @@ export function AppShell() {
             <LanguageToggle />
             <button type="button" className="icon-button theme-toggle" aria-label={theme === "dark" ? copy.switchLight : copy.switchDark} title={theme === "dark" ? copy.switchLight : copy.switchDark} onClick={(event) => setTheme(theme === "dark" ? "light" : "dark", event.currentTarget)}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
             {accountsEnabled && <AccountButton />}
+            {/* Phones: the menu sits at the top right, and its lines turn into the ✕ that closes it, in the same spot. */}
+            <button type="button" className="menu-more" onClick={openMenu} aria-label={copy.openMenu} aria-expanded={menuOpen} aria-controls="main-navigation"><MenuLines /></button>
           </div>
         </header>
         {/* Keyed by path, so each page fades in once as it opens (.page-enter); filters and searches within a page do not replay it. */}
         <main id="main-content" tabIndex={-1} className="page-content"><CommodityGate><div key={location.pathname} className="page-enter"><Outlet /></div></CommodityGate></main>
         <SiteFooter />
       </div>
-      {/* Phones only (CSS): the places growers go most, always one tap away. More opens the full menu, so phones show no ☰ beside it. */}
+      {/* Phones only (CSS): the places growers go most, always one tap away. The menu at the top right lists everything. */}
       {showTabBar && <nav data-nosnippet="" className="tab-bar" aria-label={TAB_COPY[language].label}>
-        {tabs.map(({ to, icon: Icon, label, active }) => <Link key={label} to={to} className={`tab-bar-item${active ? " active" : ""}`} aria-current={active ? "page" : undefined}><Icon size={24} aria-hidden="true" /><span>{label}</span></Link>)}
-        <button type="button" className={`tab-bar-item${menuOpen || underMore ? " active" : ""}`} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={openMenu}><Menu size={24} aria-hidden="true" /><span>{TAB_COPY[language].more}</span></button>
+        {tabs.map(({ to, icon: Icon, label, active }) => <Link key={label} to={to} className={`tab-bar-item${active ? " active" : ""}`} aria-current={active ? "page" : undefined}>{Icon === UserRound && signedIn ? <Avatar px={24} /> : <MenuIcon of={Icon} />}<span>{label}</span></Link>)}
       </nav>}
       {accountsEnabled && <AccountHost />}
     </div>
   );
+}
+
+/** Three lines that CSS turns into a cross while the phone menu is open. */
+function MenuLines() {
+  return <span className="menu-lines" aria-hidden="true"><i /><i /><i /></span>;
 }
 
 /**

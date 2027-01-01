@@ -58,12 +58,12 @@ export function AccountButton() {
   </div>;
 }
 
-/** Phones: the same entry inside the menu drawer, so the top bar and bottom bar stay as they are. */
+/** Phones: the same entry closes the menu: its one filled button for visitors, the reader's name and links once signed in. */
 export function DrawerAccount({ onChoose }: { onChoose: () => void }) {
   const copy = useCopy(ACCOUNT_COPY);
   const { status, user } = useAccount();
   if (status !== "signed-in") {
-    return <button type="button" className="drawer-theme drawer-account" onClick={() => { onChoose(); if (status === "guest") askToSignIn("menu"); else void loadAccount(); }}><UserRound size={16} aria-hidden="true" /><span>{copy.cta}</span></button>;
+    return <button type="button" className="drawer-account drawer-login" aria-busy={status === "loading"} onClick={() => { onChoose(); if (status === "guest") askToSignIn("menu"); else void loadAccount(); }}><UserRound size={18} aria-hidden="true" /><span>{copy.cta}</span></button>;
   }
   return <details className="drawer-account drawer-account-open"><summary><Avatar /><span>{user?.name}</span></summary><div><MenuLinks onChoose={onChoose} /></div></details>;
 }

@@ -155,6 +155,22 @@ it("shows no account control until an account API is configured", async () => {
   expect(renderToStaticMarkup(<FollowMarket place={marketBySlug("sirsi")!} variety={VARIETIES[0]} />)).toBe("");
 });
 
+it("gives the phone bar a You tab for the account, in the place of waiting to sell", async () => {
+  vi.resetModules();
+  vi.stubEnv("VITE_ACCOUNT_API_URL", "https://api.example.test/api/v1");
+  const { AppShell } = await import("../components/AppShell");
+  const { MemoryRouter } = await import("react-router-dom");
+  const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+  const bar = (path: string) => /<nav[^>]*class="tab-bar"[\s\S]*?<\/nav>/.exec(renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><AppShell /></MemoryRouter></QueryClientProvider>))![0];
+  const links = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
+  expect(links(bar("/"))).toEqual(["/", "/market", "/compare", "/account"]);
+  // Cardamom has no town pages, so waiting to sell keeps a place there.
+  expect(links(bar("/cardamom"))).toEqual(["/cardamom", "/cardamom/compare", "/cardamom/sell-or-wait", "/account"]);
+  expect(bar("/account")).toMatch(/aria-current="page"[^>]*href="\/account"|href="\/account"[^>]*aria-current="page"/);
+  vi.unstubAllEnvs();
+});
+
 it("keeps account records out of the long-lived backups", () => {
   const tables = [...readFileSync("api/migrations/0032_user_accounts.sql", "utf8").matchAll(/CREATE TABLE (\w+)/g)].map((match) => match[1]);
   const rule = /isPersonal = \(name\) => (\/.*\/)\.test/.exec(readFileSync("scripts/d1-backup.mjs", "utf8"))![1].slice(1, -1);

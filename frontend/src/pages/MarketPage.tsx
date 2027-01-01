@@ -419,7 +419,7 @@ export function MarketIndexPage() {
   const districts = [...new Map(towns.map((place) => [place.district.en, place.district])).values()];
   return <div className="page-stack home market-page" lang={language}>
     <section className="home-heading market-directory-head">
-      <div><h1>{copy.indexTitle}</h1><p>{copy.indexIntro}</p></div>
+      <div><h1>{copy.indexTitle}</h1><p className="phone-hide">{copy.indexIntro}</p></div>
       {myTown && <Link className="market-mine" to={marketPath(myTown.slug)}>
         <MapPin size={16} aria-hidden="true" /><span>{copy.mine}</span><strong>{placeLabel(myTown, language)}</strong><ArrowRight size={16} aria-hidden="true" />
       </Link>}

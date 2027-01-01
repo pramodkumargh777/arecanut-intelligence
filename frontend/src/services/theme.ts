@@ -15,9 +15,8 @@ function savedTheme(): Theme | null {
   }
 }
 
-function systemTheme(): Theme {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
+/** Everyone starts in light, whatever the device is set to; dark is only ever the reader's own choice here. */
+const DEFAULT_THEME: Theme = "light";
 
 function apply(theme: Theme) {
   document.documentElement.dataset.theme = theme;
@@ -60,14 +59,10 @@ function wipe(update: () => void, from?: HTMLElement | null) {
 }
 
 function subscribe(callback: () => void) {
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
-  const systemChanged = () => { if (!savedTheme()) apply(systemTheme()); };
-  const storageChanged = (event: StorageEvent) => { if (event.key === KEY || event.key === null) apply(savedTheme() ?? systemTheme()); };
-  media.addEventListener("change", systemChanged);
+  const storageChanged = (event: StorageEvent) => { if (event.key === KEY || event.key === null) apply(savedTheme() ?? DEFAULT_THEME); };
   window.addEventListener("storage", storageChanged);
   window.addEventListener(EVENT, callback);
   return () => {
-    media.removeEventListener("change", systemChanged);
     window.removeEventListener("storage", storageChanged);
     window.removeEventListener(EVENT, callback);
   };

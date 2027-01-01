@@ -21,6 +21,8 @@
  * Brand greens mark identity, primary actions and selected states; data surfaces stay neutral.
  */
 :root {
+  /* "only" also stops phone browsers that darken light pages by themselves. */
+  color-scheme: only light;
   --brand: #0b3d2e;          /* Forest Green */
   --brand-deep: #06271e;     /* Deep Forest */
   --brand-leaf: #6e9f43;     /* Leaf Green: 3.1:1 on white, so large or bold text and graphics only */
@@ -170,6 +172,14 @@ small { font-size: 11px; color: var(--muted); }
 .nav-link:hover { background: var(--surface-2); color: var(--ink); }
 .nav-link.active { background: var(--brand-tint); color: var(--brand); font-weight: 550; }
 .nav-link.active svg { color: var(--brand); }
+/* The main links' two-tone icons (components/MenuIcon.tsx): one quiet colour each, 18px here and 24px on phones. */
+.menu-art { flex: none; }
+.nav-link > .menu-art { width: 18px; height: 18px; }
+.main-nav .nav-link > .menu-art { color: var(--icon); }
+.menu-art-rates { --icon: #1f7a4d; } .menu-art-town { --icon: #bd6424; } .menu-art-compare { --icon: #2f6cae; } .menu-art-sell { --icon: #a2760f; }
+.menu-art-ask { --icon: #12827f; } .menu-art-prices { --icon: #5a5db4; } .menu-art-trends { --icon: #5b8a30; } .menu-art-guide { --icon: #8b5a2b; }
+:root[data-theme="dark"] { .menu-art-rates { --icon: #74d6a0; } .menu-art-town { --icon: #eda468; } .menu-art-compare { --icon: #8ab8ef; } .menu-art-sell { --icon: #e3bd5b; }
+  .menu-art-ask { --icon: #67cbc8; } .menu-art-prices { --icon: #abaef2; } .menu-art-trends { --icon: #add27f; } .menu-art-guide { --icon: #d3a274; } }
 .nav-link-unavailable { color: var(--muted); }
 .nav-badge { margin-left: auto; padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .nav-advanced { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
@@ -774,7 +784,7 @@ td details > summary { font-size: 11.5px; font-weight: 400; color: var(--muted);
 .spin { animation: spin 1.1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } * { transition: none !important; } }
-.mobile-scrim, .mobile-close, .menu-toggle { display: none; }
+.mobile-scrim, .mobile-close, .menu-toggle, .menu-more, .menu-lines { display: none; }
 .skip-link { position: fixed; top: -80px; left: 16px; z-index: 50; padding: 10px 16px; background: var(--surface); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-sm); }
 .skip-link:focus { top: 12px; }
 
@@ -1354,7 +1364,6 @@ th.numeric .sort-button span { order: -1; }
 .growth-table td.growth-up { color: var(--up); }
 .growth-table td.growth-down { color: var(--bad-ink); }
 :root[data-theme="dark"] .growth-table td.growth-up { color: var(--up); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .growth-table td.growth-up { color: var(--up); } }
 .growth-table tfoot th, .growth-table tfoot td { border-top: 1px solid var(--line); font-weight: 650; }
 .growth-table tfoot small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
 .table-scroll + .table-note { margin-top: 6px; }
@@ -1656,7 +1665,6 @@ td.month-source details[open] { white-space: normal; min-width: 320px; }
 .hold-chart-need { position: absolute; height: 0; border-top: 2px solid #d99a2b; }
 .hold-chart-need-text { color: #8f5a10; font-size: 12px; font-weight: 650; }
 :root[data-theme="dark"] .hold-chart-need-text { color: #f2c46d; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hold-chart-need-text { color: #f2c46d; } }
 .hold-chart-dot { position: absolute; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--surface); border: 2px solid var(--subtle); cursor: help; }
 .hold-chart-dot.is-paid { background: var(--brand-leaf); border-color: var(--brand-leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-leaf) 25%, transparent); }
 .hold-chart-label { display: grid; justify-items: center; gap: 2px; padding: 10px 4px 0; text-align: center; }
