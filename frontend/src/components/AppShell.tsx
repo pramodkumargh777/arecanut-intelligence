@@ -9,7 +9,7 @@ import { MARKETS_PATH, marketFromPath, marketPath } from "../services/markets";
 import { useMyTown } from "../services/myTown";
 import { PEPPER_LISTED, PEPPER_TOWNS_PATH, pepperPlaceFromPath, pepperTownPath } from "../services/pepper";
 import { addressForCommodity, cropByCode, cropByKey, cropOfPath, pageKindOf, type CropKey } from "../services/crops";
-import { CropSwitch, DrawerCrops } from "./CropSwitch";
+import { CROP_MENU_LABEL, CropSwitch, DrawerCrops } from "./CropSwitch";
 import { CommodityGate } from "./CommodityGate";
 import { MarketSearch } from "./MarketSearch";
 import { SelectField } from "./SelectPopover";
@@ -329,6 +329,8 @@ export function AppShell() {
       <aside ref={sidebar} id="main-navigation" data-nosnippet="" aria-label={copy.navigation} role={menuOpen ? "dialog" : undefined} aria-modal={menuOpen || undefined} className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <BrandLockup />
+          {/* Phones: the top bar already carries the name, so the menu opens on its first choice instead. */}
+          <span className="menu-title" aria-hidden="true" lang={language}>{CROP_MENU_LABEL[language]}</span>
           <button className="icon-button mobile-close" onClick={() => setMenuOpen(false)} aria-label={copy.closeMenu}><X size={18} aria-hidden="true" /><MenuLines /></button>
         </div>
         <DrawerCrops current={crop.key} pathname={pathname} onChoose={() => setMenuOpen(false)} />
@@ -350,7 +352,7 @@ export function AppShell() {
             return <>
               {links(primaryNavigation, true)}
               <details className="nav-advanced" open={advancedGroups.some((group) => group.items.some((item) => item.to === location.pathname)) || undefined}>
-                <summary title={collapsed ? copy.moreTools : undefined}><Ellipsis className="nav-advanced-icon" size={16} aria-hidden="true" /><span>{copy.moreTools}</span></summary>
+                <summary title={collapsed ? copy.moreTools : undefined}><Ellipsis className="nav-advanced-icon" size={16} aria-hidden="true" /><MenuIcon of={Ellipsis} /><span>{copy.moreTools}</span></summary>
                 {advancedGroups.map((group) => <div key={group.label} role="group" aria-label={language === "kn" ? group.kn : group.label}>
                   <div className="nav-group" aria-hidden="true">{language === "kn" ? group.kn : group.label}</div>
                   {links(group.items)}
@@ -360,10 +362,10 @@ export function AppShell() {
           })()}
         </nav>
         <div className="sidebar-bottom">
+          {accountsEnabled && <DrawerAccount onChoose={() => setMenuOpen(false)} />}
           {/* Phones: the theme switch lives here, so the top bar keeps to the menu, the name and the language. */}
           <button type="button" className="drawer-theme" onClick={(event) => setTheme(theme === "dark" ? "light" : "dark", event.currentTarget)}>
             {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}<span>{theme === "dark" ? copy.switchLight : copy.switchDark}</span></button>
-          {accountsEnabled && <DrawerAccount onChoose={() => setMenuOpen(false)} />}
           <div className="sidebar-caption"><p>{copy.tagline}</p><small>{copy.taglineHint}</small></div>
         </div>
       </aside>

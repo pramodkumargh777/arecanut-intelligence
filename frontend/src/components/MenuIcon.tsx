@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BookOpenText, ChartNoAxesCombined, Hourglass, House, MapPin, MessageSquareText, TableProperties, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BookOpenText, ChartNoAxesCombined, Ellipsis, Hourglass, House, MapPin, MessageSquareText, TableProperties, UserRound, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /**
@@ -19,6 +19,7 @@ const ART = new Map<LucideIcon, { name: string; art: ReactNode }>([
   [TableProperties, { name: "prices", art: <><path {...tone} d="M3 9.5h18V17a3.5 3.5 0 0 1-3.5 3.5h-11A3.5 3.5 0 0 1 3 17z" /><path d="M6.5 3.5h11A3.5 3.5 0 0 1 21 7v2.5H3V7a3.5 3.5 0 0 1 3.5-3.5z" /><path {...line} d="M7 13.3h3M14 13.3h3M7 16.9h3M14 16.9h3" /></> }],
   [ChartNoAxesCombined, { name: "trends", art: <><g {...tone}><rect x={3} y={14} width={4.4} height={7.5} rx={1.4} /><rect x={9.8} y={11.5} width={4.4} height={10} rx={1.4} /><rect x={16.6} y={9} width={4.4} height={12.5} rx={1.4} /></g><path {...line} d="m3.5 9.5 5.3-4.3 4 2.6L20 2.8M15.8 2.6l4.3.1-.1 4.1" /></> }],
   [BookOpenText, { name: "guide", art: <><path {...tone} d="M12 6.3c2.3-1.7 5.3-2.3 8.6-2.1.8 0 1.4.7 1.4 1.4v11.7c0 .8-.7 1.4-1.5 1.4-3.3-.1-6.2.4-8.5 2.1z" /><path d="M12 6.3C9.7 4.6 6.7 4 3.4 4.2 2.6 4.2 2 4.9 2 5.6v11.7c0 .8.7 1.4 1.5 1.4 3.3-.1 6.2.4 8.5 2.1z" /></> }],
+  [Ellipsis, { name: "more", art: <><rect x={3} y={3} width={8} height={8} rx={2.5} /><rect {...tone} x={13} y={3} width={8} height={8} rx={2.5} /><rect {...tone} x={3} y={13} width={8} height={8} rx={2.5} /><rect x={13} y={13} width={8} height={8} rx={2.5} /></> }],
   [UserRound, { name: "you", art: <><path {...tone} d="M12 14c4.6 0 8 2.7 8 6 0 .9-.7 1.5-1.6 1.5H5.6C4.7 21.5 4 20.9 4 20c0-3.3 3.4-6 8-6z" /><circle cx={12} cy={7.5} r={4.5} /></> }],
 ]);
 

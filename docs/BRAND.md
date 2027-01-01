@@ -110,6 +110,11 @@ drawn on the same 24-unit grid.
   (`frontend/src/components/MenuIcon.tsx`), 18px on computers and 24px on phones, drawn with lucide's stroke of 2. In the menu each link keeps one quiet
   colour (`--icon` in `styles.css`, lighter in dark mode); the bottom bar shows the same drawings in grey, and in
   green for the current tab. Bright red is left out, since it means a falling price. "More tools" stays plain.
+- **Crops in the phone menu:** cut-out heaps with no frame (`frontend/src/assets/crops/*-heap.webp`), the chosen one marked by
+  a dark name and a bar on the line below. `node scripts/crop-heaps.mjs` rebuilds them from photographs already on the site.
+  Black pepper is adapted from [Black Peppercorns](https://commons.wikimedia.org/wiki/File:Black_Peppercorns.jpg) by Xitop753
+  and cardamom from [Cardamom dry](https://commons.wikimedia.org/wiki/File:Cardamom_dry.jpg) by Karikkan, both CC BY-SA 4.0:
+  those two heaps carry the same licence, and both authors are credited at the foot of the harvest guides.
 - **Backgrounds:** cards share one surface. Do not give each card or icon its own coloured background.
 - **Labels:** an icon sits beside a word wherever a grower might not know the symbol. An icon alone is allowed only
   for universal controls (close, menu, theme, copy, send), and it always carries an `aria-label` in the page's
